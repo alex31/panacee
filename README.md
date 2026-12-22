@@ -2,9 +2,9 @@
 
 Correcteur et dictionnaires pour Linux, en français et en anglais (C++/Qt 6).
 
-**État : prototype.** La fenêtre de correction et l'extension Firefox
-fonctionnent ; le moteur local est tout jeune. Prévu ensuite : connecteurs
-Thunderbird et LibreOffice.
+**État : prototype.** La fenêtre de correction et les dictionnaires
+fonctionnent, avec des connecteurs pour Firefox, Thunderbird et Claws Mail ; le moteur
+local est tout jeune. Prévu ensuite : connecteur LibreOffice.
 
 ## Compiler
 
@@ -82,7 +82,7 @@ adjectif...), relevées par l'analyseur du moteur local et classées par logDice
 
 ## Firefox
 
-1. Dans Panacée, **Édition > Réglages > Connecteur Firefox > Activer**. À refaire
+1. Dans Panacée, **Édition > Réglages > Firefox et Thunderbird > Activer**. À refaire
    si vous déplacez le programme.
 2. Dans Firefox, ouvrez `about:debugging#/runtime/this-firefox`, puis **Charger un
    module complémentaire temporaire** et choisissez `build/panacee-firefox.xpi`.
@@ -103,6 +103,33 @@ elle doit être signée par Mozilla (gratuit, compte développeur, distribution
 Essai de bout en bout, dans un Firefox invisible au profil jetable :
 
     python3 tests/firefox/essai.py build/panacee-firefox.xpi build/hote-essai
+
+## Thunderbird
+
+1. Dans Panacée, le même réglage **Firefox et Thunderbird > Activer**.
+2. Dans Thunderbird : **Modules complémentaires et thèmes**, roue dentée, **Installer un
+   module depuis un fichier**, puis `build/panacee-thunderbird.xpi`. Il reste installé.
+
+Dans la fenêtre de rédaction : bouton **Panacée**, clic droit > **Corriger avec Panacée**,
+ou Ctrl+Maj+F7. Les citations, les messages transférés et la signature sont laissés de
+côté ; la mise en forme est gardée et Ctrl+Z annule. Essayé avec Thunderbird 153 en paquet.
+La version snap d'Ubuntu n'a pas été essayée ; pour la remplacer :
+`sudo outils/thunderbird-sans-snap.sh`.
+
+    python3 tests/thunderbird/essai.py build/panacee-thunderbird.xpi build/hote-essai
+
+## Claws Mail
+
+Fermez Claws Mail, puis dans Panacée **Édition > Réglages > Claws Mail > Activer**. Panacée
+devient son « programme externe » d'édition ; un réglage précédent est remis si vous
+désactivez.
+
+Dans la fenêtre de rédaction : Ctrl+Maj+X, ou **Édition > Éditer avec un programme
+externe**. Seul ce que vous écrivez est montré ; citations et signature ne changent pas.
+Claws Mail bloque l'envoi pendant la correction et garde le message si Panacée s'arrête.
+Il ne transmet pas la sélection : c'est tout le message qui est vérifié.
+
+    tests/claws/essai.sh build/panacee
 
 ## Ligne de commande
 
@@ -199,7 +226,7 @@ Les règles sont dans `src/style/tables/*.txt`, une par ligne ; leur syntaxe est
 - `outils/dictionnaire/` : fabrication de la base des dictionnaires
 - `src/app/` : application Qt
 - `src/app/connector*` : dialogue avec le navigateur
-- `connecteurs/firefox/` : extension Firefox
+- `connecteurs/` : extensions Firefox et Thunderbird (même code, dans `commun/`)
 - `src/cli/` : outil en ligne de commande
 
 ## Licence
