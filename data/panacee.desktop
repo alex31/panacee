@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Panacée
+GenericName=Correcteur
+Comment=Correcteur français et anglais
+Exec=panacee %f
+Icon=panacee
+Categories=Office;Qt;
+MimeType=text/plain;text/markdown;
+StartupWMClass=panacee
+Actions=PressePapiers;
+
+[Desktop Action PressePapiers]
+Name=Corriger le presse-papiers
+Exec=panacee --presse-papiers --corriger

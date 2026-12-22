@@ -1,0 +1,29 @@
+{
+  "manifest_version": 2,
+  "name": "Panacée",
+  "version": "0.1.0",
+  "description": "Corrige le champ de texte courant avec l'application Panacée, puis y remet le texte corrigé.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "connecteur-firefox@panacee",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent", "personalCommunications"]
+      }
+    }
+  },
+  "permissions": ["activeTab", "scripting", "nativeMessaging", "menus", "notifications"],
+  "icons": { "48": "panacee.svg", "96": "panacee.svg" },
+  "background": { "scripts": ["fond.js"], "persistent": true },
+  "browser_action": {
+    "default_title": "Corriger avec Panacée",
+    "default_icon": "panacee.svg",
+    "default_area": "navbar"
+  },
+  "commands": {
+    "corriger": {
+      "suggested_key": { "default": "Ctrl+Shift+F7" },
+      "description": "Corriger le champ de texte avec Panacée"
+    }
+  }
+}

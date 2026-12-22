@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>Essai</title>
+<textarea id="zone" rows="4">Les enfants a mangé la pomme.
+Une pomme.</textarea>
+<input id="ligne" value="Il a mangé.">
+<input id="secret" type="password" value="pomme">
+<textarea id="react">Une pomme.</textarea>
+<div id="riche" contenteditable="true">
+  <div>Ils <b>a mangé</b> une <i>belle pomme</i>.</div><div><br></div>
+  <div>Encore&nbsp;: une po<u>mme</u>   ici</div>
+  <blockquote type="cite">Citation : une pomme.</blockquote>
+</div>
+<div id="controle" contenteditable="true"><p>Une pomme rouge et une pomme verte.</p></div>
+<iframe id="cadre" srcdoc="<body contenteditable=true><p>Une pomme.</p></body>"></iframe>
+<script>
+  // Champ contrôlé : la page ne retient que ce que ses événements lui apprennent.
+  let etat = react.value;
+  react.addEventListener("input", (e) => { etat = e.target.value; });
+  setInterval(() => { if (react.value !== etat) react.value = etat; }, 5);
+
+  // Éditeur à modèle, comme Lexical ou Slate : il refuse la modification du
+  // navigateur, met à jour son modèle, puis recrée tous ses nœuds.
+  let modele = controle.textContent, sel = [0, 0];
+  document.addEventListener("selectionchange", () => {
+    const r = getSelection().rangeCount && getSelection().getRangeAt(0);
+    if (r && controle.contains(r.startContainer) && r.startContainer.nodeType === 3) sel = [r.startOffset, r.endOffset];
+  });
+  controle.addEventListener("beforeinput", (e) => {
+    e.preventDefault();
+    modele = modele.slice(0, sel[0]) + (e.data || "") + modele.slice(sel[1]);
+    controle.innerHTML = "<p></p>";
+    controle.firstChild.textContent = modele;
+  });
+</script>

@@ -1,0 +1,180 @@
+d01	accord	Les gens qui {habite=>habitent} près du port sont gentils.
+d02	accord	La lettre que tu m'as {envoyé=>envoyée} est arrivée ce matin.
+d03	accord	Les fleurs que Marie a {cueilli=>cueillies} sont déjà fanées.
+d04	accord	Mes parents et ma sœur {est=>sont} partis en vacances.
+d05	accord	Le directeur des ventes et des achats {pensent=>pense} que tout va bien.
+d06	conjugaison	Il faut que tu {vois=>voies} un spécialiste rapidement.
+d07	conjugaison	Je ne crois pas qu'il {vient=>vienne} demain.
+d08	conjugaison	Si {je serais=>j'étais} riche, je voyagerais davantage.
+d09	accord	Les factures ont été {envoyé=>envoyées} hier soir.
+d10	accord	Ma tante est {venu=>venue} nous voir dimanche.
+d11	accord	Elle s'est {coupée=>coupé} le doigt en cuisinant.
+d13	homophones	{Quand=>Quant} à lui, il préfère rester à la maison.
+d14	homophones	Ils ont vendu {leur=>leurs} meubles avant de partir.
+d15	conjugaison	Vous devez {remplissez=>remplir} ce formulaire avant lundi.
+d16	accord	Une voiture et une moto {bleus=>bleues} étaient garées devant.
+d17	accord	Ces chemises sont trop {petite=>petites} pour toi.
+d18	accord	Les nouvelles machines, très {puissante=>puissantes}, arriveront lundi.
+d19	conjugaison	J'ai {oublier=>oublié} mes clés dans la voiture.
+d20	conjugaison	Nous allons {mangé=>manger} au restaurant ce soir.
+d21	homophones	Il {et=>est} parti {a=>à} la gare avec son frère.
+d22	homophones	{Se=>Ce} livre appartient à mon voisin.
+d23	accord	Le chien de mes voisins {aboient=>aboie} toute la nuit.
+d24	accord	Combien de personnes {a=>ont} répondu à l'enquête ?
+d25	accord	Les enfants, fatigués par le voyage, {dormait=>dormaient} déjà.
+d26	accord	Les photos qu'il a {pris=>prises} sont magnifiques.
+d27	accord	Je les ai {rencontré=>rencontrés} à Paris l'an dernier.
+d28	accord	Les réunions prévues cette semaine sont {annulée=>annulées}.
+d29	homophones	Je me demande {ou=>où} est passé mon téléphone.
+d30	accord	Toutes les personnes {concerné=>concernées} seront prévenues.
+d31	correct	Les enfants que j'ai vus jouer dans la cour étaient contents.
+d32	correct	Elle a mangé des pommes que son frère avait achetées.
+d33	correct	Un groupe de touristes attend devant le musée.
+d34	correct	Nous nous sommes parlé longtemps au téléphone.
+e01	avoir	Je vous {écrit=>écris} au sujet de votre annonce.
+e02	avoir	Voici les documents que vous m'avez {demandé=>demandés} hier.
+e03	avoir	Les erreurs que nous avons {trouvé=>trouvées} sont mineures.
+e04	avoir	La robe qu'elle a {acheté=>achetée} lui va très bien.
+e05	avoir	Quelle route avez-vous {pris=>prise} pour venir ?
+e06	avoir	Ces livres, je les ai {lu=>lus} plusieurs fois.
+e07	avoir	Ta voiture, je l'ai {vu=>vue|vu} hier devant la mairie.
+e08	avoir	Nous avons {mangée=>mangé} une excellente tarte.
+e09	avoir	Les décisions que le conseil a {prise=>prises} seront appliquées.
+e10	avoir	Elle a {perdue=>perdu} ses clés dans le métro.
+e11	avoir	Les clients ont {reçus=>reçu} leur commande ce matin.
+e12	avoir	Les efforts qu'il a {fourni=>fournis} ont payé.
+e13	etre	Les colis ont été {livré=>livrés} en retard.
+e14	etre	La porte est {resté=>restée} ouverte toute la nuit.
+e15	etre	Mes amies sont {parti=>parties} avant minuit.
+e16	etre	Cette maison a été {construit=>construite} en 1920.
+e17	etre	Elles sont {arrivés=>arrivées} hier soir par le train.
+e18	etre	La réunion est {reporté=>reportée} à mardi prochain.
+e19	etre	Ma mère et ma tante sont {allé=>allées} au marché.
+e20	etre	Les travaux seront {terminé=>terminés} avant la fin du mois.
+e21	sujet	Les montants indiqués ne {correspond=>correspondent} pas au devis.
+e22	sujet	Les voisins du troisième étage {fait=>font} beaucoup de bruit.
+e23	sujet	La liste des participants {seront=>sera} affichée demain.
+e24	sujet	Les résultats de cette étude {montre=>montrent} une nette amélioration.
+e25	sujet	Mon frère et moi {pars=>partons} demain matin.
+e26	sujet	Paul et Marie {habite=>habitent} à Lyon depuis dix ans.
+e27	sujet	Ce sont eux qui {a=>ont} gagné le match.
+e28	sujet	C'est moi qui {a=>ai} fermé la porte.
+e29	sujet	Dans le jardin {pousse=>poussent} de magnifiques roses.
+e30	sujet	Tu {mange=>manges} trop vite.
+e31	sujet	Je pense que tu {devrait=>devrais} l'appeler.
+e32	sujet	Où {va=>vont} tes enfants cet été ?
+e33	sujet	Le prix des légumes {augmentent=>augmente} chaque année.
+e34	sujet	Beaucoup de gens {croit=>croient} à cette histoire.
+e35	sujet	On {peux=>peut} se voir lundi si tu {veut=>veux}.
+e36	sujet	Les personnes qui {souhaite=>souhaitent} participer doivent s'inscrire.
+e37	adj	Les {petit=>petits} chats dorment dans le panier.
+e38	adj	Des propositions très {intéressante=>intéressantes} ont été faites.
+e39	adj	Elle semble {fatigué=>fatiguée} ce soir.
+e40	adj	Il porte une chemise et une cravate {neuve=>neuves|neuve}.
+e41	adj	Nos produits sont {disponible=>disponibles} en magasin.
+e42	adj	Les conditions générales de vente {actuel=>actuelles} ne changent pas.
+e43	adj	J'ai trouvé cette histoire vraiment {passionnant=>passionnante}.
+e44	adj	Il y a plusieurs {solution=>solutions} à ce problème.
+e45	adj	Tous les {jour=>jours}, il court dix kilomètres.
+e46	adj	Les dossiers {incomplet=>incomplets} seront refusés.
+e47	adj	Cette année a été particulièrement {difficiles=>difficile}.
+e48	adj	{Certain=>Certains} élèves n'ont pas rendu leur devoir.
+e49	adj	{Quel=>Quelle} heure est-il ?
+e50	adj	{Quels=>Quelles} sont vos disponibilités la semaine prochaine ?
+e51	mode	Il faut que je {fais=>fasse} les courses.
+e52	mode	Je veux que vous {êtes=>soyez} à l'heure.
+e53	mode	Bien qu'il {est=>soit} malade, il travaille.
+e54	mode	Si j'{aurais=>avais} su, je serais venu plus tôt.
+e55	mode	Je {serais=>serai} absent demain, je vous répondrai jeudi.
+e56	mode	Il faudrait que nous {avons=>ayons} une réponse rapidement.
+e57	inf	Je voudrais {réservé=>réserver} une table pour deux.
+e58	inf	Il est important de {vérifié=>vérifier} les chiffres.
+e59	inf	Elle a {commencer=>commencé} son nouveau travail lundi.
+e60	inf	Merci de me {confirmé=>confirmer} votre présence.
+e61	inf	Avant de {partit=>partir}, éteignez la lumière.
+e62	inf	Le document {signer=>signé} doit être renvoyé par courrier.
+e63	inf	Pour {commandez=>commander}, remplissez le formulaire.
+e64	inf	Il vient de {terminé=>terminer} ses études.
+e65	det	J'ai rencontré {c'est=>ses} parents hier.
+e66	det	{Ses=>Ces} enfants-là sont bruyants.
+e67	det	Ils ont oublié {leur=>leurs} clés et {leur=>leurs} papiers.
+e68	det	{Cet=>Cette} histoire est incroyable.
+e69	homo	Je ne sais pas si elle viendra, {mes=>mais} je l'espère.
+e70	homo	Il {ma=>m'a} dit que tout allait bien.
+e71	homo	{Sa=>Ça} ne me dérange pas du tout.
+e72	homo	Il n'y a pas de quoi, c'est {tous=>tout} naturel.
+e73	homo	Les clés {son=>sont} sur la table.
+e74	homo	Nous {somme=>sommes} ravis de vous accueillir.
+e75	homo	Il a {du=>dû} partir plus tôt que prévu.
+c01	correct	Les pompiers que nous avons appelés sont arrivés très vite.
+c02	correct	Elles se sont succédé à la tribune toute la matinée.
+c03	correct	La plupart des clients sont satisfaits de nos services.
+c04	correct	Je vous prie d'agréer mes salutations distinguées.
+c05	correct	Elle s'est lavé les mains avant de passer à table.
+c06	correct	Nous vous remercions de votre confiance et restons à votre disposition.
+c07	correct	Quelles que soient les difficultés, nous irons jusqu'au bout.
+c08	correct	Les arbres du parc ont été plantés il y a cinquante ans.
+c09	correct	Vous trouverez ci-joint les pièces demandées.
+c10	correct	C'est la plus belle ville que j'aie jamais visitée.
+c11	correct	Le nombre de visiteurs a doublé en deux ans.
+c12	correct	J'aurais aimé que tu sois là avec nous.
+c13	correct	Il les a fait attendre pendant une heure.
+c14	correct	Mes parents, qui vivent à la campagne, ont un grand jardin.
+c15	correct	Je suis désolée, je ne pourrai pas venir demain.
+c16	correct	Une vingtaine de personnes attendaient devant l'entrée.
+c17	correct	Nous avons des nouvelles de lui de temps en temps.
+c18	correct	Son travail lui plaît, mais il gagne peu.
+c19	correct	Les informations contenues dans ce message sont confidentielles.
+c20	correct	Tout le monde est arrivé à l'heure prévue.
+g01	correct	Les chansons que nous avons écoutées hier étaient belles.
+g02	correct	Les photos que vous avez prises hier étaient floues.
+g03	correct	Les gens que nous avons croisés ce matin étaient pressés.
+g04	correct	Les livres que tu as lus cet été sont excellents.
+g05	correct	La maison que nous avons visitée hier était trop chère.
+g06	correct	Les amis que j'avais invités sont venus.
+g07	correct	Les voisins que nous avons rencontrés hier semblaient gentils.
+g08	correct	Les documents que j'ai reçus hier étaient incomplets.
+g09	correct	Les enfants qui jouent dans le parc sont bruyants.
+g10	correct	Le film dont tu m'as parlé était excellent.
+g11	correct	La ville où nous habitons est tranquille.
+g12	correct	Les fruits et le pain que tu as achetés sont sur la table.
+g13	correct	Si je pouvais, je partirais demain.
+g14	correct	S'il faisait beau, j'irais à la plage.
+g15	correct	Je viendrais avec plaisir si j'avais le temps.
+g16	correct	Je voudrais savoir si tu viendras.
+g17	correct	Si j'étais riche, j'achèterais un bateau.
+g18	correct	Si tu veux, je pourrais t'aider.
+g19	correct	Si tu viens demain, je préparerai un gâteau.
+g20	correct	Je me demande s'il serait d'accord.
+g21	correct	J'aimerais réserver une table pour deux.
+g22	correct	Ceux que j'ai vus étaient en colère.
+g23	correct	Je pense que la dame que nous avons aidée est partie.
+g24	correct	Les élèves que le professeur a félicités sont contents.
+g25	correct	Hier, les ouvriers que le patron avait engagés ont fini le toit.
+g26	correct	Elles se sont parlé pendant des heures.
+g27	correct	Ma tante s'est lavé les mains avant le repas.
+g28	correct	C'est avec cette équipe que nous avons travaillé tout l'été.
+g29	correct	Quelque chose s'est produit pendant la nuit.
+g30	correct	Les robes qu'elle a fait nettoyer sont prêtes.
+g31	correct	Ce sont des amis de longue date.
+g32	correct	La situation est des plus graves.
+g33	correct	Il paraît que le magasin sera fermé lundi.
+g34	correct	Beaucoup de gens pensent que c'est trop cher.
+g35	correct	La plupart des voisins ont signé la pétition.
+g36	correct	Je vous envoie les papiers que vous m'aviez demandés.
+g37	correct	Ni mon frère ni ma sœur ne sont au courant.
+g38	correct	Elle s'est coupé le doigt en préparant la salade.
+g39	correct	Nous nous sommes trompés de route.
+g40	correct	Les clés que j'avais posées sur la table ont disparu.
+h01	accord	Les gens que nous avons vus hier {était=>étaient} pressés.
+h02	accord	Si j'étais riche, j'{achèterai=>achèterais} un bateau.
+h03	accord	Si tu venais, je {serai=>serais} content.
+h04	accord	La fille que tu as croisée hier {sont=>est} ma cousine.
+h05	accord	Les chansons que nous avons {écouté=>écoutées} hier étaient belles.
+h06	accord	Si j'{aurais=>avais} le temps, je viendrais te voir.
+h07	accord	Il faut que tu {fait=>fasses} la vaisselle.
+h08	accord	Mes cousines se sont {évanoui=>évanouies} dans le métro.
+h09	accord	Bien qu'il {est=>soit} tard, je continue de lire.
+h10	accord	Son voisin {ma=>m'a} prêté une échelle.
+h11	accord	La nappe et les serviettes sont {propre=>propres}.
+h12	accord	Nous les avons {invité=>invités|invitées} à dîner.

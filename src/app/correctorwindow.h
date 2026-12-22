@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include "checksession.h"
+#include "config.h"
+#include "issuelist.h"
+#include <QMainWindow>
+#include <QTextCursor>
+#include <QTimer>
+#include <optional>
+
+class BusyBanner;
+class Connector;
+class CorrectorEdit;
+class QComboBox;
+class QFrame;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPushButton;
+class QStackedWidget;
+class QTextBrowser;
+class QToolButton;
+
+class CorrectorWindow : public QMainWindow {
+    Q_OBJECT
+public:
+    using ProviderFactory = std::function<std::shared_ptr<Provider>(Config::Engine engine, QString *error)>;
+    explicit CorrectorWindow(ProviderFactory factory, QWidget *parent = nullptr);
+
+    bool openFile(const QString &path);
+    void setText(const QString &text);
+    QString text() const;
+
+    // Mode connecteur : le texte vient d'une autre application et y retourne.
+    void attach(Connector *connector);
+    void receive(const QString &text, const QString &title, int selectionStart = 0, int selectionLength = 0);
+
+public slots:
+    void run(); // corrige, ou reformule si une directive est saisie
+
+protected:
+    void closeEvent(QCloseEvent *event) override;
+    void changeEvent(QEvent *event) override;
+
+private:
+    friend class TestWindow;
+    // Le curseur suit la faute quand le texte bouge ; il ne correspond plus à
+    // `issue.error` dès que l'utilisateur a modifié le mot : la faute disparaît alors.
+    struct Item {
+        int id;
+        QTextCursor cursor;
+        Issue issue;
+        bool valid() const;
+    };
+
+    void buildActions();
+    void buildUi();
+    void loadText(const QString &text);
+    bool save();
+    bool saveAs();
+    bool maybeSave();
+    void copyAndClose();
+    void sendBack();
+    void leaveConnector(const QString &message);
+    void openSettings();
+
+    void startCheck();
+    QTextCursor selectedWords() const; // la sélection, étendue aux mots entiers
+    std::shared_ptr<Provider> provider(Config::Engine engine, const QString &title);
+    Config::Engine engine() const;
+    void startRewrite(const QString &directive);
+    void stop();
+    void onChunkChecked(int index, const CheckResult &result);
+    void onRewritten(const QString &rewritten);
+    void onFinished(const QString &failure, double cost);
+    void showProposal();
+    void adoptProposal();
+    void closeProposal();
+
+    void refresh();       // retire les fautes périmées et met l'affichage à jour
+    void updateControls();
+    void updateStatus();
+    QList<const Item *> shownItems() const;
+    const Item *currentItem() const;
+    void selectItem(int id);
+    void step(int direction);
+    void acceptItem(int id);
+    void acceptAlternative(int index);
+    void acceptAll();
+    void ignoreItem(int id);
+    void learnItem(int id);
+    void removeAndAdvance(int id);
+    void placeBubble();
+    void setZoom(int delta);
+
+    ProviderFactory m_factory;
+    CheckSession m_session;
+    QList<QTextCursor> m_chunkCursors;
+    QList<Item> m_items;
+    int m_nextId = 1, m_currentId = 0;
+    std::optional<Family> m_filter;
+    bool m_checked = false; // une correction complète a eu lieu
+    Config::Engine m_checkedWith = Config::Engine::Local;
+    std::shared_ptr<Provider> m_local; // gardé : son démarrage prend du temps
+    double m_totalCost = 0;
+    QString m_message;
+
+    QString m_path;
+    bool m_crlf = false;
+
+    Connector *m_connector = nullptr;
+    QString m_received; // texte d'origine, tel que l'autre application le connaît
+    QTimer m_replyTimeout;
+
+    QString m_original, m_proposal;
+    QTextCursor m_checkScope; // partie corrigée ; sans sélection : tout le texte
+    bool m_deepening = false;
+    QTextCursor m_scope; // zone à reformuler
+
+    BusyBanner *m_busy;
+    CorrectorEdit *m_edit;
+    IssueList *m_list;
+    QListWidget *m_filters;
+    QLineEdit *m_directive;
+    QComboBox *m_engine;
+    QPushButton *m_run, *m_done, *m_deepen;
+    QStackedWidget *m_center;
+    QTextBrowser *m_proposalView;
+    QLabel *m_proposalTitle;
+    QToolButton *m_diffToggle;
+    QFrame *m_bubble;
+    QLabel *m_bubbleTitle, *m_bubbleText, *m_bubbleOthers;
+    QPushButton *m_bubbleAccept;
+    QLabel *m_counts, *m_state, *m_cost;
+    QAction *m_accept, *m_ignore, *m_learn, *m_previous, *m_next, *m_acceptAll;
+    QAction *m_openAction, *m_saveAction, *m_undo, *m_redo;
+};

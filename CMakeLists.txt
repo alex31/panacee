@@ -1,0 +1,94 @@
+cmake_minimum_required(VERSION 3.28)
+project(panacee VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+# L'analyse des modules C++20 de GCC échoue si le chemin contient un accent (« panacée »).
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+add_compile_options(-Wall -Wextra)
+
+include(GNUInstallDirs)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Core Network Widgets Test)
+
+add_library(panacee_core STATIC
+  src/core/textedit.cpp
+  src/core/openaiprovider.cpp
+  src/core/config.cpp
+  src/core/checksession.cpp
+  src/core/checksession.h
+  src/core/corpus.cpp)
+target_include_directories(panacee_core PUBLIC src/core)
+target_link_libraries(panacee_core PUBLIC Qt6::Core Qt6::Network)
+
+
+# Moteur local : optimisé même en débogage, l'entraînement serait trop lent sinon.
+add_library(panacee_moteur STATIC
+  src/moteur/lexicon.cpp src/moteur/sentence.cpp src/moteur/parser.cpp src/moteur/corrector.cpp src/moteur/engine.cpp)
+file(COPY data/moteur DESTINATION ${CMAKE_BINARY_DIR})
+install(DIRECTORY data/moteur DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
+target_include_directories(panacee_moteur PUBLIC src/moteur)
+target_link_libraries(panacee_moteur PUBLIC Qt6::Core)
+target_compile_options(panacee_moteur PRIVATE -O3)
+add_executable(panacee-entraineur src/moteur/entraineur.cpp)
+target_link_libraries(panacee-entraineur PRIVATE panacee_moteur)
+
+add_library(panacee_local STATIC
+  src/local/fusion.cpp src/local/fusion.h
+  src/local/grammalecte.cpp src/local/grammalecte.h
+  src/local/localprovider.cpp src/local/localprovider.h)
+target_include_directories(panacee_local PUBLIC src/local)
+target_link_libraries(panacee_local PUBLIC panacee_core PRIVATE panacee_moteur Qt6::Concurrent)
+
+add_library(panacee_ui STATIC
+  src/app/settings.cpp src/app/settings.h
+  src/app/correctoredit.cpp src/app/correctoredit.h
+  src/app/busybanner.cpp src/app/busybanner.h
+  src/app/connector.cpp src/app/connector.h
+  src/app/issuelist.cpp src/app/issuelist.h
+  src/app/correctorwindow.cpp src/app/correctorwindow.h)
+target_include_directories(panacee_ui PUBLIC src/app)
+target_link_libraries(panacee_ui PUBLIC panacee_core panacee_local Qt6::Widgets)
+
+add_executable(panacee-cli src/cli/main.cpp)
+target_link_libraries(panacee-cli PRIVATE panacee_core panacee_local)
+
+add_executable(panacee src/app/main.cpp)
+target_link_libraries(panacee PRIVATE panacee_ui)
+
+add_executable(panacee-connecteur src/app/connector_main.cpp)
+target_link_libraries(panacee-connecteur PRIVATE panacee_ui)
+
+# Extension Firefox, à signer par Mozilla pour une installation permanente.
+file(GLOB FIREFOX_FILES CONFIGURE_DEPENDS RELATIVE ${CMAKE_SOURCE_DIR}/connecteurs/firefox
+     ${CMAKE_SOURCE_DIR}/connecteurs/firefox/*)
+list(TRANSFORM FIREFOX_FILES PREPEND ${CMAKE_SOURCE_DIR}/connecteurs/firefox/ OUTPUT_VARIABLE FIREFOX_PATHS)
+add_custom_command(OUTPUT panacee-firefox.xpi
+  COMMAND ${CMAKE_COMMAND} -E tar cf ${CMAKE_BINARY_DIR}/panacee-firefox.xpi --format=zip ${FIREFOX_FILES}
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/connecteurs/firefox DEPENDS ${FIREFOX_PATHS} VERBATIM)
+add_custom_target(extension-firefox ALL DEPENDS panacee-firefox.xpi)
+
+install(TARGETS panacee panacee-cli panacee-connecteur)
+install(FILES data/panacee.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+install(FILES data/panacee.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+
+enable_testing()
+add_executable(tst_core tests/tst_core.cpp)
+target_link_libraries(tst_core PRIVATE panacee_core Qt6::Test)
+add_test(NAME core COMMAND tst_core)
+add_executable(tst_window tests/tst_window.cpp)
+target_link_libraries(tst_window PRIVATE panacee_ui Qt6::Test)
+# Hôte factice pour l'essai de bout en bout dans Firefox (tests/firefox/essai.py).
+add_executable(hote-essai tests/firefox/hote_essai.cpp)
+target_link_libraries(hote-essai PRIVATE panacee_ui)
+add_test(NAME window COMMAND tst_window)
+set_tests_properties(window PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+add_executable(tst_local tests/tst_local.cpp)
+target_link_libraries(tst_local PRIVATE panacee_local Qt6::Test)
+add_test(NAME local COMMAND tst_local)
+add_executable(tst_moteur tests/tst_moteur.cpp)
+target_link_libraries(tst_moteur PRIVATE panacee_moteur Qt6::Test)
+add_test(NAME moteur COMMAND tst_moteur)

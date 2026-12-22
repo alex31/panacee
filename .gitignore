@@ -1,0 +1,6 @@
+build*/
+resultats/
+.cache/
+CMakeUserPresets.json
+.claude/
+data/dico/

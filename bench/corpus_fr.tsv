@@ -1,0 +1,47 @@
+# id<TAB>thème<TAB>texte ; faute = {fautif=>juste|variante juste} ; sans accolades = phrase correcte
+f01	accord	Les enfants {a=>ont} mangé les {pomme=>pommes} que leur mère avait {acheté=>achetées}.
+f02	conjugaison	Je {voudrai=>voudrais} que tu {viens=>viennes} demain.
+f03	participe	Les photos que tu m'as {envoyé=>envoyées} hier sont superbes.
+f04	participe	Elle s'est {lavée=>lavé} les mains avant de passer à table.
+f05	participe	Les deux ministres se sont {succédés=>succédé} à la tribune.
+f06	participe	Les efforts que ce projet a {demandé=>demandés} ont fini par payer.
+f07	homophone	Il ne sait pas {quant=>quand} elle reviendra ; {quand=>quant} à moi, je pars.
+f08	homophone	Ils ont rendu visite à {leur=>leurs} grands-parents, qui {leurs=>leur} ont offert un livre.
+f09	homophone	{Sa=>Ça|Cela} ne me dérange pas {d'avantage=>davantage} que toi.
+f10	homophone	{Quelque=>Quelles que} soient les difficultés, nous irons au bout.
+f11	conjugaison	Si j'{aurais=>avais} su, je ne serais pas venu.
+f12	conjugaison	Après qu'il {ait=>est|fut} parti, nous avons rangé la salle.
+f13	conjugaison	Il faut que je {vois=>voie} le médecin avant qu'il {part=>parte}.
+f14	accord	Une dizaine de {personne=>personnes} attendaient devant la porte {fermé=>fermée}.
+f15	accord	Elle portait des chaussures {marrons=>marron} et une robe {bleue=>bleu} foncé.
+f16	accord	Les décisions prises hier soir par le conseil municipal {a=>ont} surpris tout le monde.
+f17	syntaxe	Le livre {que=>dont} je t'ai parlé est enfin arrivé.
+f18	syntaxe	Je me {rappelle de cette=>rappelle cette|souviens de cette} soirée comme si c'était hier.
+f19	syntaxe	Nous avons {pallié au=>pallié le} manque de personnel avec des intérimaires.
+f20	sens	Il a plu toute la nuit, les routes sont donc parfaitement {sèches=>mouillées|trempées|détrempées|humides|inondées}.
+f21	sens	Le train est arrivé vingt minutes après l'heure prévue, il était donc en {avance=>retard}.
+f22	sens	Le malade a été guéri par son {avocat=>médecin|docteur}, qui lui avait prescrit des antibiotiques.
+f23	impropriété	Il faut {prévenir=>éviter|empêcher} que cet accident se reproduise, car le risque est {imminant=>imminent}.
+f24	impropriété	Vu la {conjecture=>conjoncture} économique actuelle, l'entreprise n'embauche plus.
+f25	orthographe	Le {developpement=>développement} de cette {aplication=>application} demande du temps.
+f26	orthographe	{Malgrés=>Malgré} la pluie, le {dilemne=>dilemme} restait entier.
+f27	infinitif	Vous {devrier=>devriez} {allez=>aller} vous {reposez=>reposer}.
+f28	infinitif	Il a {manger=>mangé} avant de {commencé=>commencer} à {travaillé=>travailler}.
+f29	accord	Ce sont des questions {auquel=>auxquelles} nous devons répondre rapidement.
+f30	participe	Voici les pièces que vous avez {demandé=>demandées} et que j'ai {fais=>fait} traduire.
+f31	accord	La plupart des gens {pense=>pensent} que c'est faux.
+f32	accord	{Tout=>Toutes} les solutions {envisagés=>envisagées} se sont {révélé=>révélées} trop {coûteuse=>coûteuses}.
+f33	syntaxe	Il est parti sans {qu'on s'en aperçoit=>qu'on s'en aperçoive|qu'on ne s'en aperçoive}.
+f34	syntaxe	Nous avons besoin {plus temps=>de plus de temps} pour finir ce rapport.
+j01	correct	Elle s'est lavé les mains, puis elle s'est assise.
+j02	correct	Les heures qu'il a fallu pour finir ce travail ne m'ont pas paru longues.
+j03	correct	Les musiciens que j'ai entendus jouer étaient excellents.
+j04	correct	Les chansons que j'ai entendu chanter venaient de Bretagne.
+j05	correct	Après qu'il eut fini, il sortit sans dire un mot.
+j06	correct	Bien qu'elle soit tout étonnée, elle n'en laisse rien paraître.
+j07	correct	Ils se sont parlé longtemps, puis se sont quittés bons amis.
+j08	correct	Nous aimons les amours enfantines et les grandes orgues.
+j09	correct	Je connais son évènement préféré et son plat favori, le ragoût.
+j10	correct	T'inquiète, on arrive dans cinq minutes !
+j11	correct	Quelque trois cents personnes étaient présentes, quoi qu'en dise la presse.
+j12	correct	Le serveur redémarre tout seul dès que le pilote réseau est chargé.

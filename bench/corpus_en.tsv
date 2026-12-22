@@ -1,0 +1,18 @@
+# id<TAB>thème<TAB>texte ; faute = {fautif=>juste|variante juste} ; sans accolades = phrase correcte
+e01	agreement	The list of items {are=>is} on the desk.
+e02	homophone	{Their=>They're|They are} going to leave {there=>their} bags here.
+e03	homophone	{Its=>It's|It is} a pity the dog lost {it's=>its} collar.
+e04	verb	I {have saw=>have seen|saw} this film twice.
+e05	verb	If I {would have=>had} known, I would have called you.
+e06	preposition	She is very good {in=>at} playing chess and is interested {on=>in} music.
+e07	french-speaker	I {am living=>have been living|have lived} here for ten years, and I still love it.
+e08	spelling	We {definately=>definitely} need to {recieve=>receive} the parcel today.
+e09	countable	He gave me {many informations=>much information|a lot of information} about the project.
+e10	confusion	The new law will not {effect=>affect} small companies.
+e11	meaning	It was so {dark=>bright|light|sunny} at noon that we all needed sunglasses.
+e12	article	She is {engineer=>an engineer} at a large company.
+k01	correct	Neither of them has replied yet.
+k02	correct	The colour of the new theatre is a matter of taste.
+k03	correct	Whom did you speak to, and who told you that?
+k04	correct	The data were collected over three years.
+k05	correct	I gotta go, see you tomorrow!
