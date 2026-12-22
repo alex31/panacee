@@ -3,6 +3,7 @@
 #include "corpus.h"
 #include "localprovider.h"
 #include "openaiprovider.h"
+#include "style.h"
 #include "textedit.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -130,6 +131,36 @@ int runCheck(Provider &provider, const QString &path, bool json)
         << all.usage.input << " tokens en entrée (" << all.usage.cached << " en cache), "
         << all.usage.output << " en sortie (dont " << all.usage.reasoning << " de raisonnement) ; "
         << money(usd) << " ; " << all.elapsedMs / 1000.0 << " s" << Qt::endl;
+    return 0;
+}
+
+// Typographie et style, sans correction d'orthographe.
+int runStyle(const QString &path, bool json)
+{
+    QFile file(path);
+    if (path == u"-" ? !file.open(stdin, QIODevice::ReadOnly) : !file.open(QIODevice::ReadOnly))
+        return fail(path + u" : "_s + file.errorString());
+    const QString text = QString::fromUtf8(file.readAll());
+    const QList<Issue> issues = Style::check(text);
+    if (json) {
+        QJsonArray list;
+        for (const Issue &i : issues) {
+            QJsonObject o = toJson(i);
+            o[u"alternatives"_s] = QJsonArray::fromStringList(i.alternatives);
+            list << o;
+        }
+        out << QJsonDocument(QJsonObject{{u"issues"_s, list}}).toJson();
+        return 0;
+    }
+    for (const Issue &i : issues) {
+        const QStringView before = QStringView(text).left(i.start);
+        out << before.count(u'\n') + 1 << ':' << i.start - before.lastIndexOf(u'\n') << "  [" << i.category << "]  « " << i.error << " »";
+        const QStringList offers = (i.correction == i.error ? QStringList() : QStringList{i.correction}) + i.alternatives;
+        if (!offers.isEmpty())
+            out << (i.correction == i.error ? " : au choix « " : " → « ") << offers.join(u" » ou « ") << " »";
+        out << "\n      " << i.explanation << '\n';
+    }
+    out << issues.size() << " remarque(s)" << Qt::endl;
     return 0;
 }
 
@@ -266,6 +297,7 @@ int main(int argc, char *argv[])
     parser.setApplicationDescription(
         u"Correcteur français et anglais (prototype).\n\n"
         "  panacee-cli check FICHIER            corrige un texte (- pour l'entrée standard)\n"
+        "  panacee-cli style FICHIER            typographie et style, en français\n"
         "  panacee-cli bench CORPUS...          évalue un ou plusieurs modèles\n"
         "  panacee-cli bench --replay R CORPUS  évalue un relevé (Antidote...)\n"
         "  panacee-cli texte CORPUS...          affiche les phrases sans balisage\n\n"
@@ -276,10 +308,10 @@ int main(int argc, char *argv[])
     parser.addOption({{u"e"_s, u"effort"_s}, u"Effort de raisonnement, sinon celui des réglages."_s, u"niveau"_s});
     parser.addOption({{u"n"_s, u"runs"_s}, u"Nombre de passages (bench)."_s, u"n"_s, u"1"_s});
     parser.addOption({u"moteur"_s, u"local (= maison + grammalecte), maison, grammalecte ou ia ; sinon le choix des réglages."_s, u"nom"_s});
-    parser.addOption({u"json"_s, u"Sortie JSON (check)."_s});
+    parser.addOption({u"json"_s, u"Sortie JSON (check, style)."_s});
     parser.addOption({u"replay"_s, u"Relevé JSON à évaluer (bench)."_s, u"fichier"_s});
     parser.addOption({{u"o"_s, u"out"_s}, u"Enregistre les réponses en JSON (bench)."_s, u"fichier"_s});
-    parser.addPositionalArgument(u"commande"_s, u"check, bench ou texte"_s);
+    parser.addPositionalArgument(u"commande"_s, u"check, style, bench ou texte"_s);
     parser.addPositionalArgument(u"fichiers"_s, u"Fichiers à traiter"_s, u"fichiers..."_s);
     parser.process(app);
 
@@ -287,6 +319,8 @@ int main(int argc, char *argv[])
     if (args.size() < 2)
         parser.showHelp(1);
     const QString command = args.takeFirst();
+    if (command == u"style")
+        return args.size() == 1 ? runStyle(args.first(), parser.isSet(u"json"_s)) : fail(u"style attend un seul fichier"_s);
     if (command != u"check" && command != u"bench" && command != u"texte")
         return fail(u"commande inconnue : "_s + command);
     if (command == u"check" && args.size() != 1)

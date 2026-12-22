@@ -2,6 +2,7 @@
 #pragma once
 #include "config.h"
 #include "provider.h"
+#include "style.h"
 #include <QDialog>
 #include <QStringList>
 #include <memory>
@@ -17,6 +18,12 @@ void rememberDirective(const QString &directive);
 QStringList personalWords();
 void addPersonalWord(const QString &word);
 void setPersonalWords(const QStringList &words);
+
+// Remarques facultatives de typographie et de style : actives ou non, et lesquelles.
+bool styleEnabled();
+void setStyleEnabled(bool on);
+Style::Options styleOptions();
+void setStyleOptions(const Style::Options &options);
 
 // Déclare Panacée auprès de Firefox pour l'utilisateur courant.
 QString firefoxManifestPath();
@@ -40,4 +47,6 @@ private:
     QLineEdit *m_key;
     QComboBox *m_engine, *m_model, *m_effort;
     QPlainTextEdit *m_words;
+    QList<std::pair<class QCheckBox *, bool Style::Options::*>> m_style;
+    class QSpinBox *m_longSentence;
 };

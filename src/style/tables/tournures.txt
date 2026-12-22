@@ -1,0 +1,60 @@
+# Tournures lourdes ou critiquées.
+# Une règle par ligne, trois colonnes séparées par une tabulation :
+#   motif <TAB> remplacement <TAB> explication
+#
+# Motif : des mots séparés par des espaces.
+#   mot|autre     l'un de ces mots, en minuscules, apostrophe droite, élision à part (l' avance)
+#   <monter|...>  toutes les formes de ces lemmes
+#   {nom} {adj} {adv} {det} {num} {inf} {ppas} {mot}   une nature
+#   ?x            facultatif            *    jusqu'à quatre mots quelconques
+#   !x            en tête : le mot précédent n'est pas x ; ailleurs : le mot suivant n'est pas x
+#   !!x           en tête : aucun des cinq mots précédents n'est x
+#   DE = de d' du des    LE = le la l' les    UN = un une    QUE = que qu'
+#   @groupe       liste déclarée par une ligne « @groupe = mot|mot »
+# Le premier élément qui n'est pas en « ! » doit être un mot ou un lemme.
+#
+# Remplacement : des tournures séparées par « | », la première étant la correction.
+#   $2            le texte du 2e élément du motif (les « ! » ne comptent pas)
+#   ~2:lancer     « lancer » mis à la même forme que le 2e élément
+#   =...          rien n'est remplacé d'office, tout est proposé au choix
+#   -             simple remarque
+# Les élisions (de/d', que/qu'...) et la majuscule initiale sont ajustées toutes seules.
+
+@abstrait = organisation|budget|prix|coût|coûts|communication|gestion|travail|ventes|qualité|formation|sécurité|management|marketing|planning|délais|recrutement|emploi|scolarité|éducation|santé|compétences|résultats|performances|moyens|tarifs|salaires|salaire|horaires|ambiance|contenu|méthode|fonctionnement|vocabulaire|style
+
+au niveau de|d' ?la|l' @abstrait	=pour $4 $5|en matière de $5	« Au niveau de » suppose une hauteur ou un échelon.
+au niveau du @abstrait	=pour le $4|quant au $4	« Au niveau de » suppose une hauteur ou un échelon.
+au niveau des @abstrait	=pour les $4|quant aux $4	« Au niveau de » suppose une hauteur ou un échelon.
+!{det} !bonne|longue|logique|favorable|mauvaise|digne !comme !<donner|faire> suite à !donner	=à la suite de|après	« Suite à » appartient au style commercial.
+!{det} !bonne|longue|logique|favorable|mauvaise|digne !comme !<donner|faire> suite au	=à la suite du|après le	« Suite à » appartient au style commercial.
+!{det} !bonne|longue|logique|favorable|mauvaise|digne !comme !<donner|faire> suite aux	=à la suite des|après les	« Suite à » appartient au style commercial.
+dans le but de|d' {inf}	=pour $5|afin de $5	« Pour » est plus direct.
+dans l' optique de|d' {inf}	=pour $5|afin de $5	« Pour » est plus direct.
+de manière|façon à ce QUE	=de $2 que|pour que	« De manière que » ou « pour que » sont plus légers.
+malgré QUE !{pron} en ait	=bien que|quoique	« Malgré que » est critiqué : préférez « bien que ».
+en raison du fait QUE	=parce que|car	« Parce que » dit la même chose en deux mots.
+à cause du fait QUE	=parce que|car	« Parce que » dit la même chose en deux mots.
+en dépit du fait QUE	=bien que	« Bien que », suivi du subjonctif, dit la même chose en deux mots.
+malgré le fait QUE	=bien que	« Bien que », suivi du subjonctif, dit la même chose en deux mots.
+compte tenu du fait QUE	=comme|étant donné que	La tournure est lourde.
+<être> dans l' obligation de|d' {inf}	=~1:devoir $6	« Devoir » dit la même chose en un mot.
+<prendre> la décision de|d' {inf}	=~1:décider $4 $5	Le verbe « décider » suffit.
+<faire> le choix de|d' {inf}	=~1:choisir $4 $5	Le verbe « choisir » suffit.
+<faire> l' acquisition de|d'	=~1:acheter|~1:acquérir	Un seul verbe suffit.
+<faire> usage de|d'	=~1:utiliser	Un seul verbe suffit.
+<procéder> à l' achat de|d'	=~1:acheter	Un seul verbe suffit.
+<procéder> à la vérification de|d'	=~1:vérifier	Un seul verbe suffit.
+<procéder> à la modification de|d'	=~1:modifier	Un seul verbe suffit.
+<procéder> à la suppression de|d'	=~1:supprimer	Un seul verbe suffit.
+<procéder> à la réalisation de|d'	=~1:réaliser	Un seul verbe suffit.
+<procéder> à l' installation de|d'	=~1:installer	Un seul verbe suffit.
+<effectuer> une réservation	=~1:réserver	Un seul verbe suffit.
+<effectuer> un achat	=~1:acheter	Un seul verbe suffit.
+<effectuer> une modification	=~1:modifier	Un seul verbe suffit.
+<effectuer> un paiement	=~1:payer	Un seul verbe suffit.
+entre {num} à {num}	entre $2 et $4|de $2 à $4	On dit « entre dix et vingt » ou « de dix à vingt ».
+<pallier> à !{inf}	$1	« Pallier » se construit sans « à » : on pallie un défaut.
+<pallier> au	$1 le	« Pallier » se construit sans « à » : on pallie un défaut.
+<pallier> aux	$1 les	« Pallier » se construit sans « à » : on pallie un défaut.
+<solutionner>	~1:résoudre	« Solutionner » est critiqué : « résoudre » dit la même chose.
+au final	=finalement|en définitive|au bout du compte	« Au final » est critiqué dans une langue soignée.

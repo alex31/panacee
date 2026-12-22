@@ -1,0 +1,91 @@
+# Suites qui, en tête de phrase, montrent que « A » est la préposition « À » et non le
+# verbe avoir (« A travaillé chez... » dans un CV reste possible).
+# Une suite par ligne ; « * » : une fin de mot quelconque.
+partir
+cause d*
+cause de
+propos
+part
+peine
+quoi
+quel*
+qui
+condition d*
+condition que
+travers
+force d*
+force de
+défaut d*
+titre d*
+titre de
+court terme
+moyen terme
+long terme
+noter
+savoir
+suivre
+bientôt
+demain
+plus tard
+tout à l'heure
+tout prix
+tout moment
+mon avis
+son avis
+notre avis
+votre avis
+mon sens
+notre sens
+mes yeux
+ses yeux
+cet égard
+cet effet
+cette occasion
+cette époque
+cette fin
+ce titre
+ce sujet
+ce stade
+ce moment
+ce propos
+ce jour
+ces mots
+l'avenir
+l'aide d*
+l'aide de
+l'inverse
+l'instar
+l'issue
+l'origine
+l'exception
+l'exclusion
+l'occasion
+l'époque
+l'heure où
+l'heure actuelle
+l'approche
+l'étranger
+l'intérieur
+l'extérieur
+l'arrivée
+l'époque
+la fin
+la suite
+la place d*
+la place de
+la différence
+la veille
+la demande
+la fois
+la base
+gauche
+droite
+chaque
+tous ceux
+toutes celles
+nouveau
+présent
+proximité
+terme
+vrai dire
+première vue

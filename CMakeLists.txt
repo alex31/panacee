@@ -12,7 +12,7 @@ endif()
 add_compile_options(-Wall -Wextra)
 
 include(GNUInstallDirs)
-find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Core Network Widgets Test)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Core Network Sql Widgets Test)
 
 add_library(panacee_core STATIC
   src/core/textedit.cpp
@@ -43,18 +43,40 @@ add_library(panacee_local STATIC
 target_include_directories(panacee_local PUBLIC src/local)
 target_link_libraries(panacee_local PUBLIC panacee_core PRIVATE panacee_moteur Qt6::Concurrent)
 
+# Dictionnaires : la base, trop grosse pour le dépôt, se fabrique avec outils/dictionnaire/construire.sh.
+add_executable(panacee-extraction src/dico/extraction.cpp)
+target_link_libraries(panacee-extraction PRIVATE panacee_moteur)
+add_library(panacee_dico STATIC
+  src/dico/conjugator.cpp src/dico/conjugator.h src/dico/dictionary.cpp src/dico/dictionary.h src/dico/elision.h)
+target_include_directories(panacee_dico PUBLIC src/dico)
+target_link_libraries(panacee_dico PUBLIC Qt6::Core Qt6::Sql panacee_moteur)
+if(EXISTS ${CMAKE_SOURCE_DIR}/data/dico/dictionnaire.sqlite)
+  install(FILES data/dico/dictionnaire.sqlite DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee/dico)
+endif()
+# Un lien plutôt qu'une copie ; il attend la base si elle n'est pas encore fabriquée.
+file(CREATE_LINK ${CMAKE_SOURCE_DIR}/data/dico ${CMAKE_BINARY_DIR}/dico SYMBOLIC)
+
+# Typographie et style, facultatifs. Les règles sont dans src/style/tables.
+qt_add_resources(STYLE_TABLES src/style/style.qrc)
+add_library(panacee_style STATIC
+  src/style/typography.cpp src/style/style.cpp src/style/rules.cpp src/style/zones.cpp src/style/resources.cpp
+  ${STYLE_TABLES})
+target_include_directories(panacee_style PUBLIC src/style)
+target_link_libraries(panacee_style PUBLIC panacee_core PRIVATE panacee_moteur)
+
 add_library(panacee_ui STATIC
   src/app/settings.cpp src/app/settings.h
   src/app/correctoredit.cpp src/app/correctoredit.h
   src/app/busybanner.cpp src/app/busybanner.h
   src/app/connector.cpp src/app/connector.h
   src/app/issuelist.cpp src/app/issuelist.h
+  src/app/dictionarywindow.cpp src/app/dictionarywindow.h
   src/app/correctorwindow.cpp src/app/correctorwindow.h)
 target_include_directories(panacee_ui PUBLIC src/app)
-target_link_libraries(panacee_ui PUBLIC panacee_core panacee_local Qt6::Widgets)
+target_link_libraries(panacee_ui PUBLIC panacee_core panacee_dico panacee_local panacee_style Qt6::Concurrent Qt6::Widgets)
 
 add_executable(panacee-cli src/cli/main.cpp)
-target_link_libraries(panacee-cli PRIVATE panacee_core panacee_local)
+target_link_libraries(panacee-cli PRIVATE panacee_core panacee_local panacee_style)
 
 add_executable(panacee src/app/main.cpp)
 target_link_libraries(panacee PRIVATE panacee_ui)
@@ -92,3 +114,9 @@ add_test(NAME local COMMAND tst_local)
 add_executable(tst_moteur tests/tst_moteur.cpp)
 target_link_libraries(tst_moteur PRIVATE panacee_moteur Qt6::Test)
 add_test(NAME moteur COMMAND tst_moteur)
+add_executable(tst_dico tests/tst_dico.cpp)
+target_link_libraries(tst_dico PRIVATE panacee_dico Qt6::Test)
+add_test(NAME dico COMMAND tst_dico)
+add_executable(tst_style tests/tst_style.cpp)
+target_link_libraries(tst_style PRIVATE panacee_style panacee_moteur Qt6::Test)
+add_test(NAME style COMMAND tst_style)

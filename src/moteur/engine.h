@@ -12,6 +12,8 @@ public:
     static std::shared_ptr<const Engine> instance();
     static QString dataDirectory(); // vide si introuvable
     static std::shared_ptr<const Engine> load(const QString &directory);
+    const Lexicon &lexicon() const { return m_lexicon; }
+    const Parser &parser() const { return m_parser; }
     // Les règles multi-mots d'abord ; les accords se jugent ensuite sur le texte ainsi réparé.
     std::vector<Finding> check(const QString &text) const;
     // Tournures que l'on sait justes, à ne pas corriger : [début, fin[.

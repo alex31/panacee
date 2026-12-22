@@ -1,0 +1,161 @@
+# Pléonasmes.
+# Une règle par ligne, trois colonnes séparées par une tabulation :
+#   motif <TAB> remplacement <TAB> explication
+#
+# Motif : des mots séparés par des espaces.
+#   mot|autre     l'un de ces mots, en minuscules, apostrophe droite, élision à part (l' avance)
+#   <monter|...>  toutes les formes de ces lemmes
+#   {nom} {adj} {adv} {det} {num} {inf} {ppas} {mot}   une nature
+#   ?x            facultatif            *    jusqu'à quatre mots quelconques
+#   !x            en tête : le mot précédent n'est pas x ; ailleurs : le mot suivant n'est pas x
+#   !!x           en tête : aucun des cinq mots précédents n'est x
+#   DE = de d' du des    LE = le la l' les    UN = un une    QUE = que qu'
+#   @groupe       liste déclarée par une ligne « @groupe = mot|mot »
+# Le premier élément qui n'est pas en « ! » doit être un mot ou un lemme.
+#
+# Remplacement : des tournures séparées par « | », la première étant la correction.
+#   $2            le texte du 2e élément du motif (les « ! » ne comptent pas)
+#   ~2:lancer     « lancer » mis à la même forme que le 2e élément
+#   =...          rien n'est remplacé d'office, tout est proposé au choix
+#   -             simple remarque
+# Les élisions (de/d', que/qu'...) et la majuscule initiale sont ajustées toutes seules.
+
+@dizaine = dizaine|douzaine|quinzaine|vingtaine|trentaine|quarantaine|cinquantaine|soixantaine|centaine
+
+# Le mouvement contient déjà la direction
+<monter|remonter> ?{adv} en haut !DE	$1 $2	On ne peut monter qu'en haut.
+<monter|remonter|grimper> ?{adv} vers le haut	$1 $2	On ne peut monter que vers le haut.
+<descendre|redescendre> ?{adv} en bas !DE	$1 $2	On ne peut descendre qu'en bas.
+<descendre|redescendre|baisser> ?{adv} vers le bas	$1 $2	Le verbe dit déjà que le mouvement va vers le bas.
+<sortir|ressortir> ?{adv} dehors	$1 $2	« Sortir » veut déjà dire aller dehors.
+<sortir|ressortir> ?{adv} à l' extérieur !DE	$1 $2	« Sortir » veut déjà dire aller à l'extérieur.
+<entrer> ?{adv} dedans	$1 $2	« Entrer » veut déjà dire aller dedans.
+<entrer> ?{adv} à l' intérieur !DE	$1 $2	« Entrer » veut déjà dire aller à l'intérieur.
+<reculer> ?{adv} en arrière	$1 $2	On ne peut reculer qu'en arrière.
+<avancer> ?{adv} en avant	$1 $2	On ne peut avancer qu'en avant.
+<suivre> derrière !{det}|{pron}	$1	Qui suit est forcément derrière.
+<précéder> devant !{det}|{pron}	$1	Qui précède est forcément devant.
+<approcher> près DE	$1 $3	« S'approcher » veut déjà dire venir près.
+se|s'|me|m'|te|t' <lever|relever> debout	$1 $2	« Se lever » veut déjà dire se mettre debout.
+<exporter|expatrier> ?{adv} à|vers l' étranger	$1 $2	On n'exporte et on ne s'expatrie qu'à l'étranger.
+<importer> ?{adv} de l' étranger	$1 $2	On n'importe que de l'étranger.
+<encercler|cerner> de tous|toutes côtés|parts	$1	« Encercler » veut déjà dire entourer de tous côtés.
+<entourer> tout autour	$1	« Entourer » veut déjà dire être tout autour.
+<talonner> de près	$1	« Talonner » veut déjà dire suivre de près.
+<frôler> de près	$1	« Frôler » veut déjà dire passer tout près.
+
+# Le verbe contient déjà l'idée d'avance, de retour ou d'ensemble
+<prévoir|prédire|anticiper|pressentir|planifier|présager|deviner> ?{adv} à l' avance	$1 $2	Le verbe dit déjà que c'est fait à l'avance.
+<prévoir|prédire|anticiper|pressentir|planifier|présager> ?{adv} d' avance	$1 $2	Le verbe dit déjà que c'est fait d'avance.
+<prévenir|avertir> ?{adv} à l' avance	$1 $2	« Prévenir » veut déjà dire avertir à l'avance.
+<reporter|ajourner|différer> à plus tard	$1	Le verbe dit déjà que c'est pour plus tard.
+<reporter|ajourner|différer> à une date ultérieure	=$1	On ne reporte qu'à une date ultérieure ; mieux vaut dire laquelle.
+<recommencer|refaire|réessayer|répéter|réitérer|reproduire|redire|reconstruire> à|de nouveau	$1	Le « re- » du verbe dit déjà que c'est une nouvelle fois.
+<réitérer> encore	$1	« Réitérer » veut déjà dire faire encore une fois.
+encore une nouvelle fois	une nouvelle fois|encore une fois	« Encore » et « nouvelle » disent la même chose.
+encore une fois de plus	encore une fois|une fois de plus	« Encore » et « de plus » disent la même chose.
+<collaborer|coopérer> ?{adv} ensemble	$1 $2	On ne collabore qu'ensemble.
+<réunir|rassembler|regrouper|assembler|mélanger|additionner|unir|relier> ensemble	$1	Le verbe dit déjà que les choses sont mises ensemble.
+<entraider> mutuellement|réciproquement	$1	« S'entraider » veut déjà dire s'aider mutuellement.
+<entraider> les uns les autres	$1	« S'entraider » veut déjà dire s'aider les uns les autres.
+<entraider> entre eux|elles|nous|vous	$1	« S'entraider » veut déjà dire s'aider les uns les autres.
+mutuellement les uns les autres	mutuellement|les uns les autres	« Mutuellement » et « les uns les autres » disent la même chose.
+<relayer> à tour de rôle	$1	« Se relayer » veut déjà dire faire à tour de rôle.
+<alterner> tour à tour	$1	« Alterner » veut déjà dire faire tour à tour.
+<succéder> ?{adv} les|l' uns|unes|un|une après les|l' autres|autre	$1 $2	« Se succéder » veut déjà dire venir l'un après l'autre.
+<ajouter|rajouter> ?{adv} en plus|supplément !DE|{det}	$1 $2	Ce qu'on ajoute est forcément en plus.
+<commencer|débuter> ?tout d' abord par	$1 $5	On commence toujours par ce qui vient d'abord.
+<continuer> encore|toujours à|de	$1 $3	« Continuer » dit déjà que cela dure encore.
+<chuchoter|murmurer|susurrer> à voix basse	$1	On ne chuchote qu'à voix basse.
+<chuchoter|murmurer|susurrer> tout bas	$1	On ne chuchote que tout bas.
+<esclaffer> de rire	$1	« S'esclaffer » veut déjà dire éclater de rire.
+<optimiser|maximiser> au maximum|mieux	$1	Le verbe dit déjà que c'est au maximum.
+<avérer> vrai|vraie|vrais|vraies|exact|exacte|exacts|exactes	=~1:confirmer|~1:vérifier	« S'avérer » contient déjà « vrai ».
+<avérer> faux|fausse|fausses|inexact|inexacte	=~1:révéler $2	« S'avérer » contient « vrai » : quelque chose ne peut pas s'avérer faux.
+<gagner> une|la|cette|sa|leur victoire	=~1:remporter $2 $3	On gagne un match, on remporte une victoire.
+<commémorer> le souvenir	=~1:commémorer|~1:célébrer $2 $3	« Commémorer » veut déjà dire rappeler le souvenir.
+
+# Pouvoir et possibilité
+<permettre> de|d' ?mieux|ainsi <pouvoir> {inf}	$1 $2 $3 $5	« Permettre » contient déjà l'idée de pouvoir.
+possibilité|capacité|faculté de|d' <pouvoir> {inf}	$1 $2 $4	Le nom contient déjà l'idée de pouvoir.
+susceptible|susceptibles|capable|capables de|d' <pouvoir> {inf}	$1 $2 $4	L'adjectif contient déjà l'idée de pouvoir.
+possibilité|possibilités éventuelle|éventuelles	$1	Une possibilité est toujours éventuelle.
+éventualité|éventualités possible|possibles	$1	Une éventualité est toujours possible.
+
+# Mots de liaison redoublés
+voire même	voire	« Voire » signifie déjà « et même ».
+car en effet	car|en effet	« Car » et « en effet » disent la même chose.
+mais cependant|toutefois|néanmoins	mais|$2	Les deux mots marquent la même opposition : un seul suffit.
+puis ensuite	puis|ensuite	« Puis » et « ensuite » disent la même chose.
+donc par conséquent	donc|par conséquent	« Donc » et « par conséquent » disent la même chose.
+par conséquent donc	par conséquent|donc	« Donc » et « par conséquent » disent la même chose.
+comme par exemple	comme|par exemple	« Comme » annonce déjà un exemple.
+tel|telle|tels|telles que par exemple	$1 $2	« Tel que » annonce déjà des exemples.
+et etc	etc	« Etc. » veut dire « et le reste » : le « et » y est déjà.
+ainsi donc par conséquent	ainsi|par conséquent	Un seul mot de liaison suffit.
+ne|n' * que seulement	=-	« Ne... que » veut déjà dire seulement.
+dû|due|dus|dues à cause de|d'	$1 à	« Dû à » exprime déjà la cause.
+dû|due|dus|dues à cause du	$1 au	« Dû à » exprime déjà la cause.
+dû|due|dus|dues à cause des	$1 aux	« Dû à » exprime déjà la cause.
+raison|raisons * est parce QUE	=-	« La raison » annonce déjà la cause : dites « la raison est que... ».
+si jamais par hasard	si jamais|si par hasard	« Jamais » et « par hasard » disent la même chose.
+
+# Le temps
+au jour d' aujourd'hui	aujourd'hui|à ce jour	« Hui » voulait déjà dire « ce jour » : « aujourd'hui » suffit.
+à l' heure d' aujourd'hui	aujourd'hui|à l'heure actuelle	« Aujourd'hui » suffit.
+ce jour d' aujourd'hui	aujourd'hui|ce jour	« Aujourd'hui » suffit.
+actuellement en ce moment	actuellement|en ce moment	Les deux expressions disent la même chose.
+en ce moment actuel	en ce moment	« En ce moment » suffit.
+actuellement en cours	en cours	Ce qui est en cours l'est actuellement.
+incessamment sous peu	sous peu|incessamment	Les deux expressions disent la même chose.
+désormais à partir de maintenant	désormais|à partir de maintenant	« Désormais » veut dire « à partir de maintenant ».
+période|périodes de temps	$1	Une période est toujours du temps.
+heure|heures de temps	$1	Une heure est toujours du temps.
+lendemain suivant	lendemain	Le lendemain est le jour suivant.
+statu quo actuel	statu quo	Le statu quo est l'état actuel.
+antécédent|antécédents passé|passés	$1	Des antécédents sont toujours passés.
+
+# Quantités
+environ une @dizaine	$2 $3	« Une dizaine » est déjà une approximation.
+à peu près une @dizaine	$4 $5	« Une dizaine » est déjà une approximation.
+une @dizaine environ	$1 $2	« Une dizaine » est déjà une approximation.
+environ à peu près	environ|à peu près	Les deux expressions disent la même chose.
+à peu près environ	à peu près|environ	Les deux expressions disent la même chose.
+au moins {num} {nom} minimum	$1 $2 $3 $4	« Au moins » et « minimum » disent la même chose.
+au minimum au moins	au minimum|au moins	Les deux expressions disent la même chose.
+paire|paires de deux	$1	Une paire compte toujours deux éléments.
+âgé|âgée|âgés|âgées de|d' {num} ans d' âge	$1 $2 $3 $4	« Âgé » et « d'âge » disent la même chose.
+
+# Comparatifs redoublés
+!!ne|n'|pas|non plus pire|pires !que	$2	« Pire » veut déjà dire « plus mauvais ».
+!!ne|n'|pas|non plus meilleur|meilleure|meilleurs|meilleures	$2	« Meilleur » veut déjà dire « plus bon ».
+!!ne|n'|pas|non !DE plus mieux	$2	« Mieux » veut déjà dire « plus bien ».
+!!ne|n'|pas|non plus supérieur|inférieur|supérieure|inférieure !à|au|aux	$2	L'adjectif est déjà un comparatif.
+plus|très optimal|optimale|optimaux|optimales	$2	« Optimal » veut déjà dire « le meilleur possible ».
+
+# Noms et adjectifs
+panacée universelle	panacée	Une panacée est par définition un remède universel.
+monopole|monopoles exclusif|exclusifs	$1	Un monopole est toujours exclusif.
+apanage exclusif	apanage	Un apanage est toujours exclusif.
+dune|dunes de sable	$1	Une dune est toujours de sable.
+averse|averses de pluie	$1	Une averse est toujours de pluie.
+bourrasque|bourrasques de vent	$1	Une bourrasque est toujours de vent.
+hémorragie|hémorragies de sang	$1	Une hémorragie est toujours de sang.
+taux d' alcoolémie	=alcoolémie|taux d'alcool	« Alcoolémie » veut déjà dire « taux d'alcool dans le sang ».
+virus du vih	VIH	Le V de VIH veut déjà dire « virus ».
+bip|bips sonore|sonores	$1	Un bip est toujours sonore.
+tollé général	tollé	Un tollé est toujours général.
+faux prétexte|prétextes	-	Un prétexte est toujours faux.
+faux|fausse dentier|perruque|contrefaçon|contrefaçons	$2	Le nom contient déjà l'idée de faux.
+surprise|surprises inattendue|inattendues	$1	Une surprise est toujours inattendue.
+hasard|hasards imprévu|imprévus	$1	Le hasard est toujours imprévu.
+don|dons|cadeau|cadeaux gratuit|gratuits	$1	Un don ou un cadeau est toujours gratuit.
+petit|petite|petits|petites maisonnette|maisonnettes|fillette|fillettes|jardinet|jardinets|gouttelette|gouttelettes	$2	La terminaison du nom veut déjà dire « petit ».
+prérequis|pré-requis préalable|préalables	$1	Un prérequis est toujours préalable.
+préavis préalable|préalables	préavis	Un préavis est toujours préalable.
+autobiographie|biographie de sa|la vie	$1	Une biographie est toujours le récit d'une vie.
+vieillard|vieillards âgé|âgés	$1	Un vieillard est toujours âgé.
+mirage|mirages trompeur|trompeurs	$1	Un mirage est toujours trompeur.
+consensus commun	consensus	Un consensus est toujours commun.
+prix cher|chers|onéreux	=prix élevé|prix élevés	Un article est cher ; son prix est élevé.
+week-end de fin de semaine	week-end|fin de semaine	Les deux expressions disent la même chose.

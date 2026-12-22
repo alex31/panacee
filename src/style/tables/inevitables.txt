@@ -1,0 +1,15 @@
+# Lemmes dont la répétition n'est pas un défaut : on ne peut guère les remplacer.
+an année mois semaine jour journée heure minute seconde matin soir nuit midi date siècle fois
+lundi mardi mercredi jeudi vendredi samedi dimanche
+janvier février mars avril mai juin juillet août septembre octobre novembre décembre
+printemps été automne hiver nord sud est ouest
+premier second deuxième troisième dernier prochain autre même tout tel certain quelque plusieurs chaque seul
+euro dollar franc livre mètre kilomètre gramme kilogramme litre degré pour-cent million milliard millier centaine dizaine
+article paragraphe chapitre page alinéa annexe numéro figure tableau section titre règlement directive amendement
+être avoir faire dire aller voir savoir pouvoir vouloir devoir falloir venir prendre mettre passer donner tenir
+monsieur madame mademoiselle docteur maître président présidente ministre commissaire
+homme femme enfant père mère fils fille frère sœur ami gens personne
+eau pain vin lait sel sucre feu air terre soleil lune mer ville pays monde rue maison route porte
+français anglais allemand espagnol italien européen américain grec latin russe chinois japonais arabe portugais
+non oui merci bonjour peut-être
+terme membre collègue main lieu compte situation problème nombre part partie côté cas point

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "correctorwindow.h"
+#include "dictionarywindow.h"
 #include "settings.h"
 #include <QApplication>
 #include <QClipboard>
@@ -27,9 +28,17 @@ int main(int argc, char *argv[])
                                        QObject::tr("Charge le contenu du presse-papiers."));
     const QCommandLineOption check({u"c"_s, u"corriger"_s},
                                    QObject::tr("Lance la correction dès l'ouverture (envoie le texte au moteur)."));
-    parser.addOptions({clipboard, check});
+    const QCommandLineOption dictionary(u"dictionnaire"_s, QObject::tr("Ouvre les dictionnaires, au besoin sur le mot donné."));
+    parser.addOptions({clipboard, check, dictionary});
     parser.addPositionalArgument(u"fichier"_s, QObject::tr("Texte à ouvrir"), u"[fichier]"_s);
     parser.process(app);
+
+    if (parser.isSet(dictionary)) {
+        DictionaryWindow window;
+        window.show();
+        window.look(parser.positionalArguments().join(u' '));
+        return app.exec();
+    }
 
     CorrectorWindow window(&Settings::createProvider);
     window.show();

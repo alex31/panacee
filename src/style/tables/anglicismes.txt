@@ -1,0 +1,121 @@
+# Anglicismes qui ont un équivalent sûr. Sont laissés de côté ceux que l'usage a adoptés.
+# Une règle par ligne, trois colonnes séparées par une tabulation :
+#   motif <TAB> remplacement <TAB> explication
+#
+# Motif : des mots séparés par des espaces.
+#   mot|autre     l'un de ces mots, en minuscules, apostrophe droite, élision à part (l' avance)
+#   <monter|...>  toutes les formes de ces lemmes
+#   {nom} {adj} {adv} {det} {num} {inf} {ppas} {mot}   une nature
+#   ?x            facultatif            *    jusqu'à quatre mots quelconques
+#   !x            en tête : le mot précédent n'est pas x ; ailleurs : le mot suivant n'est pas x
+#   !!x           en tête : aucun des cinq mots précédents n'est x
+#   DE = de d' du des    LE = le la l' les    UN = un une    QUE = que qu'
+#   @groupe       liste déclarée par une ligne « @groupe = mot|mot »
+# Le premier élément qui n'est pas en « ! » doit être un mot ou un lemme.
+#
+# Remplacement : des tournures séparées par « | », la première étant la correction.
+#   $2            le texte du 2e élément du motif (les « ! » ne comptent pas)
+#   ~2:lancer     « lancer » mis à la même forme que le 2e élément
+#   =...          rien n'est remplacé d'office, tout est proposé au choix
+#   -             simple remarque
+# Les élisions (de/d', que/qu'...) et la majuscule initiale sont ajustées toutes seules.
+# Un verbe absent du lexique (forwarder...) se conjugue comme « parler ».
+
+@demarche = projet|projets|démarche|démarches|processus|réforme|réformes|programme|programmes|procédure|procédures|dialogue|discussion|discussions|action|actions|débat|débats|négociation|négociations|enquête|collaboration|partenariat|changement|changements|mouvement|recherche|recherches|campagne|étude|études
+@numerique = transformation|transition|stratégie|ère|monde|outil|outils|contenu|contenus|agence|économie|révolution|solution|solutions|plateforme|plateformes|service|services|support|supports|média|médias|expérience|expert|experte|pôle|univers|secteur|culture|innovation|innovations|usage|usages|canal|canaux|communication|identité|marché|équipe|technologie|technologies|génération|présence|écosystème|format|formats|version
+
+@demarche <initier>	-	Au sens de « commencer », « initier » est un anglicisme : lancer, engager, entamer.
+<initier> UN|LE|des|cette|ce|ces|son|sa|ses|notre|nos|leur|leurs ?{adj} @demarche	=~1:lancer $2 $3 $4|~1:engager $2 $3 $4|~1:entamer $2 $3 $4	Au sens de « commencer », « initier » est un anglicisme.
+<impacter> sur	=~1:influer sur|~1:agir sur	« Impacter » est un anglicisme.
+<impacter>	=~1:toucher|~1:affecter	« Impacter » est un anglicisme.
+@numerique digital|digitale|digitaux|digitales	$1 ~2:numérique	En français, « digital » se rapporte aux doigts.
+le digital !{adj}	le numérique	En français, « digital » se rapporte aux doigts.
+du digital !{adj}	du numérique	En français, « digital » se rapporte aux doigts.
+<digitaliser>	=~1:numériser|~1:informatiser	En français, « digital » se rapporte aux doigts.
+digitalisation	=numérisation|passage au numérique	En français, « digital » se rapporte aux doigts.
+<faire> sens !dessus|unique|interdit	=~1:avoir du sens	Calque de l'anglais « to make sense ».
+<faire> pas|plus sens !dessus	=~1:avoir $2 de sens	Calque de l'anglais « to make sense ».
+<faire> du sens	=~1:avoir du sens	Calque de l'anglais « to make sense ».
+<supporter> UN|LE|cette|ce|son|sa|leur|notre|votre|mon|ma ?{adj} équipe|équipes|club|clubs|candidat|candidate|candidature	=~1:soutenir $2 $3 $4|~1:encourager $2 $3 $4	Au sens de « soutenir », « supporter » est un anglicisme.
+<adresser> UN|LE|des|ce|cet|ces ?{adj} problème|problèmes|enjeu|enjeux|défi|défis|problématique|problématiques	=~1:traiter $2 $3 $4|~1:aborder $2 $3 $4	Calque de l'anglais « to address » : on adresse une lettre, on traite un problème.
+<délivrer> UN|LE|des|de ?{adj} résultat|résultats|performance|performances|expérience|contenu|contenus	=~1:fournir $2 $3 $4|~1:offrir $2 $3 $4	Calque de l'anglais « to deliver ».
+<rencontrer> LE|des|vos|nos|leurs|ses|ces|aux besoins|exigences|attentes|critères	=~1:satisfaire $2 $3	Calque de l'anglais « to meet the needs ».
+<payer> ?pas|plus|bien attention	=~1:faire $2 attention|~1:prêter $2 attention	Calque de l'anglais « to pay attention ».
+<demander> une|des|cette|ces ?{adj} question|questions	=~1:poser $2 $3 $4	Calque de l'anglais « to ask a question ».
+<prendre> avantage DE	=~1:profiter $3|~1:tirer parti $3	Calque de l'anglais « to take advantage of ».
+<être> supposé|supposée|supposés|supposées ?ne ?pas {inf}	=$1 ~2:censé $3 $4 $5	Calque de l'anglais « to be supposed to ».
+!<prendre> !pris !prise !prises !prend !<avoir> en charge DE	=chargé $3|responsable $3	« En charge de » calque l'anglais « in charge of ».
+!!<penser|raisonner|parler|exprimer> en termes de|d'	=en matière de|quant à	Au sens de « en matière de », « en termes de » calque l'anglais « in terms of ».
+en ligne avec LE|nos|vos|leurs|ses objectif|objectifs|stratégie|attentes|valeurs|besoins|exigences	=conforme à $4 $5|en accord avec $4 $5	Calque de l'anglais « in line with ».
+sur une base régulière	régulièrement	Calque de l'anglais « on a regular basis ».
+sur une base quotidienne	quotidiennement|chaque jour	Calque de l'anglais « on a daily basis ».
+sur une base journalière	chaque jour	Calque de l'anglais « on a daily basis ».
+sur une base hebdomadaire	chaque semaine	Calque de l'anglais « on a weekly basis ».
+sur une base mensuelle	chaque mois	Calque de l'anglais « on a monthly basis ».
+sur une base annuelle	chaque année	Calque de l'anglais « on a yearly basis ».
+vols domestiques	=vols intérieurs	Calque de l'anglais « domestic flight ».
+en live	en direct	Anglicisme.
+en stand-by	=en attente|en suspens	Anglicisme.
+un|de|le break	=$1 pause	Anglicisme.
+
+<candidater>	=~1:postuler	« Candidater » est critiqué : on postule, ou on pose sa candidature.
+<checker>	=~1:vérifier	Anglicisme.
+<booster>	=~1:stimuler|~1:renforcer	Anglicisme.
+<challenger>	=~1:stimuler|~1:remettre en question	Anglicisme.
+<liker>	=~1:aimer	Anglicisme.
+<forwarder>	=~1:transférer	Anglicisme.
+<downloader>	=~1:télécharger	Anglicisme.
+<uploader>	=~1:téléverser|~1:mettre en ligne	Anglicisme.
+<updater>	=~1:actualiser|~1:mettre à jour	Anglicisme.
+<upgrader>	=~1:améliorer|~1:mettre à niveau	Anglicisme.
+<customiser>	=~1:personnaliser	Anglicisme.
+<focusser|focuser>	=~1:concentrer	Anglicisme.
+<dispatcher>	=~1:répartir	Anglicisme.
+<monitorer>	=~1:surveiller|~1:suivre	Anglicisme.
+<processer>	=~1:traiter	Anglicisme.
+<drafter>	=~1:rédiger	Anglicisme.
+<spoiler>	=~1:divulguer|~1:gâcher	Anglicisme.
+<nominer>	=~1:sélectionner|~1:nommer	Anglicisme.
+overbooké|overbookée|overbookés|overbookées	=~1:débordé	Anglicisme.
+
+challenge	=défi	Anglicisme.
+challenges	=défis	Anglicisme.
+deadline	=date limite|échéance	Anglicisme.
+deadlines	=dates limites|échéances	Anglicisme.
+feedback	=retour|avis	Anglicisme.
+feedbacks	=retours|avis	Anglicisme.
+brainstorming	=remue-méninges	Anglicisme.
+process	=processus|procédé	Anglicisme.
+best practices	=bonnes pratiques	Anglicisme.
+fake news	=fausse nouvelle|infox	Anglicisme.
+workflow	=flux de travail	Anglicisme.
+reporting	=compte rendu|rapport	Anglicisme.
+low-cost	=à bas prix	Anglicisme.
+low cost	=à bas prix	Anglicisme.
+asap	=dès que possible	Anglicisme.
+team building	=cohésion d'équipe	Anglicisme.
+roadmap	=feuille de route	Anglicisme.
+newsletter	=lettre d'information|infolettre	Anglicisme.
+newsletters	=lettres d'information|infolettres	Anglicisme.
+hotline	=assistance téléphonique	Anglicisme.
+mailing	=publipostage	Anglicisme.
+turn-over|turnover	=rotation du personnel	Anglicisme.
+crowdfunding	=financement participatif	Anglicisme.
+know-how	=savoir-faire	Anglicisme.
+fact-checking	=vérification des faits	Anglicisme.
+storytelling	=mise en récit	Anglicisme.
+networking	=réseautage	Anglicisme.
+outsourcing	=externalisation	Anglicisme.
+benchmark|benchmarking	=étude comparative|évaluation comparative	Anglicisme.
+mindset	=état d'esprit	Anglicisme.
+wording	=formulation	Anglicisme.
+pricing	=tarification	Anglicisme.
+check-list|checklist	=liste de contrôle|liste de vérification	Anglicisme.
+slide	=diapositive	Anglicisme.
+slides	=diapositives	Anglicisme.
+onboarding	=accueil|intégration	Anglicisme.
+soft skills	=savoir-être|compétences relationnelles	Anglicisme.
+call center	=centre d'appels	Anglicisme.
+e-learning	=formation en ligne	Anglicisme.
+business model	=modèle économique	Anglicisme.
+business plan	=plan d'affaires	Anglicisme.

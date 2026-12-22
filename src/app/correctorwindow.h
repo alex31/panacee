@@ -2,6 +2,7 @@
 #pragma once
 #include "checksession.h"
 #include "config.h"
+#include "dictionarywindow.h"
 #include "issuelist.h"
 #include <QMainWindow>
 #include <QTextCursor>
@@ -50,6 +51,7 @@ private:
         int id;
         QTextCursor cursor;
         Issue issue;
+        bool optional = false; // typographie ou style, à la demande
         bool valid() const;
     };
 
@@ -63,6 +65,8 @@ private:
     void sendBack();
     void leaveConnector(const QString &message);
     void openSettings();
+    void openDictionary(const QString &word = {}); // sans mot : la sélection ou le mot sous le curseur
+    void showEditMenu(const QPoint &position);
 
     void startCheck();
     QTextCursor selectedWords() const; // la sélection, étendue aux mots entiers
@@ -71,6 +75,10 @@ private:
     void startRewrite(const QString &directive);
     void stop();
     void onChunkChecked(int index, const CheckResult &result);
+    // Remarques facultatives, calculées à part sur tout le texte corrigé.
+    void startStyle();
+    void addStyle(int offset, const QList<Issue> &issues);
+    void setStyle(bool on);
     void onRewritten(const QString &rewritten);
     void onFinished(const QString &failure, double cost);
     void showProposal();
@@ -84,6 +92,8 @@ private:
     const Item *currentItem() const;
     void selectItem(int id);
     void step(int direction);
+    // Remplace, en une seule étape d'annulation, sans étirer les fautes voisines.
+    void apply(QList<std::pair<QTextCursor, QString>> edits);
     void acceptItem(int id);
     void acceptAlternative(int index);
     void acceptAll();
@@ -117,6 +127,8 @@ private:
     bool m_deepening = false;
     QTextCursor m_scope; // zone à reformuler
 
+    std::unique_ptr<DictionaryWindow> m_dictionary; // créée à la première demande
+
     BusyBanner *m_busy;
     CorrectorEdit *m_edit;
     IssueList *m_list;
@@ -133,5 +145,7 @@ private:
     QPushButton *m_bubbleAccept;
     QLabel *m_counts, *m_state, *m_cost;
     QAction *m_accept, *m_ignore, *m_learn, *m_previous, *m_next, *m_acceptAll;
+    QAction *m_style;
+    quint64 m_styleRun = 0; // périme les remarques d'une correction précédente
     QAction *m_openAction, *m_saveAction, *m_undo, *m_redo;
 };

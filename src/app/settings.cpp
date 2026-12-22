@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "settings.h"
 #include "localprovider.h"
+#include <QCheckBox>
 #include <QComboBox>
+#include <QGridLayout>
+#include <QSpinBox>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -44,6 +47,31 @@ void setPersonalWords(const QStringList &words)
 }
 
 void addPersonalWord(const QString &word) { setPersonalWords(personalWords() << word); }
+
+static const std::pair<QString, bool Style::Options::*> kStyleKeys[] = {
+    {u"typographie"_s, &Style::Options::typography}, {u"repetitions"_s, &Style::Options::repetitions}, {u"phrases_longues"_s, &Style::Options::longSentences},
+    {u"pleonasmes"_s, &Style::Options::pleonasms},   {u"tournures"_s, &Style::Options::heavy},         {u"anglicismes"_s, &Style::Options::anglicisms}};
+
+bool styleEnabled() { return QSettings().value(u"style/actif"_s, false).toBool(); }
+void setStyleEnabled(bool on) { QSettings().setValue(u"style/actif"_s, on); }
+
+Style::Options styleOptions()
+{
+    const QSettings s;
+    Style::Options o;
+    for (const auto &[key, field] : kStyleKeys)
+        o.*field = s.value(u"style/"_s + key, o.*field).toBool();
+    o.longSentenceWords = std::clamp(s.value(u"style/mots_par_phrase"_s, o.longSentenceWords).toInt(), 15, 100);
+    return o;
+}
+
+void setStyleOptions(const Style::Options &o)
+{
+    QSettings s;
+    for (const auto &[key, field] : kStyleKeys)
+        s.setValue(u"style/"_s + key, o.*field);
+    s.setValue(u"style/mots_par_phrase"_s, o.longSentenceWords);
+}
 
 QString firefoxManifestPath()
 {
@@ -139,6 +167,31 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
     m_words->setPlaceholderText(tr("Un mot par ligne"));
     form->addRow(tr("Dictionnaire personnel :"), m_words);
 
+    const Style::Options style = Settings::styleOptions();
+    auto *grid = new QGridLayout;
+    const auto choice = [&](int row, int column, const QString &label, bool Style::Options::*field) {
+        auto *box = new QCheckBox(label);
+        box->setChecked(style.*field);
+        grid->addWidget(box, row, column);
+        m_style << std::pair(box, field);
+        return box;
+    };
+    choice(0, 0, tr("Typographie française"), &Style::Options::typography);
+    choice(0, 1, tr("Répétitions"), &Style::Options::repetitions);
+    choice(1, 0, tr("Pléonasmes"), &Style::Options::pleonasms);
+    choice(1, 1, tr("Anglicismes"), &Style::Options::anglicisms);
+    choice(2, 0, tr("Tournures lourdes"), &Style::Options::heavy);
+    QCheckBox *sentences = choice(2, 1, tr("Phrases longues"), &Style::Options::longSentences);
+    m_longSentence = new QSpinBox;
+    m_longSentence->setRange(15, 100);
+    m_longSentence->setPrefix(tr("plus de "));
+    m_longSentence->setSuffix(tr(" mots"));
+    m_longSentence->setValue(style.longSentenceWords);
+    m_longSentence->setEnabled(sentences->isChecked());
+    connect(sentences, &QCheckBox::toggled, m_longSentence, &QWidget::setEnabled);
+    grid->addWidget(m_longSentence, 3, 1);
+    form->addRow(tr("Typographie et style :"), grid);
+
     m_firefoxState = new QLabel;
     m_firefoxButton = new QPushButton;
     m_firefoxButton->setAutoDefault(false);
@@ -159,7 +212,7 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsDialog::reject);
     form->addRow(buttons);
-    resize(560, 460);
+    resize(600, 560);
 }
 
 void SettingsDialog::updateFirefox()
@@ -180,6 +233,11 @@ void SettingsDialog::accept()
     }
     Config::setDefaultEngine(Config::Engine(m_engine->currentIndex()));
     Config::setModel(m_model->currentText().trimmed(), m_effort->currentData().toString());
+    Style::Options style;
+    for (const auto &[box, field] : std::as_const(m_style))
+        style.*field = box->isChecked();
+    style.longSentenceWords = m_longSentence->value();
+    Settings::setStyleOptions(style);
     QStringList words;
     for (const QString &w : m_words->toPlainText().split(u'\n'))
         if (!w.trimmed().isEmpty())

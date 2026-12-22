@@ -13,6 +13,7 @@ Family familyOf(const Issue &issue)
 {
     if (issue.category == u"sens") return Family::Meaning;
     if (issue.category == u"typographie") return Family::Typography;
+    if (issue.category == u"style") return Family::Style;
     return Family::Language;
 }
 
@@ -21,6 +22,7 @@ QString familyName(Family family)
     switch (family) {
     case Family::Meaning: return QObject::tr("Sens");
     case Family::Typography: return QObject::tr("Typographie");
+    case Family::Style: return QObject::tr("Style");
     case Family::Language: break;
     }
     return QObject::tr("Langue");
@@ -31,9 +33,20 @@ QColor familyColor(Family family)
     switch (family) {
     case Family::Meaning: return QColor(0x8e, 0x5b, 0xc4);
     case Family::Typography: return QColor(0xe0, 0x9a, 0x1a);
+    case Family::Style: return QColor(0x2a, 0x82, 0xc9);
     case Family::Language: break;
     }
     return QColor(0xd9, 0x2b, 0x2b);
+}
+
+QString shownText(const QString &side, Family family)
+{
+    if (side.isEmpty())
+        return QObject::tr("(supprimer)");
+    if (family != Family::Typography)
+        return side;
+    QString s = side;
+    return s.replace(u' ', QChar(0x2423)).replace(QChar::Nbsp, QChar(0x237D)).replace(QChar(0x202F), QChar(0x237D)); // ␣ et ⍽
 }
 
 namespace {
@@ -85,8 +98,6 @@ public:
     }
 };
 
-QString visible(const QString &s) { return s.isEmpty() ? QObject::tr("(supprimer)") : s.simplified(); }
-
 } // namespace
 
 IssueList::IssueList(QWidget *parent) : QTreeWidget(parent)
@@ -126,13 +137,13 @@ void IssueList::setEntries(const QList<Entry> &entries, int currentId)
 {
     const QSignalBlocker blocker(this);
     clear();
-    for (const Family family : {Family::Language, Family::Meaning, Family::Typography}) {
+    for (const Family family : {Family::Language, Family::Meaning, Family::Typography, Family::Style}) {
         QList<QTreeWidgetItem *> children;
         for (const Entry &e : entries) {
             if (familyOf(e.issue) != family)
                 continue;
-            const QString l = visible(e.issue.error);
-            const QString r = e.issue.correction == e.issue.error ? u"?"_s : visible(e.issue.correction);
+            const QString l = shownText(e.issue.error, family).simplified();
+            const QString r = e.issue.correction == e.issue.error ? (family == Family::Style ? u"–"_s : u"?"_s) : shownText(e.issue.correction, family).simplified();
             auto *item = new QTreeWidgetItem({l, r});
             for (int c = 0; c < 2; ++c) {
                 item->setData(c, IdRole, e.id);

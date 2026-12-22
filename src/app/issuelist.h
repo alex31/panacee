@@ -3,10 +3,12 @@
 #include "issue.h"
 #include <QTreeWidget>
 
-enum class Family { Language, Meaning, Typography };
+enum class Family { Language, Meaning, Typography, Style };
 Family familyOf(const Issue &issue);
 QString familyName(Family family);
 QColor familyColor(Family family);
+// Un côté de la correction, tel qu'on le montre : en typographie, les espaces se voient.
+QString shownText(const QString &side, Family family);
 
 // Liste « fautif → corrigé », groupée par famille, lettres modifiées en couleur.
 class IssueList : public QTreeWidget {

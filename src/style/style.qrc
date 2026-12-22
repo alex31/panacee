@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/style">
+        <file alias="a_accentue.txt">tables/a_accentue.txt</file>
+        <file alias="pleonasmes.txt">tables/pleonasmes.txt</file>
+        <file alias="tournures.txt">tables/tournures.txt</file>
+        <file alias="anglicismes.txt">tables/anglicismes.txt</file>
+        <file alias="tics.txt">tables/tics.txt</file>
+        <file alias="inevitables.txt">tables/inevitables.txt</file>
+    </qresource>
+</RCC>

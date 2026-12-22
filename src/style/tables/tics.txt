@@ -1,0 +1,18 @@
+# Mots et tournures passe-partout, signalés seulement s'ils reviennent souvent.
+#   motif <TAB> nombre de fois <TAB> dans combien de mots <TAB> conseil
+# Les motifs s'écrivent comme dans pleonasmes.txt.
+!quelque !grand !autre !quelques chose|choses	3	60	Un nom précis dirait mieux de quoi il s'agit.
+<faire> !{inf}	4	60	Un verbe plus précis varierait la phrase.
+il y a|avait	4	80	Un autre verbe, ou le nom employé comme sujet, varierait la phrase.
+du coup	3	150	« Donc », « alors » ou rien du tout conviennent souvent.
+en fait	3	150	L'expression peut presque toujours être supprimée.
+effectivement	3	150	L'adverbe peut presque toujours être supprimé.
+clairement	3	150	L'adverbe peut presque toujours être supprimé.
+vraiment	4	100	L'adverbe perd sa force à être répété.
+très	6	80	Un adjectif plus fort éviterait l'adverbe.
+notamment	4	150	« Surtout », « entre autres » ou « en particulier » varieraient la phrase.
+également	4	120	« Aussi » varierait la phrase.
+<permettre> de|d'	4	120	« Aider à », « servir à » ou un verbe direct varieraient la phrase.
+un certain nombre de|d'	3	200	« Plusieurs », « quelques » ou un nombre précis varieraient la phrase.
+force est de constater	2	400	La formule peut être supprimée.
+il est important de|d'	3	200	Dites plutôt pourquoi c'est important.

@@ -4,6 +4,7 @@
 #include "correctoredit.h"
 #include "connector.h"
 #include "correctorwindow.h"
+#include "dictionarywindow.h"
 #include "settings.h"
 #include <QAction>
 #include <QClipboard>
@@ -17,10 +18,13 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
 #include <QPushButton>
 #include <QSettings>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTextBrowser>
@@ -279,6 +283,56 @@ private slots:
         checkText(u"Panassée."_s);
         QVERIFY(m_w->m_items.isEmpty());
     }
+    void styleIsOptional()
+    {
+        const QString t = u"Il faut monter en haut  avec la pomme !"_s;
+        const auto count = [&](bool optional) {
+            return std::count_if(m_w->m_items.begin(), m_w->m_items.end(), [&](const auto &i) { return i.optional == optional; });
+        };
+        checkText(t);
+        QCOMPARE(count(true), 0); // éteint par défaut
+        QVERIFY(m_w->m_filters->item(4)->isHidden());
+        m_w->m_style->trigger();
+        QTRY_VERIFY(count(true) >= 2);
+        QVERIFY(!m_w->m_filters->item(4)->isHidden());
+        QVERIFY(Settings::styleEnabled());
+        QCOMPARE(count(false), 1);
+        // « Tout corriger » : la langue et la typographie, jamais le style d'office.
+        m_w->acceptAll();
+        QCOMPARE(m_w->text(), u"Il faut monter en haut avec la pommes\u202F!"_s);
+        QCOMPARE(count(true), 1);
+        QVERIFY(familyOf(m_w->m_items[0].issue) == Family::Style);
+        m_w->m_style->trigger();
+        QCOMPARE(m_w->m_items.size(), 0);
+    }
+    void styleYieldsToLanguage()
+    {
+        Settings::setStyleEnabled(true);
+        m_w->m_style->setChecked(true);
+        m_fake->delay = 60; // la réponse du moteur arrive après les remarques de style
+        checkText(u"Une pomme, une autre pomme, encore une pomme  verte et une pomme."_s);
+        QTest::qWait(200);
+        for (const auto &a : m_w->m_items)
+            for (const auto &b : m_w->m_items)
+                QVERIFY(&a == &b || a.cursor.selectionEnd() <= b.cursor.selectionStart() || b.cursor.selectionEnd() <= a.cursor.selectionStart());
+        m_w->setText(u"Un autre texte."_s);
+        QTest::qWait(100);
+        QCOMPARE(m_w->m_items.size(), 0);
+        Settings::setStyleEnabled(false);
+    }
+    void styleSettings()
+    {
+        Style::Options o = Settings::styleOptions();
+        QVERIFY(o.typography && o.pleonasms && o.longSentenceWords == 40);
+        o.repetitions = false;
+        o.longSentenceWords = 25;
+        Settings::setStyleOptions(o);
+        QVERIFY(!Settings::styleOptions().repetitions);
+        SettingsDialog dialog;
+        dialog.accept(); // sans rien toucher : rien ne change
+        QVERIFY(!Settings::styleOptions().repetitions);
+        QCOMPARE(Settings::styleOptions().longSentenceWords, 25);
+    }
     void stopDiscardsAnswer()
     {
         m_fake->delay = 50;
@@ -372,6 +426,108 @@ private slots:
         QVERIFY(m_w->save());
         QVERIFY(f.open(QIODevice::ReadOnly));
         QCOMPARE(f.readAll(), QByteArray(content).replace("pomme", "pommes"));
+    }
+    void dictionaryWords_data()
+    {
+        QTest::addColumn<int>("position");
+        QTest::addColumn<QString>("word");
+        QTest::newRow("début") << 0 << u"L'arbre"_s;
+        QTest::newRow("milieu") << 4 << u"L'arbre"_s;
+        QTest::newRow("trait d'union") << 12 << u"porte-monnaie"_s;
+        QTest::newRow("après la virgule") << 7 << u"L'arbre"_s;
+        QTest::newRow("hors d'un mot") << 25 << QString();
+        QTest::newRow("fin") << 30 << u"été"_s;
+    }
+    void dictionaryWords()
+    {
+        QFETCH(int, position);
+        QTEST(DictionaryWindow::wordAt(u"L'arbre, « porte-monnaie » ! été"_s, position), "word");
+    }
+    void dictionary()
+    {
+        // Le mot sous le curseur, puis la sélection ; la conjugaison ne demande que le lexique.
+        m_w->setText(u"Nous mangeons du pain."_s);
+        QTextCursor c(m_w->m_edit->document());
+        c.setPosition(8);
+        m_w->m_edit->setTextCursor(c);
+        QAction *open = nullptr;
+        for (QAction *a : m_w->findChildren<QAction *>())
+            if (a->shortcut() == QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_D))
+                open = a;
+        QVERIFY(open);
+        open->trigger();
+        DictionaryWindow *d = m_w->m_dictionary.get();
+        QVERIFY(d && d->isVisible());
+        QCOMPARE(d->m_text, u"mangeons"_s);
+        QCOMPARE(d->m_verb, u"manger"_s);
+        QVERIFY(d->m_tabs->isTabEnabled(DictionaryWindow::Conjugation));
+        QVERIFY(d->view(DictionaryWindow::Conjugation)->toPlainText().contains(u"nous mangeons"_s));
+        c.setPosition(0);
+        c.setPosition(4, QTextCursor::KeepAnchor);
+        m_w->m_edit->setTextCursor(c);
+        open->trigger();
+        QCOMPARE(m_w->m_dictionary.get(), d); // la même fenêtre resert
+        QCOMPARE(d->m_text, u"Nous"_s);
+
+        // Chaque mot affiché mène à sa fiche, et l'historique y ramène.
+        d->look(u"finir"_s);
+        emit d->view(DictionaryWindow::Conjugation)->wordClicked(u"chantait"_s);
+        QCOMPARE(d->m_verb, u"chanter"_s);
+        d->m_back->trigger();
+        QCOMPARE(d->m_verb, u"finir"_s);
+        d->m_forward->trigger();
+        QCOMPARE(d->m_verb, u"chanter"_s);
+        QVERIFY(!d->m_forward->isEnabled());
+
+        // Un vrai clic sur un mot du tableau, puis le retour au clavier.
+        WordView *table = d->view(DictionaryWindow::Conjugation);
+        d->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(d));
+        QTest::keyClick(d, Qt::Key_3, Qt::AltModifier);
+        QCOMPARE(d->m_tabs->currentIndex(), int(DictionaryWindow::Conjugation));
+        table->setFocus();
+        const auto click = [&](const QString &word) {
+            QTextCursor at = table->document()->find(word);
+            at.setPosition(at.selectionStart() + 2);
+            QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, table->cursorRect(at).center());
+        };
+        QCOMPARE(d->m_verb, u"chanter"_s);
+        click(u"chantons"_s);
+        QCOMPARE(d->m_text, u"chantons"_s);
+        QTest::keyClick(table, Qt::Key_Left, Qt::AltModifier);
+        QCOMPARE(d->m_text, u"chantait"_s);
+        QTest::keyClick(table, Qt::Key_D); // taper lance une recherche
+        QCOMPARE(d->m_search->text(), u"d"_s);
+
+        // Clic droit sur « pain ».
+        QTextCursor pain = m_w->m_edit->document()->find(u"pain"_s);
+        pain.setPosition(pain.selectionStart() + 1);
+        QString label;
+        QTimer::singleShot(100, this, [&] {
+            if (auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+                label = menu->actions().first()->text();
+                menu->actions().first()->trigger();
+                menu->close();
+            }
+        });
+        m_w->showEditMenu(m_w->m_edit->cursorRect(pain).center());
+        QCOMPARE(label, u"Chercher « pain » dans les dictionnaires"_s);
+        QCOMPARE(d->m_text, u"pain"_s);
+
+        m_w->m_edit->document()->setModified(false);
+        m_w->close();
+        QVERIFY(!d->isVisible());
+    }
+    void dictionaryWithoutDatabase()
+    {
+        DictionaryWindow d(m_dir.filePath(u"absente.sqlite"_s));
+        d.show();
+        d.look(u"arbre"_s);
+        QVERIFY(d.view(DictionaryWindow::Definitions)->toPlainText().contains(u"construire.sh"_s));
+        QVERIFY(!d.m_tabs->isTabEnabled(DictionaryWindow::Synonyms));
+        d.look(u"arriva"_s);
+        QCOMPARE(d.m_verb, u"arriver"_s);
+        QCOMPARE(d.m_tabs->currentIndex(), int(DictionaryWindow::Conjugation));
     }
     void connector_data()
     {

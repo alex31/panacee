@@ -4,7 +4,7 @@ Correcteur et dictionnaires pour Linux, en français et en anglais (C++/Qt 6).
 
 **État : prototype.** La fenêtre de correction et l'extension Firefox
 fonctionnent ; le moteur local est tout jeune. Prévu ensuite : connecteurs
-Thunderbird et LibreOffice, fenêtre de dictionnaires.
+Thunderbird et LibreOffice.
 
 ## Compiler
 
@@ -51,9 +51,34 @@ lisible par vous seul.
 | Ctrl+Entrée | accepter la correction |
 | Ctrl+I | ignorer |
 | Ctrl+D | ajouter au dictionnaire personnel |
+| Ctrl+T | signaler aussi la typographie et le style |
+| Ctrl+Maj+D | chercher le mot dans les dictionnaires |
 | Alt+↑ / Alt+↓ | faute précédente / suivante |
 | Ctrl+Maj+Entrée | tout corriger |
 | Ctrl+Maj+C | copier et fermer |
+
+## Dictionnaires
+
+Définitions, synonymes, conjugaison et cooccurrences du français, hors ligne.
+**Ctrl+Maj+D** cherche le mot sous le curseur ou la sélection ; le clic droit aussi.
+Sans le correcteur :
+
+    build/panacee --dictionnaire chevaux
+
+Cherchez un mot même conjugué, au pluriel ou sans accents. Chaque mot affiché est
+cliquable. Alt+1 à Alt+4 : onglets ; Alt+← et Alt+→ : mots déjà vus ; Ctrl+L : champ
+de recherche ; Échap : fermer.
+
+La conjugaison fonctionne tout de suite. Le reste demande une base d'environ 135 Mo,
+trop grosse pour le dépôt, à fabriquer une fois (700 Mo à télécharger, 6 minutes) :
+
+    outils/dictionnaire/construire.sh /un/dossier/de/travail build
+
+Elle est rangée dans `data/dico`, que le dossier de compilation désigne par un lien.
+Il faut aussi le pilote SQLite de Qt : `sudo apt install libqt6sql6-sqlite`.
+
+Les cooccurrences sont des paires de mots liés par la syntaxe (verbe et complément, nom et
+adjectif...), relevées par l'analyseur du moteur local et classées par logDice.
 
 ## Firefox
 
@@ -86,6 +111,8 @@ Essai de bout en bout, dans un Firefox invisible au profil jetable :
 
     build/panacee-cli check --moteur ia lettre.txt      # local, maison, grammalecte ou ia
 
+    build/panacee-cli style lettre.txt                  # typographie et style, en français
+
 **Confidentialité :** avec l'IA, le texte à corriger est envoyé à OpenAI. La requête demande
 de ne pas le stocker (`store: false`), mais OpenAI peut garder des journaux de
 surveillance des abus jusqu'à 30 jours.
@@ -97,8 +124,8 @@ surveillance des abus jusqu'à 30 jours.
 
     build/panacee-cli bench --moteur maison bench/corpus_fr.tsv
 
-`bench/mise_au_point_fr.tsv` sert à régler le moteur local ; `corpus_fr.tsv` ne sert
-qu'à le contrôler.
+`bench/mise_au_point_fr.tsv` sert à régler le moteur local ; `corpus_fr.tsv` et
+`controle_fr.tsv` ne servent qu'à le contrôler, sans jamais regarder leurs phrases.
 
 Format d'un corpus : `id<TAB>thème<TAB>texte`, où une faute s'écrit
 `{fautif=>juste|autre forme juste}`. Une phrase sans accolades est correcte :
@@ -113,10 +140,17 @@ Aucune donnée d'Antidote n'est utilisée par le programme.
 
 1. découpage en mots et recherche dans un lexique de 475 000 formes ;
 2. analyse en dépendances (sujet, COD, auxiliaire...) par transitions gloutonnes ;
-3. comparaison de chaque mot aux formes que l'on confond avec lui, d'après le
+3. règles sur plusieurs mots (« quel que soit », « dont », homophones), lues dans
+   `data/moteur/regles.txt` ; leur syntaxe est expliquée en tête du fichier ;
+4. sur le texte ainsi réparé, comparaison de chaque mot aux formes que l'on confond avec lui, d'après le
    contexte et les accords. Une correction n'est proposée qu'au-delà d'un seuil
    propre à chaque situation (faute, accords réparés ou rompus, auxiliaire), réglé sur
    des phrases absentes de l'entraînement.
+
+Les règles se modifient sans recompiler. Avant d'en ajouter une, regardez ce qu'elle
+relève dans des textes réels, une phrase par ligne :
+
+    build/panacee-entraineur motifs data/moteur/{lexique,analyseur}.bin data/moteur/regles.txt phrases.txt
 
 Les données entraînées sont dans `data/moteur`. Pour les reconstruire :
 
@@ -133,16 +167,33 @@ Méthodes : Goldberg et Nivre, *A Dynamic Oracle for Arc-Eager Dependency Parsin
 (COLING 2012) ; Rozovskaya et Roth, sur la correction par ensembles de confusion et
 l'ajout de fautes artificielles (BEA 2012, EACL 2014).
 
+## Typographie et style
+
+`src/style/` relève les entorses à la typographie française (corrigées d'un clic) et fait des
+remarques de style : répétitions proches, phrases trop longues, pléonasmes, tournures lourdes,
+anglicismes. Tout est facultatif (`Style::Options`). Il se tait devant une adresse, du code, une
+émoticône ou un passage en anglais, et résume en une seule remarque une habitude répétée partout
+(espaces ordinaires, apostrophes droites).
+
+Insécables : U+00A0 avant « : », dans les guillemets et devant une unité ; U+202F (fine) avant
+« ; », « ! », « ? » et entre les milliers.
+
+Les règles sont dans `src/style/tables/*.txt`, une par ligne ; leur syntaxe est décrite en tête de
+`pleonasmes.txt`. Une ligne mal écrite fait échouer `ctest`.
+
 ## Organisation
 
 - `src/moteur/` : moteur local et son entraînement
 - `src/local/` : moteur local et Grammalecte réunis derrière `provider.h`
+- `src/style/` : typographie et style
 - `src/core/provider.h` : interface commune aux moteurs de correction
 - `src/core/openaiprovider.*` : moteur OpenAI (API Responses)
 - `src/core/textedit.*` : localisation des erreurs et différences mot à mot
 - `src/core/corpus.*` : lecture des corpus et calcul des scores
 - `src/core/checksession.*` : découpage du texte et requêtes en parallèle
 - `src/core/config.*` : configuration commune (clé, modèle)
+- `src/dico/` : dictionnaires (base SQLite, conjugaison, relevé des cooccurrences)
+- `outils/dictionnaire/` : fabrication de la base des dictionnaires
 - `src/app/` : application Qt
 - `src/app/connector*` : dialogue avec le navigateur
 - `connecteurs/firefox/` : extension Firefox
@@ -161,5 +212,16 @@ Données dont le moteur local est tiré :
 | UD French Sequoia | LGPL-LR |
 | Tatoeba | CC BY 2.0 |
 | Europarl v10 | voir statmt.org/europarl |
+
+Données des dictionnaires (base séparée du programme) :
+
+| Source | Licence |
+|---|---|
+| Wiktionnaire français, extrait par [Kaikki](https://kaikki.org/frwiktionary/) / wiktextract | CC BY-SA 4.0 |
+| Exemples de cooccurrences : Tatoeba | CC BY 2.0 |
+| Exemples de cooccurrences : Europarl v10 | voir statmt.org/europarl |
+| Conjugaison : lexique Grammalecte / Dicollecte 7.7 | MPL 2.0 |
+
+La base elle-même se redistribue sous CC BY-SA 4.0, en citant ces sources.
 
 Antidote est une marque de Druide informatique, sans lien avec ce projet.
