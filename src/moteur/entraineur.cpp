@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Construit les données du moteur local : lexique, analyseur, correcteur.
 #include "corrector.h"
+#include "rules.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -301,6 +302,27 @@ int main(int argc, char *argv[])
                     << (s[i].head < 0 ? u"-"_s : s[size_t(s[i].head)].text) << '\n';
             out << Qt::endl;
         }
+        return 0;
+    }
+    if (command == u"motifs" && args.size() == 5) { // lexique analyseur regles.txt texte : tout ce que signalent les règles multi-mots
+        Lexicon lexicon;
+        if (!lexicon.load(qUncompress(readFile(args[1])))) return 1;
+        Parser parser(lexicon);
+        qsizetype pos = 0;
+        if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
+        Rules rules(lexicon, parser);
+        QString error;
+        if (!rules.load(QString::fromUtf8(readFile(args[3])), &error)) { out << error << Qt::endl; return 1; }
+        for (const QString &line : QString::fromUtf8(readFile(args[4])).split(u'\n')) {
+            QStringList names;
+            const auto found = rules.check(line, &names);
+            for (size_t i = 0; i < found.size(); ++i) {
+                const Finding &f = found[i];
+                out << names[qsizetype(i)] << '\t' << line.mid(std::max(0, f.start - 50), std::min(50, f.start)) << '[' << f.error << u" → "_s << f.correction << ']'
+                    << line.mid(f.start + f.length, 40) << '\n';
+            }
+        }
+        out.flush();
         return 0;
     }
     if (command == u"regles" && args.size() == 5) { // lexique analyseur correcteur texte : désaccords vus dans un texte juste

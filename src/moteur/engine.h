@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "corrector.h"
+#include "rules.h"
 #include <memory>
 
 namespace Moteur {
@@ -12,7 +12,10 @@ public:
     static std::shared_ptr<const Engine> instance();
     static QString dataDirectory(); // vide si introuvable
     static std::shared_ptr<const Engine> load(const QString &directory);
-    std::vector<Finding> check(const QString &text) const { return m_corrector->check(text); }
+    // Les règles multi-mots d'abord ; les accords se jugent ensuite sur le texte ainsi réparé.
+    std::vector<Finding> check(const QString &text) const;
+    // Tournures que l'on sait justes, à ne pas corriger : [début, fin[.
+    std::vector<std::pair<int, int>> correct(const QString &text) const { return m_rules.correct(text); }
     std::vector<float> opinions(const QString &text, const std::vector<Corrector::Proposal> &p) const { return m_corrector->opinions(text, p); }
 
 private:
@@ -22,6 +25,7 @@ private:
     std::unique_ptr<Confusions> m_confusions;
     Parser m_parser{m_lexicon};
     std::unique_ptr<Corrector> m_corrector;
+    Rules m_rules{m_lexicon, m_parser};
 };
 
 } // namespace Moteur

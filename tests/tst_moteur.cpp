@@ -81,6 +81,53 @@ private slots:
             for (const Finding &f : m_engine->check(t))
                 QFAIL(qPrintable(t + u" : "_s + f.error + u" -> "_s + f.correction));
     }
+    void rules_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("expected"); // vide : rien à corriger
+        const auto row = [](const char *name, const QString &t, const QString &e) { QTest::newRow(name) << t << e; };
+        row("davantage", u"Il faudrait d'avantage de temps."_s, u"Il faudrait davantage de temps."_s);
+        row("d'avantages", u"Ce poste n'offre pas d'avantage particulier."_s, {});
+        row("quel que soit", u"Quelque soit la saison, il pleut."_s, u"Quelle que soit la saison, il pleut."_s);
+        row("quels que soient", u"Quelques soient tes projets, préviens-moi."_s, u"Quels que soient tes projets, préviens-moi."_s);
+        row("quelque part", u"Quelque part, il a raison."_s, {});
+        row("dont", u"Le livre que je t'ai parlé est épuisé."_s, u"Le livre dont je t'ai parlé est épuisé."_s);
+        row("c'est de… que", u"C'est de ce livre que je t'ai parlé."_s, {});
+        row("se rappeler", u"Je me rappelle de cette soirée."_s, u"Je me souviens de cette soirée."_s);
+        row("s'en rappeler", u"Tu t'en rappelles ?"_s, u"Tu t'en souviens ?"_s);
+        row("rappeler", u"Je me rappelle cette soirée."_s, {});
+        row("pallier", u"Il faut pallier aux retards."_s, u"Il faut pallier les retards."_s);
+        row("couleur composée", u"Des robes bleues foncées."_s, u"Des robes bleu foncé."_s);
+        row("couleur simple", u"Des robes bleues et des vestes noires."_s, {});
+        row("apostrophe courbe", u"J’en veux d’avantage, c’est à dire deux."_s, u"J’en veux davantage, c’est-à-dire deux."_s);
+        row("majuscule", u"Parmis eux, deux sont partis."_s, u"Parmi eux, deux sont partis."_s);
+        row("accord après la règle", u"Quelque soit les raisons, ils sont en colère."_s, u"Quelles que soient les raisons, ils sont en colère."_s);
+        row("adresse", u"Voir https://exemple.fr/est-ce-que/a-peu-pres et à@parmis.fr."_s, {});
+    }
+    void rules()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, expected);
+        QString out = text;
+        const auto found = m_engine->check(text);
+        for (auto f = found.rbegin(); f != found.rend(); ++f) {
+            QCOMPARE(text.mid(f->start, f->length), f->error);
+            out.replace(f->start, f->length, f->correction);
+        }
+        QCOMPARE(out, expected.isEmpty() ? text : expected);
+    }
+    void badRulesAreReported()
+    {
+        Lexicon l;
+        Parser parser(l);
+        Rules rules(l, parser);
+        QString error;
+        QVERIFY(!rules.load(u"== motifs ; syntaxe ; x\n\nabc : un [ deux => trois"_s, &error));
+        QVERIFY2(error.contains(u"ligne 3"_s), qPrintable(error));
+        QVERIFY(!rules.load(u"== motifs ; syntaxe ; x\na : [ %absente ] => b"_s, &error));
+        QVERIFY(rules.load({}, &error));
+        QVERIFY(rules.check(u"Rien à dire."_s).empty());
+    }
     void foreignWordIsNotReplaced()
     {
         for (const Finding &f : m_engine->check(u"Il regarde des movies le soir."_s))

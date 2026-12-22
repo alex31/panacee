@@ -1,0 +1,582 @@
+# Règles multi-mots de Panacée. Se modifie sans rien compiler ; relancer l'application.
+#
+# == locutions ; catégorie ; explication par défaut
+#    faute => correction | autre correction ## explication
+#    Comparaison exacte, sans tenir compte des majuscules ni du type d'apostrophe.
+#
+# == motifs ; catégorie ; explication par défaut
+#    identifiant : motif => correction ## explication
+#    Un motif est une suite de mots séparés par des espaces ; [ ] entoure ce qui est remplacé.
+#      mot  mot1|mot2      le mot écrit                 <lemme>  <l1|l2>  toutes ses formes
+#      @NOUN  @VERB|AUX    nature vue par l'analyseur   %liste            liste définie par « %liste = … »
+#      #inf #part #ppres #pres #imparfait #futur #cond #subj #subj! #imper #conjugué   modes possibles
+#      #1s #2s #3s #1p #2p #3p   personnes possibles
+#      #nom #adj #adv #det #verbe #plur #sing #nombre #mas #fem #être #voyelle #majuscule #inconnu
+#      _  n'importe quel mot      !x  tout sauf x      x&y  les deux   x/y  l'un ou l'autre      nom:x  donne un nom au mot
+#      x?  facultatif             x*  de 0 à 3 mots    ^  début de phrase    $  fin de phrase ou ponctuation
+#    Dans la correction :
+#      {n} le mot nommé n   {n.inf} {n.part} {n.pres} {n.subj} {n.sing} {n.plur} {n.1s}   une autre forme de n
+#      {n=savoir} un autre verbe au même temps   {n~m} n accordé avec m   {quel~m} « quel » accordé avec m
+#      {de'n} « de » ou « d' » selon le mot n
+#
+# == exceptions
+#    identifiant : motif      tournure juste : rien ne sera corrigé entre les crochets
+#
+# Toute règle doit être vérifiée sur de vrais textes : panacee-entraineur motifs LEXIQUE ANALYSEUR REGLES TEXTE
+
+%sujets = je j' tu il elle on nous vous ils elles
+%pronoms = me m' te t' se s' le la l' les lui leur nous vous y en
+%temps = jour moment instant époque année période endroit
+%nombres = un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize vingt trente quarante cinquante soixante quatre-vingt quatre-vingts mille quatre-vingt-dix soixante-dix
+%déterminants = le la l' les un une ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs
+%prépositions = de d' du des à au aux en dans par pour sur sous avec sans chez vers contre entre
+%métiers = coiffeur dentiste docteur médecin boulanger garagiste boucher notaire vétérinaire pharmacien kiné psy ophtalmo gynécologue pédiatre dermatologue fleuriste avocat
+%couleurs = blanc bleu brun châtain gris jaune noir rouge roux vert violet rose
+%nuances = clair claire clairs claires foncé foncée foncés foncées pâle pâles vif vive vifs vives sombre sombres marine pétrole turquoise ciel roi nuit canard
+%langues = langue langues dialecte patois idiome français anglais allemand espagnol italien arabe chinois russe portugais
+%cardinaux = deux trois quatre cinq six sept huit neuf
+%infinitifs-noms = boire manger rire savoir pouvoir devoir déjeuner dîner souper goûter lancer coucher lever être vivre parler
+%vont-avec-être = allé allée allés allées arrivé arrivée arrivés arrivées décédé décédée décédés décédées devenu devenue devenus devenues intervenu intervenue mort morte morts mortes né née nés nées parti partie partis parties parvenu parvenue parvenus resté restée restés restées revenu revenue revenus revenues survenu survenue venu venue venus venues
+%faux-antécédents = mesure envie besoin raison fois jour jours moment fait idée preuve impression temps chose semaine année an sorte point façon manière espoir peur crainte bruit langue nouvelle cas
+
+== locutions ; orthographe ; Locution figée.
+c'est à dire => c'est-à-dire
+s'est à dire => c'est-à-dire
+c'est a dire => c'est-à-dire
+ces à dire => c'est-à-dire
+parceque => parce que ## « Parce que » s'écrit en deux mots.
+par ce que je => parce que je ## « Parce que » s'écrit en deux mots.
+tendis que => tandis que
+pendant se temps => pendant ce temps
+quant même => quand même
+comme même => quand même ## On dit « quand même ».
+au jour d'aujourdhui => aujourd'hui
+aujourdhui => aujourd'hui
+aujourd'huit => aujourd'hui
+soit disant => soi-disant ## De « soi » et « disant » : « qui dit de soi ».
+soit-disant => soi-disant ## De « soi » et « disant » : « qui dit de soi ».
+soi disant => soi-disant
+d'ors et déjà => d'ores et déjà
+d'or et déjà => d'ores et déjà
+d'hors et déjà => d'ores et déjà
+dors et déjà => d'ores et déjà
+d'ore et déjà => d'ores et déjà
+en faite => en fait
+en faîte => en fait
+du faite que => du fait que
+par le faite => par le fait
+le faite que => le fait que
+le faite de => le fait de
+au faîte de la situation => au fait de la situation
+tout a fait => tout à fait
+tout à fais => tout à fait
+tout a coup => tout à coup
+tout à coups => tout à coup
+tout a l'heure => tout à l'heure
+tout à l'heur => tout à l'heure
+tous le monde => tout le monde ## « Tout » s'accorde avec « le monde », au singulier.
+tout ceux => tous ceux ## « Tous » s'accorde avec « ceux ».
+toute les => toutes les ## « Toutes » s'accorde avec le nom pluriel.
+la pluspart => la plupart
+entre autre => entre autres ## Sous-entendu : « entre autres choses ».
+quelques uns => quelques-uns
+quelques unes => quelques-unes
+quelques un => quelques-uns
+quelques une => quelques-unes
+quelque uns => quelques-uns
+quelques choses => quelque chose ## « Quelque chose » reste au singulier.
+quelqu'uns => quelques-uns
+quelqu'unes => quelques-unes
+n'importe qu'elle => n'importe quelle
+n'importe quand même => n'importe quand
+n'importe ou => n'importe où
+où que se soit => où que ce soit
+qui que se soit => qui que ce soit
+quoi que se soit => quoi que ce soit
+bien sure => bien sûr
+bien-sûr => bien sûr
+bien-sur => bien sûr
+biensur => bien sûr
+biensûr => bien sûr
+hors mis => hormis
+mis apart => mis à part
+mis a part => mis à part
+par mis => parmi
+parmis => parmi
+malgrès => malgré
+malgrés => malgré
+de part et d'autres => de part et d'autre
+quelque fois => quelquefois ## Au sens de « parfois », en un seul mot.
+long temps => longtemps
+aussi tôt que possible => aussitôt que possible
+voir même => voire même | voire ## « Voire » signifie « et même ».
+sans dessus dessous => sens dessus dessous
+sens dessus-dessous => sens dessus dessous
+sans dessus-dessous => sens dessus dessous
+en temps que tel => en tant que tel
+en temps que telle => en tant que telle
+en temps voulue => en temps voulu
+faire parti => faire partie ## « Faire partie de » : « partie » est un nom féminin.
+fait parti => fait partie ## « Faire partie de » : « partie » est un nom féminin.
+fais parti => fais partie ## « Faire partie de » : « partie » est un nom féminin.
+font parti => font partie ## « Faire partie de » : « partie » est un nom féminin.
+font parties => font partie ## « Partie » reste au singulier dans « faire partie ».
+faisait parti => faisait partie ## « Faire partie de » : « partie » est un nom féminin.
+faisaient parti => faisaient partie ## « Faire partie de » : « partie » est un nom féminin.
+faisons parti => faisons partie ## « Faire partie de » : « partie » est un nom féminin.
+faites parti => faites partie ## « Faire partie de » : « partie » est un nom féminin.
+fera parti => fera partie ## « Faire partie de » : « partie » est un nom féminin.
+feront parti => feront partie ## « Faire partie de » : « partie » est un nom féminin.
+faisant parti => faisant partie ## « Faire partie de » : « partie » est un nom féminin.
+faire partit => faire partie
+fait partit => fait partie
+font partit => font partie
+prendre partie pour => prendre parti pour ## « Prendre parti » : « parti » est un nom masculin.
+prend partie pour => prend parti pour ## « Prendre parti » : « parti » est un nom masculin.
+pris partie pour => pris parti pour ## « Prendre parti » : « parti » est un nom masculin.
+tirer partie de => tirer parti de ## « Tirer parti » : « parti » est un nom masculin.
+tirer partie du => tirer parti du ## « Tirer parti » : « parti » est un nom masculin.
+tirer partie des => tirer parti des ## « Tirer parti » : « parti » est un nom masculin.
+prendre a partie => prendre à partie
+avoir à faire à => avoir affaire à
+avoir a faire à => avoir affaire à
+eu à faire à => eu affaire à
+date butoire => date butoir
+dates butoires => dates butoirs
+au dépend de => aux dépens de
+aux dépends de => aux dépens de
+aux dépends des => aux dépens des
+aux dépends du => aux dépens du
+au dépens de => aux dépens de
+à mes dépends => à mes dépens
+à ses dépends => à ses dépens
+à leurs dépends => à leurs dépens
+à nos dépends => à nos dépens
+à vos dépends => à vos dépens
+en voix de => en voie de ## « En voie de » : sur le chemin de.
+de vive voie => de vive voix ## La « voix » qui parle.
+à haute voie => à haute voix ## La « voix » qui parle.
+à voie haute => à voix haute ## La « voix » qui parle.
+à voie basse => à voix basse ## La « voix » qui parle.
+mettre sur pieds => mettre sur pied
+mis sur pieds => mis sur pied
+sur le pied d'égalité => sur un pied d'égalité
+pieds d'égalité => pied d'égalité
+faire fît de => faire fi de
+faire fit de => faire fi de
+en l'occurence => en l'occurrence
+en terme de => en termes de
+un tant soi peu => un tant soit peu
+tant soi peu => tant soit peu
+bon grès mal grès => bon gré mal gré
+bon gré malgré => bon gré mal gré
+de plein grès => de plein gré
+de bonne heures => de bonne heure
+de bonheur le matin => de bonne heure le matin
+à tord => à tort
+à tord ou à raison => à tort ou à raison
+à tort et à traver => à tort et à travers
+peine perdu => peine perdue
+s'en est trop => c'en est trop
+s'en ai trop => c'en est trop
+sa y est => ça y est
+ça y ait => ça y est
+ça y ai => ça y est
+çà y est => ça y est
+y a t-il => y a-t-il
+y a t'il => y a-t-il
+il y'a => il y a
+y'a => il y a
+a t-il => a-t-il
+a t'il => a-t-il
+a-t'il => a-t-il
+a t-elle => a-t-elle
+a t'elle => a-t-elle
+a-t'elle => a-t-elle
+a t'on => a-t-on
+a-t'on => a-t-on
+va t-il => va-t-il
+va t'il => va-t-il
+va-t'il => va-t-il
+va t'on => va-t-on
+va-t'on => va-t-on
+va t'elle => va-t-elle
+qu'est ce que => qu'est-ce que
+qu'est ce qui => qu'est-ce qui
+qu'est ce qu'il => qu'est-ce qu'il
+qu'est ce qu'on => qu'est-ce qu'on
+n'est ce pas => n'est-ce pas
+n'est-ce-pas => n'est-ce pas
+peut être que => peut-être que ## « Peut-être », adverbe, prend un trait d'union.
+rendez vous compte => rendez-vous compte
+vis à vis => vis-à-vis
+vis a vis => vis-à-vis
+au delà => au-delà
+au dessus => au-dessus
+au dessous => au-dessous
+la dessus => là-dessus
+là dessus => là-dessus
+la dedans => là-dedans
+là dedans => là-dedans
+la dessous => là-dessous
+là dessous => là-dessous
+la haut => là-haut
+là haut => là-haut
+là bas => là-bas
+par dessus => par-dessus
+par dessous => par-dessous
+ci joint => ci-joint
+ci jointe => ci-jointe
+ci joints => ci-joints
+ci jointes => ci-jointes
+ci dessus => ci-dessus
+ci dessous => ci-dessous
+ci après => ci-après
+ci contre => ci-contre
+jusque là => jusque-là
+celui ci => celui-ci
+celle ci => celle-ci
+ceux ci => ceux-ci
+celles ci => celles-ci
+moi même => moi-même
+toi même => toi-même
+lui même => lui-même
+elle même => elle-même
+soi même => soi-même
+eux même => eux-mêmes
+eux mêmes => eux-mêmes
+eux-même => eux-mêmes
+elles même => elles-mêmes
+elles mêmes => elles-mêmes
+elles-même => elles-mêmes
+nous même => nous-mêmes
+nous mêmes => nous-mêmes
+nous-même => nous-mêmes
+vous mêmes => vous-mêmes
+vous même => vous-même
+rez de chaussée => rez-de-chaussée
+arc en ciel => arc-en-ciel
+week end => week-end
+week ends => week-ends
+porte monnaie => porte-monnaie
+grand mère => grand-mère
+grand père => grand-père
+grands mères => grands-mères
+grands parents => grands-parents
+belle mère => belle-mère
+belle sœur => belle-sœur
+beau père => beau-père
+beau frère => beau-frère
+beaux parents => beaux-parents
+quatre vingt => quatre-vingts
+quatre vingts => quatre-vingts
+quatre vingt dix => quatre-vingt-dix
+quatre-vingts-dix => quatre-vingt-dix
+quatre-vingts-un => quatre-vingt-un
+soixante dix => soixante-dix
+dix sept => dix-sept
+dix huit => dix-huit
+dix neuf => dix-neuf
+vingt deux => vingt-deux
+vingt cinq => vingt-cinq
+trente cinq => trente-cinq
+demie heure => demi-heure
+demie-heure => demi-heure
+demi heure => demi-heure
+demie-heures => demi-heures
+demie journée => demi-journée
+demie-journée => demi-journée
+midi et demie => midi et demi ## « Midi » est masculin.
+minuit et demie => minuit et demi ## « Minuit » est masculin.
+heure et demi => heure et demie ## « Demie » s'accorde avec « heure ».
+heures et demi => heures et demie ## « Demie » s'accorde avec « heure ».
+heures et demies => heures et demie ## Une seule demie s'ajoute aux heures.
+année et demi => année et demie ## « Demie » s'accorde avec « année ».
+années et demi => années et demie ## « Demie » s'accorde avec « année ».
+journée et demi => journée et demie ## « Demie » s'accorde avec « journée ».
+an et demie => an et demi ## « An » est masculin.
+ans et demie => ans et demi ## « An » est masculin.
+mois et demie => mois et demi ## « Mois » est masculin.
+plus pire => pire ## « Pire » veut déjà dire « plus mauvais ».
+moins pire => moins mauvais | moins mal ## « Pire » veut déjà dire « plus mauvais ».
+plus mieux => mieux ## « Mieux » est déjà un comparatif.
+beaucoup mieux que mieux => beaucoup mieux
+autant pour moi => au temps pour moi | autant pour moi
+au court de => au cours de ## « Au cours de » : pendant.
+au court du => au cours du ## « Au cours de » : pendant.
+au court des => au cours des ## « Au cours de » : pendant.
+en court de => en cours de ## « En cours de » : pendant.
+tenir au courrant => tenir au courant
+tenir compte que => tenir compte du fait que
+compte rendus => comptes rendus
+comptes-rendu => comptes rendus
+sauf erreur de ma par => sauf erreur de ma part
+de ma pars => de ma part
+de ma par => de ma part
+à par => à part
+a part ça => à part ça
+quelque par => quelque part
+nul par => nulle part
+nul part => nulle part ## « Part » est un nom féminin.
+nulle par => nulle part
+quant à faire => tant qu'à faire | quant à faire
+temps mieux => tant mieux
+temps pis => tant pis
+tan pis => tant pis
+tan mieux => tant mieux
+en tous genre => en tous genres | en tout genre
+de tout façon => de toute façon ## « Façon » est féminin.
+de toutes façon => de toute façon | de toutes façons
+de toute façons => de toute façon | de toutes façons
+de tout les => de tous les
+de tout manière => de toute manière
+de toute manières => de toute manière | de toutes manières
+en tout état de causes => en tout état de cause
+à peut près => à peu près
+à peu prêt => à peu près
+a coté => à côté
+à coté => à côté
+au coté de => à côté de | aux côtés de
+aux cotés de => aux côtés de
+de l'autre coté => de l'autre côté
+d'un coté => d'un côté
+de mon coté => de mon côté
+de ton coté => de ton côté
+de son coté => de son côté
+de notre coté => de notre côté
+de votre coté => de votre côté
+de leur coté => de leur côté
+tous les cotés => tous les côtés
+mettre de coté => mettre de côté
+a bientot => à bientôt
+jusqu'a => jusqu'à
+grâce a => grâce à
+quand à moi => quant à moi ## « Quant à » : en ce qui concerne.
+quand à toi => quant à toi ## « Quant à » : en ce qui concerne.
+quand à lui => quant à lui ## « Quant à » : en ce qui concerne.
+quand à elle => quant à elle ## « Quant à » : en ce qui concerne.
+quand à nous => quant à nous ## « Quant à » : en ce qui concerne.
+quand à vous => quant à vous ## « Quant à » : en ce qui concerne.
+quand à eux => quant à eux ## « Quant à » : en ce qui concerne.
+quand à elles => quant à elles ## « Quant à » : en ce qui concerne.
+quand au fait => quant au fait ## « Quant à » : en ce qui concerne.
+quand à savoir => quant à savoir ## « Quant à » : en ce qui concerne.
+quant est-ce que => quand est-ce que ## « Quand » : à quel moment.
+sans doutes => sans doute
+mise a jour => mise à jour
+mises a jour => mises à jour
+mettre a jour => mettre à jour
+mis a jour => mis à jour
+l'or de => lors de
+l'ors de => lors de
+l'orsque => lorsque
+plutot => plutôt
+plus tôt que de => plutôt que de ## « Plutôt que » exprime une préférence.
+plutôt que prévu => plus tôt que prévu ## Ici, « plus tôt » est le contraire de « plus tard ».
+le plutôt possible => le plus tôt possible ## Ici, « plus tôt » est le contraire de « plus tard ».
+au plutôt => au plus tôt ## Ici, « plus tôt » est le contraire de « plus tard ».
+sur le champs => sur-le-champ
+à tout les coups => à tous les coups
+étant donnée que => étant donné que ## « Étant donné que » est invariable.
+étant donné quel => étant donné qu'elle | étant donné quel
+suite a => suite à
+face a => face à
+par rapport a => par rapport à
+vis-à-vis à => vis-à-vis de
+il n'empèche que => il n'empêche que
+croivent => croient ## Forme correcte du verbe « croire ».
+vous disez => vous dites ## Forme irrégulière du verbe « dire ».
+vous faisez => vous faites ## Forme irrégulière du verbe « faire ».
+ils faisent => ils font ## Forme irrégulière du verbe « faire ».
+la raison pourquoi => la raison pour laquelle ## On dit « la raison pour laquelle ».
+comme quoi que => comme quoi
+gens biens => gens bien ## « Bien » est invariable.
+par soucis de => par souci de
+par soucis d' => par souci d'
+au finale => au final
+en suspent => en suspens
+en suspends => en suspens
+mettre en exergues => mettre en exergue
+de connivences => de connivence
+d'arrache pied => d'arrache-pied
+à cloche pied => à cloche-pied
+de plein pied => de plain-pied ## « Plain » : plat, au même niveau.
+de plein-pied => de plain-pied ## « Plain » : plat, au même niveau.
+terre plein => terre-plein
+prendre pour acquit => tenir pour acquis
+pour acquis de conscience => par acquit de conscience
+par acquis de conscience => par acquit de conscience ## « Acquit », de « acquitter ».
+tâche d'huile => tache d'huile ## Une « tache » salit, une « tâche » est un travail.
+tâche de sang => tache de sang ## Une « tache » salit, une « tâche » est un travail.
+tâche de café => tache de café ## Une « tache » salit, une « tâche » est un travail.
+tâches ménagère => tâches ménagères
+taches ménagères => tâches ménagères ## Une « tache » salit, une « tâche » est un travail.
+tache ménagère => tâche ménagère ## Une « tache » salit, une « tâche » est un travail.
+être sencé => être censé
+en bonne et dû forme => en bonne et due forme
+en bon et due forme => en bonne et due forme
+
+== motifs ; orthographe ; Homophone.
+
+# --- d'avantage / davantage
+davantage-de : !pas|plus|peu|beaucoup|trop|assez|tant|aucun|moins|sans|quel|genre|type|sorte|autant|point|guère|offre|offrent [ d' avantage ] de|d' => davantage ## « Davantage », en un mot, signifie « plus ».
+davantage-fin : @VERB|VERB-Part|VERB-Inf|AUX !pas|plus? [ d' avantage ] $/que|qu'|et|pour|à|sur|dans|avec|car|mais|si|en => davantage ## « Davantage », en un mot, signifie « plus ».
+davantage-adj : <être|devenir|paraître|sembler|rendre|rester> [ d' avantage ] #adj|part => davantage ## « Davantage », en un mot, signifie « plus ».
+en-davantage : en _ [ d' avantage ] => davantage ## « Davantage », en un mot, signifie « plus ».
+
+# --- quel que soit
+quelque-soit : [ quelque|quelques que|qu'? v:soit|soient|fût|fussent|puisse|puissent ] @DET|ADP? @ADJ? n:@NOUN !et|ou => {quel~n} que {v~n} ## « Quel que soit » s'écrit en trois mots, et « quel » s'accorde avec le nom qui suit.
+quel-que-soit-genre : [ quel|quelle ] que soit|fût|puisse @DET|ADP? @ADJ? n:@NOUN&#sing => {quel~n} ## « Quel que soit » : « quel » s'accorde avec le nom qui suit.
+quels-que-soient-genre : [ quels|quelles ] que soient @DET @ADJ? n:@NOUN&#plur !,|et|ou => {quel~n} ## « Quels que soient » : « quel » s'accorde avec le nom qui suit.
+quelle-que-soit-début : ^ [ qu' elle que? v:soit ] @DET @ADJ? n:@NOUN&#sing $ => {quel~n} que soit ## « Quel que soit » s'écrit en trois mots, et « quel » s'accorde avec le nom qui suit.
+quelle-que-soit-virgule : , [ qu' elle v:soit ] le|la|l'|son|sa|leur|votre|notre @ADJ? n:@NOUN&#sing $ => {quel~n} que soit ## « Quel que soit » s'écrit en trois mots, et « quel » s'accorde avec le nom qui suit.
+quelle-que-que-soit : [ qu' elle que v:soit|soient ] => quelle que soit | quel que soit ## « Quel que soit » s'écrit en trois mots.
+quel-qu-il-soit : [ quelque|quelques|quel|quels|quelle|quelles que|qu'? p:il|elle|ils|elles v:soit|soient ] => {quel~p} qu'{p} {v~p} ## « Quel qu'il soit » : « quel » s'accorde avec le pronom.
+quelque-soit-seul : [ quelque v:soit ] => quel que soit | quelle que soit ## « Quel que soit » s'écrit en trois mots.
+quelques-soient-seul : [ quelque|quelques|quelle|quels|quel soient ] => quels que soient | quelles que soient ## « Quels que soient » s'écrit en trois mots.
+
+# --- quoi que / quoique
+quoi-qu-il-en-soit : [ quoiqu' ] il|elle en #subj => quoi qu' ## « Quoi que », en deux mots : « quelle que soit la chose que ».
+quoi-qu-il-arrive : [ quoiqu' ] il|elle|on|ils|elles <arriver|advenir|faire|dire|penser|décider|choisir|coûter|prétendre|tenter> $ => quoi qu' ## « Quoi que », en deux mots : « quelle que soit la chose que ».
+quoi-que-tu-fasses : [ quoique ] je|j'|tu|nous|vous @PRON? <faire|dire|penser|décider|choisir|prétendre|tenter|écrire|croire> $ => quoi que ## « Quoi que », en deux mots : « quelle que soit la chose que ».
+quoi-que-ce-soit : @VERB|VERB-Inf|VERB-Part|ADP|ADV [ quoique ce soit ] $/de|d'|qui|à|pour|avec => quoi que ce soit ## « Quoi que ce soit », en trois mots : « une chose quelconque ».
+quoique-adj : [ quoi que|qu' ] p:il|elle|ils|elles #subj&<être> v:#adj&@ADJ => quoiqu' ## « Quoique », en un mot, signifie « bien que ».
+
+# --- ou / où
+le-jour-ou : le|la|l'|au|cet|cette|ce %temps [ ou ] %sujets => où ## « Où » marque le lieu ou le temps, « ou » un choix.
+le-jour-ou-nom : au|à|l'|le jour|moment|endroit|époque|instant [ ou ] le|la|l'|les|mon|ma|mes|son|sa|ses @NOUN @VERB|AUX => où ## « Où » marque le lieu ou le temps, « ou » un choix.
+dans-la-mesure-ou : dans la [ mesure ou ] => mesure où ## « Dans la mesure où ».
+là-ou : [ là ou ] %sujets => là où ## « Où » marque le lieu, « ou » un choix.
+la-ou : [ la ou ] %sujets => là où ## « Là où » : à l'endroit où.
+d-ou : [ d' ou ] => d'où ## « D'où » marque l'origine.
+au-cas-ou : au [ cas ou ] => cas où ## « Au cas où ».
+
+# --- du / dû
+j-ai-du : <avoir> pas|plus|donc|aussi|encore|toujours|bien|sûrement|sans? [ du ] v:@VERB-Inf&!%infinitifs-noms => dû ## Participe passé de « devoir ».
+
+# --- sûr, prêt, près, censé, voire, tant
+prêt-de : <être|habiter|passer|arriver|sembler> pas|plus|tout|très|assez? [ prêt|prêts ] de|du|des|d'|chez !#inf&!ailleurs|manière|façon|suite|sorte => près ## « Près de » : à proximité.
+est-ce-que : ^ où|quand|comment|pourquoi|combien|qui? [ est ce ] que|qu' => est-ce ## « Est-ce que » prend un trait d'union.
+lors-que : !dès|depuis|pour [ lors que ] => lorsque ## « Lorsque » s'écrit en un mot.
+lors-qu : !dès|depuis|pour [ lors qu' ] => lorsqu' ## « Lorsque » s'écrit en un mot.
+autre-fois : ^ [ autre fois ] => autrefois ## « Autrefois », en un mot : dans le passé.
+quelques-fois : ^ [ quelques fois ] , => quelquefois ## « Quelquefois », en un mot : parfois.
+vue-que : ^ [ vue ] que|qu' => vu ## « Vu que » est invariable.
+sur-le-champ : !<être>&_ @ADV? [ sur le champ ] $ => sur-le-champ ## « Sur-le-champ » : immédiatement.
+d-une-part : ^ [ d' une par ] , => d'une part
+d-autre-part : ^ [ d' autre par ] , => d'autre part
+après-midi : cet|cette|l'|un|une|les|ces|des|mes|hier|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain [ après midi ] => après-midi ## Le nom « après-midi » prend un trait d'union.
+sans-doute : ^ [ s' en doute ] => sans doute
+à-bientôt : [ a ] bientôt|bientot|demain|tantôt $ => à ## « À », préposition, prend un accent.
+celui-la : [ c:celui|celle|ceux|celles la ] !plus|moins|mieux => {c}-là ## « Celui-là » prend un trait d'union et un accent.
+en-suspens : !%sujets&_ [ en suspend ] => en suspens ## « En suspens » : non résolu.
+impératif-moi : ^ [ v:#imper&#2p|2s&!#nom/dis|fais|tiens|aide|donne|envoie|laisse moi ] !aussi|même|non|qui|, => {v}-moi ## Un trait d'union relie l'impératif à son pronom.
+impératif-moi-suite : ,|et|:|; [ v:#imper&@VERB&!#nom&!#1s/dites|faites moi ] !aussi|même|non|qui|, => {v}-moi ## Un trait d'union relie l'impératif à son pronom.
+tout-les-début : ^ [ tout ] les|mes|tes|ses|nos|vos|leurs|ces|ceux @NOUN/@NUM/@ADJ/qui|que => tous ## « Tous » s'accorde avec le nom pluriel.
+tout-les : !avant|du|après|malgré|surtout|en|pas|plus|par-dessus|par|point|rien|sur [ tout ] les|mes|tes|ses|nos|vos|leurs|ces @NOUN&#plur => tous ## « Tous » s'accorde avec le nom pluriel.
+tout-les-jours : [ tout ] les jours|mois|ans|matins|soirs|lundis|dimanches|week-ends|deux|trois|autres => tous ## « Tous » s'accorde avec le nom pluriel.
+toute-la-début : ^ [ tout ] la @NOUN => toute ## « Toute » s'accorde avec le nom féminin.
+toute-la-prép : pendant|dans|avec|depuis|sur [ tout ] la @NOUN => toute ## « Toute » s'accorde avec le nom féminin.
+peut-être : c'|il|elle|on|ils|elles <être|avoir>&#conjugué [ peut être ] => peut-être ## « Peut-être », adverbe, prend un trait d'union.
+moi-qui : !part|en|à|de|chez|que|qu'|par|pour|avec|sur moi qui ne|n'|me|m'|te|t'|vous|les|la|le|l'|y|en? [ v:#3s&!#1s&@VERB|AUX ] => {v.1s} ## Le verbe s'accorde avec « moi » : « c'est moi qui suis ».
+toi-qui : !en|à|de|chez|que|qu'|par|pour|avec|sur toi qui ne|n'|me|m'|te|t'|nous|les|la|le|l'|y|en? [ v:#3s&!#2s&@VERB|AUX ] => {v.2s} ## Le verbe s'accorde avec « toi » : « c'est toi qui es ».
+sur-que : <être> pas|plus|très|bien|presque|absolument|quasiment? [ sur ] que|qu'|de|d' => sûr | sûre | sûrs | sûres ## « Sûr » : certain.
+bien-sur : [ bien sur ] $/que|qu' => bien sûr ## « Bien sûr » prend un accent.
+près-à : <être|sembler|paraître|sentir|tenir> pas|plus|toujours|fin|tout? [ près ] à @VERB-Inf => prêt | prête | prêts | prêtes ## « Prêt à » : disposé à.
+sensé-inf : <être> pas|plus|donc|tous|toutes|tout? [ s:sensé|sensés|sensée|sensées ] #inf => {s=censer} ## « Être censé » : être supposé.
+voir-adj : a:@ADJ [ voir ] b:@ADJ => voire ## « Voire » signifie « et même ».
+en-tant-que : [ en temps que ] @NOUN|ADJ => en tant que ## « En tant que » : en qualité de.
+tant-qu-à : ^ [ tant qu' à ] moi|toi|lui|elle|nous|vous|eux => quant à ## « Quant à » : en ce qui concerne.
+quant-au : [ quand au|aux ] @NOUN $ => quant au ## « Quant à » : en ce qui concerne.
+quant-à-det : ^ [ quand à ] le|la|l'|les|mon|ma|mes|son|sa|ses|notre|votre|ce|cette|ces|ceux|celui|celle => quant à ## « Quant à » : en ce qui concerne.
+de-par : [ de part ] son|sa|ses|leur|leurs|mon|ma|mes|notre|nos|votre|vos|le|la|les|l'|cette|ce => de par ## « De par » : en raison de.
+grès-gré : bon|mal|mon|ton|son|leur|votre|notre|plein|contre [ grès ] => gré ## Le « gré » est la volonté, le « grès » une roche.
+c-est-pourquoi : [ s' est ] pourquoi => c'est ## « C'est pourquoi ».
+la-bas : [ la bas ] => là-bas ## Adverbe de lieu.
+rendez-vous : @DET @ADJ? [ rendez vous ] => rendez-vous ## Le nom « rendez-vous » prend un trait d'union.
+peut-être-début : ^ [ peut être ] $/que|qu'|bien => peut-être ## « Peut-être », adverbe, prend un trait d'union.
+pouvoir-être : il|elle|on|cela|ça|ce|qui|ne [ peut-être ] @ADJ|VERB-Part|DET => peut être ## Verbe « pouvoir » suivi de « être », sans trait d'union.
+nous-qui-sommes : <être> nous qui ne|n'|les|la|le|l'|y|en? [ v:#3s|3p&!#1p ] => {v.1p} ## Le verbe s'accorde avec « nous » : « c'est nous qui sommes ».
+vous-qui-êtes : <être> vous qui ne|n'|les|la|le|l'|y|en|nous? [ v:#3s|3p&!#2p ] => {v.2p} ## Le verbe s'accorde avec « vous » : « c'est vous qui êtes ».
+
+
+== motifs ; conjugaison ; Forme du verbe.
+aller-inf : je|j'|tu|il|elle|on|nous|vous|ils|elles n'|ne? vais|vas|va|allons|allez|vont|allais|allait|allaient pas|plus|tous|vous|nous|me|te|se|le|la|les? [ v:#part|2p&!#inf&!#adj&!#nom&!allez|lui ] => {v.inf} ## Après « aller », le verbe se met à l'infinitif.
+après-que : après que|qu' je|j'|tu|il|elle|on|nous|vous|ils|elles [ v:#subj!&!eût|eussent|fût|fussent ] => {v.pres} | {v.imparfait} ## « Après que » demande l'indicatif : l'action est accomplie.
+après-que-nom : après que|qu' @DET @NOUN [ v:soit|ait|soient|aient ] => {v.pres} | {v.imparfait} ## « Après que » demande l'indicatif : l'action est accomplie.
+après-que-eût : après que|qu' @DET? @NOUN|PRON [ eût ] => eut ## « Après que » demande l'indicatif : passé antérieur, sans accent.
+après-que-fût : après que|qu' @DET? @NOUN|PRON [ fût ] => fut ## « Après que » demande l'indicatif : passé antérieur, sans accent.
+espérer-que : je|j'|nous|on <espérer>&#pres que|qu' tu|il|elle|on|vous|ils|elles [ v:#subj! ] => {v.futur} | {v.pres} ## « Espérer que » demande l'indicatif.
+prep-infinitif : pour|sans|de|d'|afin me|m'|te|t'|se|s'|nous|vous|le|la|l'|les|lui|leur|y|en? [ v:#2p&!#nom&@VERB|VERB-Inf|VERB-Part ] => {v.inf} ## Après une préposition, le verbe se met à l'infinitif.
+veuillez-inf : veuillez me|m'|nous|vous|le|la|l'|les|lui|leur|y|en? [ v:#2p&!#inf ] => {v.inf} ## Après « veuillez », le verbe se met à l'infinitif.
+vouloir-bien-inf : bien vouloir me|m'|nous|vous|le|la|l'|les|lui|leur|y|en? [ v:#2p&!#inf ] => {v.inf} ## Après « vouloir », le verbe se met à l'infinitif.
+savoir-gré : je|nous vous|te|t'|lui|leur [ v:<être>&#cond|futur ] gré|grée => {v=savoir} ## L'expression est « savoir gré à quelqu'un » : lui être reconnaissant.
+s-a : [ s' a:a|ait|avait|aura|aurait ] @VERB-Part => s'{a=être} ## Un verbe pronominal se conjugue avec « être ».
+se-sont : se [ a:ont|avaient|auront|auraient ] @VERB-Part => {a=être} ## Un verbe pronominal se conjugue avec « être ».
+je-m-ai : je [ m' a:ai|avais ] @ADV* v:@VERB-Part => me {a=être} ## Un verbe pronominal se conjugue avec « être ».
+tu-t-as : tu [ t' a:as|avais|auras|aurais ] @ADV* v:@VERB-Part => t'{a=être} ## Un verbe pronominal se conjugue avec « être ».
+aux-être : j'|tu|il|elle|on|ils|elles|nous|vous/@NOUN n'? [ a:<avoir>&#conjugué ] pas|plus|jamais|déjà|aussi|enfin|tous|encore? #part&%vont-avec-être => {a=être} ## Ce verbe se conjugue avec « être ».
+
+== motifs ; syntaxe ; Construction du verbe.
+malgré-que : [ malgré que ] => bien que ## « Malgré que » est critiqué ; on écrit « bien que ».
+malgré-qu : [ malgré qu' ] !en|il&#nom => bien qu' ## « Malgré que » est critiqué ; on écrit « bien que ».
+mieux-vaut : il [ v:faut|fallait|faudrait ] mieux que|qu'|pas => {v=valoir} ## « Valoir mieux » : être préférable.
+besoin-un : je|j'|tu|il|elle|on|nous|vous|ils|elles n'? <avoir> pas|vraiment|aussi|toujours|encore? [ besoin x:un|une ] => besoin d'{x} ## On a besoin « de » quelque chose.
+besoin-aide : je|j'|tu|il|elle|on|nous|vous|ils|elles n'? <avoir> pas|vraiment|aussi|toujours|encore? [ besoin x:aide|argent|repos|temps|conseils|informations|renseignements|précisions ] => besoin {de'x}{x} ## On a besoin « de » quelque chose.
+le-meilleur : le|la|les|un|une|beaucoup|bien [ plus b:bon|bonne|bons|bonnes ] !marché|heure|enfant|vivant => {meilleur~b} ## Le comparatif de « bon » est « meilleur ».
+meilleur-que : !ne|n' <être>&#conjugué [ plus b:bon|bonne|bons|bonnes ] que|qu' => {meilleur~b} ## Le comparatif de « bon » est « meilleur ».
+
+# --- dont
+dont-parler : !%prépositions %déterminants @ADJ? @NOUN&!%langues&!%faux-antécédents [ que|qu' s:%sujets ] me|m'|te|t'|lui|leur|vous|nous? <avoir>? pas|déjà|souvent|toujours? <parler>&!@NOUN $/hier|dans|au|lors|tout|depuis|est|sont|était => dont {s} ## On parle « de » quelque chose : « dont ».
+dont-besoin : !%prépositions %déterminants @ADJ? @NOUN&!%faux-antécédents [ que|qu' s:%sujets ] n'|ne? <avoir> pas|vraiment|tant|le|plus|toujours|absolument? besoin|envie|peur|honte|horreur !de|d'|du|des|que|qu' => dont {s} ## On a besoin « de » quelque chose : « dont ».
+ce-dont-besoin : !à|de|d'|parce ce [ que|qu' s:%sujets ] n'|ne? <avoir> pas|vraiment|tant|le|plus|toujours|absolument? besoin|envie|peur|honte|horreur !de|d'|du|des|que|qu' => dont {s} ## On a besoin « de » quelque chose : « dont ».
+dont-me : !%prépositions %déterminants @ADJ? @NOUN&!%faux-antécédents [ que s:je ] ne? me|m' <souvenir|servir|occuper|méfier|moquer|plaindre>&!@NOUN&#1s pas|plus|le|encore|très|toujours|bien? $/est|sont|le|encore|tous|chaque|pour => dont {s} ## Ce verbe se construit avec « de » : « dont ».
+dont-te : !%prépositions %déterminants @ADJ? @NOUN&!%faux-antécédents [ que s:tu ] ne? te|t' <souvenir|servir|occuper|méfier|moquer|plaindre>&!@NOUN&#2s pas|plus|le|encore|très|toujours|bien? $/est|sont|le|encore|tous|chaque|pour => dont {s} ## Ce verbe se construit avec « de » : « dont ».
+dont-se : !%prépositions %déterminants @ADJ? @NOUN&!%faux-antécédents [ que|qu' s:il|elle|on|ils|elles ] ne? se|s' <souvenir|servir|occuper|méfier|moquer|plaindre>&!@NOUN&#3s|3p pas|plus|le|encore|très|toujours|bien? $/est|sont|le|encore|tous|chaque|pour => dont {s} ## Ce verbe se construit avec « de » : « dont ».
+dont-nous : !%prépositions %déterminants @ADJ? @NOUN&!%faux-antécédents [ que s:nous|vous ] nous|vous <souvenir|servir|occuper|méfier|moquer|plaindre>&!@NOUN&#1p|2p pas|plus|le|encore|très|toujours|bien? $/est|sont|le|encore|tous|chaque|pour => dont {s} ## Ce verbe se construit avec « de » : « dont ».
+ce-dont-me : !à|de|d'|parce ce|celui|celle|ceux [ que|qu' s:je|tu|il|elle|on ] ne? me|m'|te|t'|se|s' <souvenir|occuper|méfier|moquer|plaindre>&!@NOUN pas|plus|le|encore|très|toujours|bien? $/est|c'|le => dont {s} ## Ce verbe se construit avec « de » : « dont ».
+c-est-de-dont : c' est|était d:de|du|des x:@DET? y:@NOUN [ dont z:_ ] => {que'z}{z} ## « De » et « dont » font double emploi.
+ce-dont-parler : ce [ que|qu' s:%sujets ] me|m'|te|t'|lui|leur|vous|nous? <avoir>? <parler> $/est|c' => dont {s} ## On parle « de » quelque chose : « dont ».
+
+# --- se rappeler, pallier, se souvenir
+se-rappeler-je : je|j' ne|n'? me [ v:<rappeler>&#conjugué ] pas|plus|bien|très|encore|parfaitement|même|jamais* de|d'|du|des !suite&!#inf => {v=souvenir} ## On se rappelle quelque chose, mais on se souvient « de » quelque chose.
+se-rappeler-tu : tu ne|n'? te [ v:<rappeler>&#conjugué ] pas|plus|bien|très|encore|parfaitement|même|jamais* de|d'|du|des !suite&!#inf => {v=souvenir} ## On se rappelle quelque chose, mais on se souvient « de » quelque chose.
+se-rappeler-il : se [ v:<rappeler> ] pas|plus|bien|très|encore|parfaitement|même|jamais* de|d'|du|des !suite&!#inf => {v=souvenir} ## On se rappelle quelque chose, mais on se souvient « de » quelque chose.
+se-rappeler-nous : nous ne? nous [ v:<rappeler>&#1p ] pas|plus|bien|très|encore|parfaitement|même|jamais* de|d'|du|des !suite&!#inf => {v=souvenir} ## On se rappelle quelque chose, mais on se souvient « de » quelque chose.
+se-rappeler-vous : vous ne? vous [ v:<rappeler>&#2p ] pas|plus|bien|très|encore|parfaitement|même|jamais* de|d'|du|des !suite&!#inf => {v=souvenir} ## On se rappelle quelque chose, mais on se souvient « de » quelque chose.
+se-rappeler-vous-inv : vous [ v:<rappeler>&#2p ] -vous de|d'|du|des !suite&!#inf => {v=souvenir} ## On se rappelle quelque chose, mais on se souvient « de » quelque chose.
+me-rappeler-inf : je|j' ne|n'? <pouvoir|devoir|vouloir|arriver|essayer|aimer|aller> pas|plus|même|à* me [ rappeler ] pas|plus|bien|exactement? de|d'|du|des !suite&!#inf => souvenir ## On se rappelle quelque chose, mais on se souvient « de » quelque chose.
+s-en-rappeler : m'|t'|s' en [ v:<rappeler>&#conjugué ] !@DET => {v=souvenir} ## On se rappelle quelque chose, mais on s'en souvient.
+s-en-rappeler-inf : m'|t'|s' en [ rappeler ] !@DET => souvenir ## On se rappelle quelque chose, mais on s'en souvient.
+pallier-à : [ v:<pallier> à ] @DET|NOUN => {v} ## « Pallier » se construit sans « à » : pallier un manque.
+pallier-au : [ v:<pallier> au ] => {v} le ## « Pallier » se construit sans « à » : pallier un manque.
+pallier-aux : [ v:<pallier> aux ] => {v} les ## « Pallier » se construit sans « à » : pallier un manque.
+chez-le : <aller|retourner|courir> @ADV* [ au ] %métiers => chez le ## On va « chez » une personne, « à » un endroit.
+de-plus-en-plus : !de|d'|en|et [ p:plus en plus ] => de plus en plus ## La locution complète est « de plus en plus ».
+de-moins-en-moins : !de|d'|en|et [ moins en moins ] => de moins en moins ## La locution complète est « de moins en moins ».
+une-espèce : [ un ] espèce de|d' => une ## « Espèce » est toujours féminin.
+plein-de : y a|avait|aura [ pleins ] de|d' => plein ## « Plein de », au sens de « beaucoup de », est invariable.
+plein-de-avoir : <avoir> [ pleins ] de|d' => plein ## « Plein de », au sens de « beaucoup de », est invariable.
+
+== motifs ; accord ; Accord.
+
+# --- couleurs
+couleur-composée : n:@NOUN @ADJ? [ c:bleue|bleus|bleues|verte|verts|vertes|grise|grises|jaunes|rouges|roses|brune|bruns|brunes|noire|noirs|noires|blanche|blancs|blanches|violette|violets|violettes|rousse|rousses m:%nuances ] => {c.mas} {m.mas} ## Une couleur composée reste invariable : « des yeux bleu clair ».
+couleur-composée-2 : n:@NOUN @ADJ? [ c:bleu|vert|gris|jaune|rouge|rose|brun|noir|blanc|violet|marron m:claire|clairs|claires|foncée|foncés|foncées|pâles|vive|vifs|vives|sombres ] => {c} {m.mas} ## Une couleur composée reste invariable : « des yeux bleu clair ».
+couleur-nom : @NOUN/<être> très|plutôt|assez? [ c:marrons|oranges|kakis|cerises|crèmes|turquoises|émeraudes|argents|ors|saumons|moutardes|olives|chocolats|prunes&@ADJ ] => {c.sing} ## Un nom employé comme couleur reste invariable.
+
+# --- nombres
+cent-pluriel : %cardinaux [ cent ] n:@NOUN&!%nombres&!#nombre => cents ## « Cent » multiplié prend un « s » s'il termine le nombre.
+mille-invariable : %cardinaux/dix|vingt|trente|quarante|cinquante|cent [ milles ] n:@NOUN&!marins|nautiques|carrés => mille ## « Mille » est invariable.
+cents-suivi : %cardinaux [ cents ] @NUM&!mille|millions|milliards|million|milliard => cent ## « Cent » reste invariable s'il est suivi d'un autre nombre.
+vingts-seul : [ quatre-vingt ] n:@NOUN/millions => quatre-vingts ## « Quatre-vingts » prend un « s » s'il termine le nombre.
+
+# --- singuliers et pluriels imposés
+chaque-singulier : chaque @ADJ? [ n:@NOUN&#plur&!#majuscule ] => {n.sing} ## « Chaque » est toujours suivi du singulier.
+aucun-singulier : aucun|aucune [ n:@NOUN&#plur&!#majuscule&!frais|honoraires|pourparlers|funérailles|préparatifs|gentlemen|dommages|mœurs ] => {n.sing} ## « Aucun » est suivi du singulier.
+plusieurs-pluriel : plusieurs [ n:@NOUN&!#plur&!#majuscule ] !de|test|tests => {n.plur} ## « Plusieurs » est toujours suivi du pluriel.
+
+== exceptions
+que-toi-qui : que|qu' moi|toi|nous|vous qui ne|n'|me|m'|te|t'|le|la|l'|les|y|en? [ v:#subj ]
+quand-à-heure : [ quand ] à midi|minuit|la|l'|son|sa|un|une|cette|chaque @NOUN? @DET|NOUN|PUNCT|ADJ
+même-ou : même|soir|matin|semaine|mois|année|jour|jours [ ou ] le|la|l'|les lendemain|surlendemain|veille|suivant|suivante|prochain|prochaine|autre|autres

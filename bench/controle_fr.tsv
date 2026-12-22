@@ -1,0 +1,303 @@
+# BANC DE CONTRÔLE : ce fichier ne doit servir qu'à MESURER (contrôle à l'aveugle du surapprentissage).
+# Ne pas le lire pour régler le correcteur, ne pas en tirer de règles : ne regarder que les scores.
+# Format : id<TAB>thème<TAB>texte ; faute = {fautif=>juste|autre forme juste} ; sans accolade = phrase correcte.
+k001	accord_sujet_verbe	Les dossiers que la secrétaire de la mairie m'a transmis hier {comporte=>comportent} plusieurs erreurs de date.
+k002	accord_sujet_verbe	La liste des pièces à fournir pour votre demande de logement {figurent=>figure} au verso de ce courrier.
+k003	accord_sujet_verbe	Mon frère et sa compagne {arrive=>arrivent} samedi par le train de midi, pense à libérer la chambre du fond et à sortir le lit pliant pour le petit.
+k004	accord_sujet_verbe	Dans le tiroir du bas se {trouve=>trouvent} les clés du garage et le carnet d'entretien de la voiture.
+k005	accord_sujet_verbe	Je ne sais pas encore ce que {pense=>pensent} les voisins de ce projet d'antenne, mais la réunion de jeudi {promets=>promet} d'être animée.
+k006	accord_sujet_verbe	Chacun des participants {devront=>devra} signer la feuille d'émargement avant de quitter la salle.
+k007	accord_sujet_verbe	C'est moi qui {a=>ai} proposé cette date, alors ne vous en prenez pas à Karine si elle tombe mal.
+k008	accord_sujet_verbe	Toi qui {connaît=>connais} bien le quartier, saurais-tu où se {gare=>garent} les livreurs le matin ?
+k009	accord_sujet_verbe	Les résultats de l'enquête menée auprès des habitants {montre=>montrent} que la moitié d'entre eux n'utilise jamais le bus.
+k010	accord_sujet_verbe	Le bruit des travaux, qui durent depuis trois semaines, {empêchent=>empêche} les enfants de faire leur sieste et rend tout le monde nerveux dans l'immeuble.
+k011	accord_sujet_verbe	Une voisine m'a raconté que ses chats, depuis le déménagement, {refuse=>refusent} de sortir et {passe=>passent} leurs journées sous le lit.
+k012	accord_sujet_verbe	Tout le monde {savent=>sait} que les places partent vite, alors réserve dès ce soir.
+k013	accord_sujet_verbe	Le directeur et moi {ont=>avons} examiné votre demande avec attention et nous y répondrons avant la fin du mois.
+k014	accord_sujet_verbe	Beaucoup de parents {pense=>pensent} que les devoirs sont trop longs, mais peu {ose=>osent} le dire à la maîtresse.
+k015	accord_sujet_verbe	Les vis fournies avec l'étagère ne {suffit=>suffisent} pas si le mur est en plaques de plâtre.
+k016	accord_sujet_verbe	Que {devient=>deviennent} tes cousins de Nantes depuis qu'ils ont vendu la boulangerie ?
+k017	accord_sujet_verbe	Le médecin les {examinent=>examine} un par un, ce qui {expliquent=>explique} la longueur de l'attente.
+k018	accord_sujet_verbe	La plupart des clients {demande=>demandent} un reçu, et c'est bien normal quand on dépense une somme pareille.
+k019	accord_sujet_verbe	À l'époque, mes grands-parents {habitait=>habitaient} une ferme isolée où {venait=>venaient} dormir, l'hiver, les ouvriers de passage.
+k020	accord_sujet_verbe	Quand tu {aura=>auras} fini la vaisselle, rejoins-nous dans le jardin, on a sorti les transats.
+k021	accord_sujet_verbe	Aucune des solutions que vous nous avez présentées ne {correspondent=>correspond} à notre budget.
+k022	accord_sujet_verbe	L'équipe chargée des inscriptions vous {rappelleront=>rappellera} dans les quarante-huit heures.
+k023	accord_sujet_verbe	Ses remarques, même quand elle les fait avec le sourire, me {blesse=>blessent} plus que je ne veux l'admettre.
+k024	accord_sujet_verbe	Les élèves de troisième dont le stage commence lundi {doit=>doivent} faire signer leur convention avant vendredi, faute de quoi ils resteront au collège toute la semaine.
+k025	participe_passe	Les photos que tu m'as {envoyé=>envoyées} sont superbes, surtout celles du lac au petit matin, j'en ai déjà choisi deux pour le couloir de l'entrée.
+k026	participe_passe	Ma sœur est {rentré=>rentrée} de Lisbonne avec deux valises de plus qu'à l'aller.
+k027	participe_passe	Elles se sont {rencontré=>rencontrées} au lycée et ne se sont plus jamais {quitté=>quittées}.
+k028	participe_passe	Nous vous remercions des documents que vous nous avez {adressé=>adressés} le 4 mars et que nous avons bien {reçu=>reçus}.
+k029	participe_passe	Ils se sont {téléphonés=>téléphoné} tous les soirs pendant un an sans jamais se voir.
+k030	participe_passe	Elle s'est {coupée=>coupé} le doigt en ouvrant une boîte de sardines, rien de grave.
+k031	participe_passe	Les deux colis sont {arrivé=>arrivés} abîmés, et en plus le livreur les avait {laissé=>laissés} sous la pluie.
+k032	participe_passe	La clôture que nous avons {faite=>fait} poser l'été dernier penche déjà du côté de la route, et l'entreprise ne répond plus à nos courriers depuis le mois de novembre.
+k033	participe_passe	Combien de candidatures avez-vous {reçu=>reçues} depuis la publication de l'annonce ?
+k034	participe_passe	Je ne retrouve plus la facture, je crois que je l'ai {jeté=>jetée} avec les vieux magazines.
+k035	participe_passe	La réunion a été {reporté=>reportée} à mardi parce que la salle n'était pas {chauffé=>chauffée}.
+k036	participe_passe	Les enfants ont {mangés=>mangé} toutes les cerises avant même que la tarte soit {commencé=>commencée}.
+k037	participe_passe	Quelle décision ont-ils {pris=>prise} finalement au sujet de la cantine ?
+k038	participe_passe	Les dix kilos qu'il avait {perdu=>perdus} avant l'été sont tous revenus à Noël.
+k039	participe_passe	Une fois la pâte {étalé=>étalée}, piquez-la avec une fourchette et laissez-la reposer dix minutes au frais.
+k040	participe_passe	Les erreurs que j'ai {commis=>commises} dans ce devoir viennent surtout de l'inattention.
+k041	participe_passe	Ma mère s'est {souvenu=>souvenue} du nom du village en voyant la fontaine.
+k042	participe_passe	Les plaintes se sont {succédées=>succédé} toute la semaine, mais personne n'a {réagit=>réagi}.
+k043	participe_passe	Vos clés, je les ai {posé=>posées} sur le comptoir de l'accueil en partant.
+k044	participe_passe	Les chanteurs que nous avons {entendu=>entendus} répéter hier soir étaient bien meilleurs que ceux de l'an dernier.
+k045	participe_passe	Toutes les personnes {inscrite=>inscrites} avant le 15 recevront une confirmation par courriel.
+k046	participe_passe	Cette histoire, il me l'a {raconté=>racontée} vingt fois, et chaque fois la fin avait {changée=>changé}.
+k047	participe_passe	Les efforts qu'il a {fallus=>fallu} pour remonter la pente, personne ne les a {vu=>vus}.
+k048	participe_passe	Quand les pompiers sont arrivés, la fumée avait déjà {envahit=>envahi} tout l'escalier.
+k049	participe_passe	Des consignes plus claires vous seront {donné=>données} au début de l'épreuve.
+k050	participe_passe	Elle s'est {rendue=>rendu} compte trop tard, devant le comptoir d'enregistrement, que son passeport était périmé depuis trois semaines et que personne ne pourrait l'aider.
+k051	participe_passe	Mes parents ont {vendus=>vendu} leur appartement pour acheter plus petit près de la mer.
+k052	accord_nominal	Nous cherchons une salle assez {grand=>grande} pour accueillir une soixantaine d'invités.
+k053	accord_nominal	Les {nouveau=>nouveaux} horaires de la médiathèque seront {valable=>valables} à partir du 1er septembre.
+k054	accord_nominal	Ma grand-mère gardait dans une boîte en fer des {lettre=>lettres} que personne n'avait le droit de lire, et dont elle ne parlait qu'à demi-mot les soirs de Noël.
+k055	accord_nominal	Vérifiez que les {câble=>câbles} sont bien branchés avant d'allumer l'appareil.
+k056	accord_nominal	Les informations {personnel=>personnelles} que vous communiquez à nos services restent strictement {confidentiel=>confidentielles}.
+k057	accord_nominal	{Cet=>Cette} erreur de facturation sera corrigée sur votre prochain relevé.
+k058	accord_nominal	Avec des chaussures aussi {léger=>légères}, tu vas glisser dès la première descente.
+k059	accord_nominal	J'ai trouvé ses explications un peu {confuse=>confuses}, mais le reste de l'exposé tenait la route.
+k060	accord_nominal	Quelques {jour=>jours} plus tard, le voisin est revenu s'excuser avec un panier de pommes.
+k061	accord_nominal	Les conditions {général=>générales} de vente et les tarifs {régional=>régionaux} sont affichés à l'entrée du magasin.
+k062	accord_nominal	Il nous faut {un=>une} autre échelle, celle-ci est trop courte pour atteindre la gouttière.
+k063	accord_nominal	Mes deux filles sont très {différente=>différentes} l'une de l'autre, pourtant elles ont reçu la même éducation.
+k064	accord_nominal	Les {travail=>travaux} de la rue Pasteur dureront jusqu'à la fin du mois de mai.
+k065	accord_nominal	La soupe était si {salé=>salée} que même le chien n'en a pas voulu.
+k066	accord_nominal	Après une semaine de pluie {continuel=>continuelle}, les chemins étaient devenus {impraticable=>impraticables}.
+k067	accord_nominal	J'adresse mes plus {sincère=>sincères} condoléances à toute votre famille.
+k068	accord_nominal	L'association recherche des bénévoles {motivé=>motivés} et {disponible=>disponibles} le mercredi après-midi.
+k069	accord_nominal	Vous trouverez dans l'enveloppe {le=>les} justificatifs demandés par votre service.
+k070	accord_nominal	Les {prochain=>prochaines} vacances, on les passera chez {mon=>mes} cousins du Jura, c'est décidé.
+k071	homophone	Je n'ai rien {a=>à} ajouter, tout est dans le compte rendu de la semaine dernière.
+k072	homophone	Mon voisin {à=>a} encore garé sa camionnette devant notre portail.
+k073	homophone	Le restaurant {et=>est} fermé le lundi, {est=>et} le mardi il n'ouvre que le soir.
+k074	homophone	Dis-moi {ou=>où} tu veux qu'on se retrouve, devant la gare {où=>ou} au café.
+k075	homophone	{Se=>Ce} qui m'inquiète chez lui, c'est qu'il ne {ce=>se} plaint jamais.
+k076	homophone	{Ces=>C'est} la troisième fois que je vous écris à ce sujet, sans réponse de votre part, et je me verrai bientôt contraint de saisir le médiateur.
+k077	homophone	Elle a rangé {ces=>ses} propres affaires dans le placard, puis elle {c'est=>s'est} assise près de la fenêtre.
+k078	homophone	Les locataires doivent rendre {leur=>leurs} clés le jour de l'état des lieux.
+k079	homophone	Je {leurs=>leur} ai pourtant répété trois fois de fermer la barrière derrière eux.
+k080	homophone	{Quand=>Quant} à la caution, elle vous sera restituée dans un délai de deux mois, après déduction des réparations éventuelles constatées lors de l'état des lieux.
+k081	homophone	{Quant=>Quand} il pleut, l'eau s'infiltre sous la porte et le parquet gonfle.
+k082	homophone	{Sa=>Ça} ne me dérange pas du tout que Paul vienne avec {ça=>sa} sœur.
+k083	homophone	Pose les cartons {la=>là}, on les montera après le déjeuner.
+k084	homophone	Ce film, elle {la=>l'a} vu trois fois et elle pleure toujours à la fin.
+k085	homophone	Les voisins {on=>ont} prévenu la police dès qu'ils {on=>ont} entendu la vitre se briser.
+k086	homophone	Cet été, {ont=>on} pourra louer une péniche avec les cousins, si les prix sont raisonnables.
+k087	homophone	Il m'a prêté {sont=>son} vélo pour la semaine, le mien est encore en réparation.
+k088	homophone	Je ne {peut=>peux} pas venir demain, mais Samir {peux=>peut} me remplacer à la caisse.
+k089	homophone	Je te conseille {dans=>d'en} parler à ton médecin avant d'arrêter le traitement.
+k090	homophone	Elle est partie {s'en=>sans} dire au revoir, et personne ne {sans=>s'en} est aperçu.
+k091	homophone	Nous ne sommes pas encore {près=>prêts} à signer un contrat aussi contraignant.
+k092	homophone	Avec ce froid, je prendrais {plus tôt=>plutôt} une soupe qu'une salade.
+k093	homophone	Si tu étais parti {plutôt=>plus tôt}, tu n'aurais pas raté ta correspondance.
+k094	homophone	{Quoique=>Quoi que} vous décidiez, prévenez-nous avant la fin de la semaine.
+k095	homophone	{Quoi que=>Quoique} fatigué par le voyage, il a tenu à saluer tous les invités un par un avant de monter se coucher.
+k096	homophone	Il faudrait {d'avantage=>davantage} de lumière dans ce couloir, on n'y voit rien.
+k097	homophone	{Quelle=>Qu'elle} vienne ou non, nous commencerons à vingt heures précises.
+k098	homophone	Je me demande {qu'elle=>quelle} mouche l'a piqué pour qu'il réponde sur ce ton.
+k099	homophone	Il ne {c'est=>s'est} rien passé de grave, mais {s'est=>c'est} tout de même un avertissement.
+k100	homophone	Il {ni=>n'y} a plus de pain, {n'y=>ni} de beurre d'ailleurs.
+k101	terminaison	Je vais {passé=>passer} à la pharmacie avant de rentrer, il te faut quelque chose ?
+k102	terminaison	Merci de bien vouloir {confirmez=>confirmer} votre présence avant vendredi midi.
+k103	terminaison	Si vous {souhaiter=>souhaitez} annuler votre commande, vous {disposer=>disposez} de quatorze jours à compter de la livraison.
+k104	terminaison	Il a {oublier=>oublié} son parapluie dans le bus, comme d'habitude.
+k105	terminaison	Quand j'étais petit, je {passai=>passais} des heures à {observé=>observer} les fourmis au pied du mur.
+k106	terminaison	J'{aimerai=>aimerais} savoir si le poste est toujours à pourvoir.
+k107	terminaison	On n'a pas {arrêter=>arrêté} de rire pendant tout le trajet, même Lucas s'y est mis.
+k108	terminaison	Elle voulait {acheté=>acheter} une maison à la campagne, mais son mari a {refuser=>refusé}.
+k109	terminaison	Pensez à {fermé=>fermer} le robinet d'arrêt avant de {démonté=>démonter} le siphon.
+k110	terminaison	Le chien d'en face a {aboyer=>aboyé} toute la nuit et je n'ai pas fermé l'œil.
+k111	terminaison	Ce problème doit être {régler=>réglé} avant la livraison du chantier.
+k112	terminaison	Vous {aller=>allez} recevoir un code par SMS dans quelques instants.
+k113	terminaison	Ne laissez pas vos enfants {joué=>jouer} près du bassin sans surveillance.
+k114	terminaison	Le conseil municipal a {voter=>voté} à l'unanimité le budget de la nouvelle école.
+k115	terminaison	Il m'a demandé de lui {prêté=>prêter} cinquante euros jusqu'à la fin du mois.
+k116	terminaison	Tu devrais {essayez=>essayer} de dormir un peu, la route sera longue demain.
+k117	mode_temps	Si j'{aurais=>avais} su que tu passais en ville, j'aurais préparé un vrai repas.
+k118	mode_temps	Si vous {pourriez=>pouviez} me répondre avant jeudi, cela m'arrangerait beaucoup.
+k119	mode_temps	Il faut que tu {vas=>ailles} voir un dentiste, cette douleur n'est pas normale et tu ne vas pas tenir jusqu'aux vacances avec des cachets.
+k120	mode_temps	Je voudrais que vous m'{envoyez=>envoyiez} le devis corrigé par courriel.
+k121	mode_temps	Bien qu'il {est=>soit} très jeune, il dirige déjà une équipe de douze personnes.
+k122	mode_temps	Demain, je {passerais=>passerai} te prendre à huit heures, sois prêt.
+k123	mode_temps	Je doute qu'il {a=>ait} compris la consigne, il a rendu une feuille presque blanche.
+k124	mode_temps	S'il {ferait=>faisait} moins chaud et si on {aurait=>avait} un jour de plus, on monterait jusqu'au refuge.
+k125	mode_temps	Rentre avant qu'il {fait=>fasse} nuit, la lampe de ton vélo ne marche plus.
+k126	mode_temps	Je serais ravi si vous {accepteriez=>acceptiez} de témoigner lors de notre prochaine rencontre.
+k127	mode_temps	Il vaudrait mieux que nous {prenons=>prenions} rendez-vous et que vous {apportez=>apportiez} les originaux.
+k128	mode_temps	Dès que j'{aurais=>aurai} reçu votre règlement, je vous ferai parvenir le colis.
+k129	mode_temps	J'ai peur que la banque ne {veut=>veuille} pas nous suivre sur ce projet.
+k130	tournure	{Quelque soit=>Quel que soit} le temps, le marché a lieu tous les dimanches sur la place de l'église.
+k131	tournure	Le tarif reste le même {quelque soit=>quelles que soient} les dates choisies.
+k132	tournure	Voici la liste du matériel {que=>dont} nous avons besoin, {quelque soit=>quel que soit} le nombre d'inscrits.
+k133	tournure	C'est un sujet {qu'il=>dont il} parle rarement, même avec ses proches.
+k134	tournure	Je me rappelle très bien {de ce=>ce} voyage, il avait neigé tout le long du trajet.
+k135	tournure	Est-ce que tu te rappelles {du=>le} nom de l'hôtel où nous avions dormi ?
+k136	tournure	Pour pallier {au=>le} manque de personnel, la direction a fait appel à des intérimaires, qui devraient rester dans l'atelier jusqu'à la fin de l'été.
+k137	tournure	{Malgré que=>Bien que|Quoique} la route soit longue, nous viendrons passer les fêtes avec vous.
+k138	tournure	Après qu'il {soit=>est|fut} parti, nous avons retrouvé son écharpe sous le banc.
+k139	tournure	Mon père {a=>est} tombé dans l'escalier, {malgré qu'il=>bien qu'il|quoiqu'il} se tienne toujours à la rampe.
+k140	tournure	Il faisait un froid de canard, mais on a {comme même=>quand même} mangé dehors pour profiter de la vue.
+k141	tournure	C'est de cette maison {dont=>que} je t'ai parlé hier au téléphone.
+k142	tournure	La façon {qu'il=>dont il} nous a répondu au guichet m'a vraiment déplu.
+k143	tournure	Je vous {serais=>saurais} gré de bien vouloir me communiquer le montant exact de la dette, ainsi que les modalités de paiement que vous pourriez m'accorder.
+k144	tournure	Je dois aller {au=>chez le} coiffeur avant le mariage de ma cousine.
+k145	tournure	La voiture {à=>de} mon oncle est encore en panne, et c'est de ça {dont=>que} tout le monde parle.
+k146	tournure	Je préfère marcher {que=>plutôt que|plutôt que de} prendre le bus aux heures de pointe.
+k147	tournure	{Si il=>S'il} faut {pallier à=>pallier} une absence imprévue, appelez le numéro affiché dans le bureau.
+k148	tournure	Il {faut=>vaut} mieux attendre que la peinture soit sèche avant de remettre les meubles.
+k149	tournure	C'est la collègue {que=>à qui|à laquelle} j'ai prêté mon badge la semaine dernière.
+k150	tournure	En ce qui {concernent=>concerne} les frais de dossier, ils restent à votre charge même en cas de refus.
+k151	couleur_tout_nombre	Elle a acheté des rideaux {oranges=>orange} qui jurent avec le canapé.
+k152	couleur_tout_nombre	Les volets {bleus clairs=>bleu clair} de la maison d'en face ont été repeints cet hiver.
+k153	couleur_tout_nombre	Il portait toujours des chaussettes {marrons=>marron} avec ses sandales, même au bureau.
+k154	couleur_tout_nombre	{Tout=>Tous} les élèves doivent rapporter leur manuel avant la fin de la semaine.
+k155	couleur_tout_nombre	Elle était {tout=>toute} contente de nous montrer sa nouvelle chambre.
+k156	couleur_tout_nombre	Il a plu {tout=>toute} la journée et {tout=>tous} les chemins sont inondés.
+k157	couleur_tout_nombre	Les organisateurs {eux-même=>eux-mêmes} ne savaient pas combien de personnes viendraient.
+k158	couleur_tout_nombre	Nous avons les {même=>mêmes} soucis que vous avec ce modèle de chaudière.
+k159	couleur_tout_nombre	Le train est parti avec une {demie-heure=>demi-heure} de retard, et sans la moindre annonce, si bien que nous avons manqué le car qui devait nous conduire au village.
+k160	couleur_tout_nombre	Il était trois heures et {demi=>demie} quand l'alarme s'est déclenchée.
+k161	couleur_tout_nombre	Les enfants couraient {nus-pieds=>nu-pieds|pieds nus} dans l'herbe mouillée.
+k162	couleur_tout_nombre	Le loyer s'élève à six cent {quatre-vingt=>quatre-vingts} euros, charges comprises.
+k163	couleur_tout_nombre	La salle peut contenir deux {cent=>cents} personnes, et sa rénovation a coûté trente {milles=>mille} euros.
+k164	orthographe	Il y avait {parmis=>parmi} les invités un ancien collègue de mon père, que je n'avais pas revu depuis l'enterrement de ma tante.
+k165	orthographe	J'ai {apellé=>appelé} deux fois le service client, mais l'{acceuil=>accueil} ne répond jamais.
+k166	orthographe	{Peut être=>Peut-être} que le colis arrivera demain, {as tu=>as-tu} vérifié le suivi ?
+k167	orthographe	Le {developpement=>développement} du quartier dépendra surtout des {resources=>ressources} de la commune.
+k168	orthographe	Le dîner était excellent, {malheuresement=>malheureusement} nous avons dû partir avant le dessert.
+k169	orthographe	Votre {rendez vous=>rendez-vous} est fixé au mardi 12 à 9 h 30, merci d'arriver dix minutes en avance.
+k170	orthographe	C'est une {éxcellente=>excellente} idée, {biensur=>bien sûr}, mais qui va payer ?
+k171	orthographe	{Appelle moi=>Appelle-moi} dès que tu sors du bureau, et {dis le=>dis-le} aussi à Nadia.
+k172	orthographe	Le {traffic=>trafic} est fortement perturbé sur l'ensemble de la ligne.
+k173	orthographe	{Y a t-il=>Y a-t-il} un médecin de garde dans les {environ=>environs} ?
+k174	orthographe	Elle a un {charactère=>caractère} bien trempé, ce qui ne plaît pas toujours à ses supérieurs.
+k175	orthographe	Mon {arrière grand-père=>arrière-grand-père} a construit cette grange de ses mains.
+k176	orthographe	Il est {interressant=>intéressant} de noter que ces chiffres ont doublé en dix ans.
+k177	orthographe	Il faudra {aprofondir=>approfondir} la deuxième partie, qui manque d'{examples=>exemples}.
+k178	orthographe	{Celui ci=>Celui-ci} fonctionne mieux que l'ancien, mais il consomme beaucoup plus de courant.
+k179	orthographe	Nos {quatres=>quatre} enfants partagent la même chambre depuis le {démenagement=>déménagement}.
+k180	orthographe	Vous trouverez l'{addresse=>adresse} exacte du gîte en bas de ce message.
+k181	correct	Les archives que le notaire de la famille conservait dans son grenier depuis la guerre ont été confiées au musée, où deux étudiantes les classent patiemment depuis le printemps.
+k182	correct	Au fond de la cour se dressaient deux tilleuls que mon grand-père avait plantés à la naissance de ses filles.
+k183	correct	La moitié des élèves est absente à cause de la grippe, si bien que la sortie au théâtre est annulée.
+k184	correct	La moitié des élèves de sa classe sont venus à l'école à vélo le jour de la grève.
+k185	correct	Une dizaine de voisins se sont proposés pour surveiller le chantier pendant le week-end.
+k186	correct	Une foule de curieux attendait devant la mairie bien avant l'arrivée des mariés.
+k187	correct	Un grand nombre de demandes sont restées sans réponse depuis la fermeture du guichet.
+k188	correct	Elles se sont parlé longuement avant de se dire adieu sur le quai.
+k189	correct	Les ouvriers qu'il a fait venir de Toulouse ont terminé la toiture en trois jours, alors que l'entreprise du coin en demandait quinze et ne garantissait rien.
+k190	correct	Elle s'est lavé les mains, puis elle s'est mise à table sans un mot.
+k191	correct	Les trois heures que la réunion a duré m'ont paru interminables.
+k192	correct	Des pommes, nous en avons ramassé plus que nous ne pourrons en manger.
+k193	correct	La fillette que j'ai entendue chanter hier à la fête du village a une voix étonnante.
+k194	correct	Les chansons que j'ai entendu chanter dans ce village n'ont jamais été enregistrées.
+k195	correct	Ils se sont rendu compte au réveil que la porte du garage était restée ouverte toute la nuit.
+k196	correct	Elles se sont succédé à la tête de l'association pendant plus de vingt ans.
+k197	correct	Les chaleurs qu'il y a eu cet été ont abîmé une bonne partie de la vigne.
+k198	correct	Elle s'est fait couper les cheveux la veille de l'entretien.
+k199	correct	Partis trop tard, ils se sont laissé surprendre par la marée à deux cents mètres de la plage.
+k200	correct	Ces livres, elle se les est offerts pour son anniversaire.
+k201	correct	Les droits qu'ils se sont arrogés au fil des ans ne reposent sur aucun texte.
+k202	correct	Ses yeux vert foncé lui venaient, disait-on, de sa grand-mère irlandaise.
+k203	correct	Elle a choisi des gants marron et une écharpe bleu ciel pour aller avec son manteau.
+k204	correct	Des nappes orange et des serviettes roses égayaient la terrasse.
+k205	correct	Les coussins mauves et les rideaux crème viennent du même magasin.
+k206	correct	Des drapeaux bleu-blanc-rouge flottaient aux fenêtres le soir de la finale.
+k207	correct	Mme Kowalczyk vous recevra jeudi à 14 h 15 dans les locaux de la CPAM, 12 bis, rue des Frères-Lumière.
+k208	correct	Björn et Aoife se sont installés à Göteborg après leurs études à Trinity College.
+k209	correct	Le vol pour Kuala Lumpur fait escale à Doha, où nous attendrons près de quatre heures avant de repartir, sans doute épuisés, vers minuit.
+k210	correct	Les Dupont nous ont invités à dîner, mais les Nguyen ne pourront pas venir.
+k211	correct	José Saramago a reçu le prix Nobel de littérature en 1998, à soixante-quinze ans passés.
+k212	correct	Je serais venu avec plaisir si j'avais été prévenu à temps.
+k213	correct	Je ne sais pas si elle viendra, ni même si elle aurait envie de venir.
+k214	correct	Il m'avait promis qu'il passerait dès qu'il aurait terminé son service.
+k215	correct	Je vous rappellerai dès que j'aurai des nouvelles du garage.
+k216	correct	Quand bien même il s'excuserait devant tout le monde, je ne changerais pas d'avis.
+k217	correct	Pourriez-vous me dire si le cabinet sera ouvert le 2 janvier ?
+k218	correct	On se demandait si le pont tiendrait jusqu'au printemps.
+k219	correct	Au cas où vous auriez un empêchement, prévenez-nous la veille.
+k220	correct	Quelle que soit votre décision, nous la respecterons.
+k221	correct	Quels que soient les obstacles que l'administration dresse devant elle, ma sœur ne renonce jamais.
+k222	correct	Quelque habiles qu'ils soient, ils n'ouvriront pas ce coffre sans la clé.
+k223	correct	Il y a quelque vingt ans, ce quartier n'était encore qu'un champ de betteraves.
+k224	correct	Quoi que vous en pensiez, il a agi de bonne foi, et les pièces que son avocate a versées au dossier le montrent assez clairement.
+k225	correct	Quoiqu'il ait plu toute la matinée, le terrain reste praticable, et l'arbitre, qui vient de l'inspecter, a confirmé que le match aurait bien lieu.
+k226	correct	Cette crème hydrate davantage que la précédente et coûte moins cher.
+k227	correct	Je ne vois pas d'avantage particulier à souscrire deux contrats identiques.
+k228	correct	Nous sommes arrivés plus tôt que prévu et le gîte n'était pas prêt.
+k229	correct	Elle est tout près de renoncer, alors qu'elle était prête à tout il y a un mois.
+k230	correct	Ce sont mes voisins du dessus qui m'ont aidé à porter le piano.
+k231	correct	L'accueil a été des plus chaleureux, malgré l'heure tardive et nos bottes pleines de boue.
+k232	correct	La situation est des plus délicates, et personne n'ose en parler ouvertement.
+k233	correct	C'étaient de longues soirées d'hiver où l'on jouait aux cartes près du poêle.
+k234	correct	Elle est arrivée tout essoufflée, les joues rouges et les cheveux en bataille.
+k235	correct	Elles sont reparties toutes honteuses, sans oser regarder le jardinier.
+k236	correct	Tout autre que lui aurait abandonné depuis longtemps.
+k237	correct	Ses chaussures toutes neuves lui faisaient déjà mal au bout de la rue.
+k238	correct	Toute autre réponse sera considérée comme nulle.
+k239	correct	Même les plus prudents s'y sont laissé prendre.
+k240	correct	Nous avons attendu deux heures et demie dans une salle sans chauffage.
+k241	correct	Il a parcouru nu-tête et en chemise les trois kilomètres qui séparent la ferme du village.
+k242	correct	La commune compte quatre-vingt-trois associations et près de deux mille licenciés sportifs.
+k243	correct	Ils ont versé deux cents euros d'arrhes et paieront les trois cent cinquante euros restants à l'arrivée.
+k244	correct	Page quatre-vingt, vous trouverez le schéma de montage et la liste des outils nécessaires.
+k245	correct	Dans les années quatre-vingt, ma mère tenait une mercerie rue Nationale.
+k246	correct	Trier, laver et repasser le linge de six personnes lui prenait tout son dimanche.
+k247	correct	Marcher seule le long du canal l'aidait à réfléchir.
+k248	correct	Fumer tue, boire aussi, disait le médecin avec un sourire las.
+k249	correct	Le feedback de l'équipe marketing est attendu pour le briefing de lundi.
+k250	correct	Le week-end, il fait du jogging avant de retrouver ses amis au fast-food du coin.
+k251	correct	Le podcast dure vingt-cinq minutes et s'écoute aussi sur smartphone.
+k252	correct	Envoyez votre CV et votre portfolio au format PDF à l'adresse recrutement@exemple.fr avant le 30 juin.
+k253	correct	La SNCF et la RATP ont annoncé des perturbations pour la journée du 17 octobre.
+k254	correct	Le TGV de 18 h 42 partira exceptionnellement de la voie 9.
+k255	correct	Les taux de TVA de 5,5 % et de 10 % s'appliquent selon la nature des travaux.
+k256	correct	Vissez les quatre boulons M8 en croix, sans les serrer à fond, puis vérifiez l'aplomb avec un niveau à bulle.
+k257	correct	« Nous n'irons pas plus loin », murmura le guide en posant son sac.
+k258	correct	« Qui vivra verra », répétait-elle, comme si cela répondait à tout.
+k259	correct	Que ne m'a-t-il écrit plus tôt !
+k260	correct	Eût-il été plus patient qu'il aurait obtenu gain de cause.
+k261	correct	Dussé-je y passer la nuit, je finirai ce rapport.
+k262	correct	Je ne saurais trop vous recommander la prudence sur ces routes de montagne.
+k263	correct	Peu s'en fallut qu'il ne tombât dans le bassin.
+k264	correct	Nul n'est censé ignorer la loi, mais bien peu la connaissent vraiment.
+k265	correct	Force est de constater que les délais annoncés en début d'année n'ont pas été tenus.
+k266	correct	Vienne l'hiver, et la vallée se vide de ses derniers promeneurs.
+k267	correct	La majorité des copropriétaires a voté contre le ravalement de la façade.
+k268	correct	La plupart d'entre nous avaient oublié le changement d'heure.
+k269	correct	Plus d'un visiteur s'est perdu dans ce dédale de couloirs.
+k270	correct	Moins de deux semaines suffiront pour repeindre les volets et la grille.
+k271	correct	Peu de gens savent que cette chapelle date du XIIe siècle.
+k272	correct	C'est toi qui as raison, et c'est nous qui avons tort.
+k273	correct	Ni la pluie ni le vent ne les ont découragés.
+k274	correct	Mon oncle, comme tous les pêcheurs du port, se lève avant l'aube.
+k275	correct	Un de ceux qui ont signé la pétition habite juste en face du chantier.
+k276	correct	Il reste trois parts de tarte et un fond de cidre, servez-vous.
+k277	correct	Il est arrivé deux lettres recommandées pour toi ce matin.
+k278	correct	Trente euros, c'est trop cher pour un parapluie qui ne passera pas l'automne.
+k279	correct	Je le leur ai dit cent fois, mais leurs habitudes sont plus fortes que mes conseils.
+k280	correct	Donne-m'en deux, s'il te plaît, et garde le reste pour Inès.
+k281	correct	Vas-y sans moi, je vous rejoindrai après le dessert.
+k282	correct	Va en chercher d'autres à la cave avant que les invités arrivent.
+k283	correct	A-t-elle seulement lu le message que je lui ai laissé sur son bureau ?
+k284	correct	Ci-joint les deux attestations demandées par votre service.
+k285	correct	Veuillez trouver ci-joint copie de mon titre de séjour et de mon dernier avis d'imposition.
+k286	correct	Étant donné les circonstances, la cérémonie aura lieu dans la plus stricte intimité.
+k287	correct	Excepté ma tante, tous ont trouvé la soupe trop salée.
+k288	correct	Elle a l'air contente de son nouveau poste, même si les trajets la fatiguent.
+k289	correct	Une fois rentrés, les randonneurs ont étendu leurs vêtements trempés devant la cheminée.
+k290	correct	Les vieilles gens du hameau sont méfiants, mais ils finissent toujours par ouvrir leur porte.
+k291	correct	Après qu'elle eut raccroché, un long silence s'installa dans le bureau.
+k292	correct	L'erreur dont vous parlez dans votre courrier a été corrigée le jour même par nos services.
+k293	correct	Je me souviens de ce professeur et de la patience dont il faisait preuve avec nous, même les jours où la classe, énervée par le vent, n'écoutait rien.
+k294	correct	Te rappelles-tu cet été où nous dormions à la belle étoile ?
+k295	correct	Les après-midi d'août, les persiennes restaient closes jusqu'à cinq heures.
+k296	correct	Les chefs-d'œuvre du musée seront prêtés pendant six mois à une galerie de Genève.
+k297	correct	Deux arcs-en-ciel se sont formés au-dessus de la baie juste après l'averse.
+k298	correct	Ces roses sentent bon, mais elles coûtent cher.
+k299	correct	Ils ont vu grand et se sont retrouvés à court d'argent avant la fin du chantier.
+k300	correct	Les personnes concernées sont priées de se présenter munies d'une pièce d'identité en cours de validité.

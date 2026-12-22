@@ -178,3 +178,69 @@ h09	accord	Bien qu'il {est=>soit} tard, je continue de lire.
 h10	accord	Son voisin {ma=>m'a} prêté une échelle.
 h11	accord	La nappe et les serviettes sont {propre=>propres}.
 h12	accord	Nous les avons {invité=>invités|invitées} à dîner.
+m01	locution	Si tu veux {d'avantage=>davantage} de détails, appelle ta sœur ce soir.
+m02	locution	Les prix montent {d'avantage=>davantage} dans les petites villes du littoral.
+m03	locution	Il n'y a pas d'avantage à payer comptant dans ce magasin.
+m04	locution	Ce contrat ne comporte ni défaut ni d'avantage caché, il est simplement banal.
+m05	locution	{Quelque soit=>Quelle que soit} la couleur choisie, le tissu reste le même.
+m06	locution	{Quelque soit=>Quel que soit} le résultat, nous serons fiers de vous.
+m07	locution	{Quelques soient=>Quels que soient} les obstacles, elle ira jusqu'au bout.
+m08	locution	{Quel que soit=>Quelle que soit} votre situation, un conseiller vous répondra.
+m09	locution	Quels que soient leur âge et leur origine, les candidats passent la même épreuve.
+m10	locution	Je crains qu'elle soit la dernière à le savoir.
+m11	locution	Quelque chose me dit que nous arriverons quelque peu en retard.
+m12	locution	{Quoiqu'il=>Quoi qu'il} arrive, garde ton calme et ton billet.
+m13	locution	Quoiqu'il arrive souvent en retard, tout le monde l'apprécie.
+m14	locution	{Quoique=>Quoi que} tu dises, mon frère fera le contraire.
+m15	dont	La voisine {que=>dont} je t'ai parlé hier déménage samedi.
+m16	dont	Rends-moi les outils {que=>dont} j'ai besoin pour réparer la clôture.
+m17	dont	C'est un été {que=>dont} je me souviens encore.
+m18	dont	C'est de cette voisine que je te parlais hier.
+m19	dont	Le prétexte que j'ai besoin de repos ne tient pas.
+m20	dont	Il faut que je lui parle avant ce soir.
+m21	dont	Le portugais que je parle vient de mes grands-parents.
+m22	régime	Je ne me {rappelle=>souviens} plus de son prénom.
+m23	régime	Tu te {rappelles=>souviens} de notre premier appartement ?
+m24	régime	Je me rappelle très bien son prénom et son sourire.
+m25	régime	Pouvez-vous me rappeler de préférence en fin d'après-midi ?
+m26	régime	Il faudra {pallier au=>pallier le} manque de places dans la crèche.
+m27	régime	Cette aide pallie en partie le manque de moyens.
+m28	régime	Nous avons {besoin un=>besoin d'un} coup de main pour le déménagement.
+m29	mode	{Malgré que=>Bien que} le restaurant soit cher, il est toujours plein.
+m30	mode	Nous sommes rentrés après qu'il {ait=>a} fini de pleuvoir.
+m31	mode	Nous sommes rentrés avant qu'il ait fini de pleuvoir.
+m32	auxiliaire	Le colis {a=>est} arrivé ce matin sans son étiquette.
+m33	auxiliaire	Mon oncle {a=>est} né dans un village de montagne.
+m34	auxiliaire	Elle a passé la journée à trier des photos.
+m35	couleur	Elle portait des gants {verts foncés=>vert foncé} et une écharpe.
+m36	couleur	Des rideaux {marrons=>marron} cachaient la fenêtre du salon.
+m37	couleur	Ses yeux verts brillaient sous de fins sourcils noirs.
+m38	couleur	Les murs blancs et clairs agrandissent la pièce.
+m39	nombre	La salle contient deux {cent=>cents} chaises et une estrade.
+m40	nombre	Sa grand-mère vient d'avoir {quatre-vingt=>quatre-vingts} ans.
+m41	nombre	Il est né en mille neuf cent quatre-vingt-dix.
+m42	nombre	Ce terrain vaut trois {milles=>mille} euros de plus que l'autre.
+m43	nombre	Le phare se trouve à douze milles de la côte.
+m44	homophone	Je ne sais plus le jour {ou=>où} tu reviens de voyage.
+m45	homophone	On peut venir le jour même ou le lendemain.
+m46	homophone	Tu aurais {du=>dû} prévenir le gardien avant de partir.
+m47	homophone	Il a du travail à finir et du pain à acheter.
+m48	homophone	{Quand à=>Quant à} moi, je préfère rester à la maison.
+m49	homophone	Quand à midi la cloche sonne, tout le monde se lève.
+m50	homophone	Il est {sensé=>censé} arriver par le train de huit heures.
+m51	homophone	Elle travaille en {temps=>tant} que traductrice depuis dix ans.
+m52	homophone	En temps de crise, chacun surveille ses dépenses.
+m53	homophone	C'est toi qui {a=>as} fermé la porte à clé ?
+m54	homophone	C'est moi qui {est=>suis} arrivé le premier.
+m55	homophone	Il n'y a que toi qui sache ouvrir ce coffre.
+m56	locution	Range tes affaires, sinon {tout les=>tous les} tiroirs vont déborder.
+m57	locution	J'aime avant tout les promenades au bord de l'eau.
+m58	locution	Elle fait {parti=>partie} de l'équipe depuis trois saisons.
+m59	locution	Un parti politique a tenu sa réunion dans la salle voisine.
+m61	trait_union	{Est ce=>Est-ce} que la pharmacie est ouverte le lundi ?
+m62	trait_union	C'est ce que je voulais entendre depuis longtemps.
+m63	trait_union	Il viendra {peut être=>peut-être} avec ses enfants.
+m64	trait_union	Cela peut être réparé en une demi-journée.
+m65	trait_union	Envoie-moi une photo de l'{après midi=>après-midi} à la plage.
+m66	comparatif	Ce pain est {plus bon=>meilleur} que celui d'hier.
+m67	comparatif	Ce lait n'est plus bon, jette-le.

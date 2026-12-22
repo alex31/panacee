@@ -96,7 +96,13 @@ void LocalProvider::complete(const QString &text, const Own &own, std::function<
                 r.failure = missing();
             return done(r);
         }
-        QtConcurrent::run([=] { return Fusion::combine(own.issues, Fusion::arbitrate(corrected, alerts, ownOpinions)); })
+        QtConcurrent::run([=] {
+            QList<Alert> later = Fusion::arbitrate(corrected, alerts, ownOpinions);
+            if (const auto engine = Moteur::Engine::instance(); engine && !later.isEmpty())
+                for (const auto &[start, end] : engine->correct(corrected))
+                    later.removeIf([&](const Alert &a) { return a.start < end && start < a.end(); });
+            return Fusion::combine(own.issues, later);
+        })
             .then(&m_grammalecte, [=](const QList<Issue> &issues) {
                 CheckResult r;
                 r.issues = issues;
