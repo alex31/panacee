@@ -572,11 +572,11 @@ private:
                     score = 3;
                 else if (pause && joints.contains(w) && !(w == "mais" && loose.contains(next)))
                     score = 2;
-                else if ((pause && subjects.contains(w)) || (w == "et" && subjects.contains(next)))
+                else if (w == "et" && subjects.contains(next)) // « Monsieur le Président, je » : rien à couper
                     score = 1.6;
                 else if (pause && w == "et" && !loose.contains(next))
                     score = 1.4;
-                else if ((w == "mais" && !loose.contains(next)) || w == "car")
+                else if ((w == "mais" || w == "car") && subjects.contains(next))
                     score = 1.2;
                 score *= 1 - std::abs(2.0 * seen / words - 1); // près du milieu
                 if (score > bestScore)

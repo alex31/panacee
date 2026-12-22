@@ -59,6 +59,7 @@ Style::Options styleOptions()
 {
     const QSettings s;
     Style::Options o;
+    o.repetitions = false; // la moitié sont inévitables : à la demande
     for (const auto &[key, field] : kStyleKeys)
         o.*field = s.value(u"style/"_s + key, o.*field).toBool();
     o.longSentenceWords = std::clamp(s.value(u"style/mots_par_phrase"_s, o.longSentenceWords).toInt(), 15, 100);

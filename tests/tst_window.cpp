@@ -323,14 +323,14 @@ private slots:
     void styleSettings()
     {
         Style::Options o = Settings::styleOptions();
-        QVERIFY(o.typography && o.pleonasms && o.longSentenceWords == 40);
-        o.repetitions = false;
+        QVERIFY(o.typography && o.pleonasms && !o.repetitions && o.longSentenceWords == 40);
+        o.repetitions = true;
         o.longSentenceWords = 25;
         Settings::setStyleOptions(o);
-        QVERIFY(!Settings::styleOptions().repetitions);
+        QVERIFY(Settings::styleOptions().repetitions);
         SettingsDialog dialog;
         dialog.accept(); // sans rien toucher : rien ne change
-        QVERIFY(!Settings::styleOptions().repetitions);
+        QVERIFY(Settings::styleOptions().repetitions);
         QCOMPARE(Settings::styleOptions().longSentenceWords, 25);
     }
     void stopDiscardsAnswer()
