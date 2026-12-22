@@ -222,6 +222,7 @@ bool Rules::trait(const QByteArray &name, const Token &t) const
     if (name == "subj!") // rien que du subjonctif
         return any([](const Analysis &a) { return a.pos == Verb && (a.modes & (SubjPres | SubjImp)); })
             && !any([](const Analysis &a) { return a.pos == Verb && (a.modes & (kIndicative | Inf | PastPart)); });
+    if (name == "transitif") return any([](const Analysis &a) { return a.pos == Verb && (a.valence & Transitive); });
     if (name == "nom") return any([](const Analysis &a) { return a.pos == Noun; });
     if (name == "adj") return any([](const Analysis &a) { return a.pos == Adj; });
     if (name == "adv") return any([](const Analysis &a) { return a.pos == Adv; });
@@ -339,14 +340,20 @@ QString Rules::inflect(const Sentence &s, int i, const QString &how, const Match
         if (!m.named.contains(QString::fromUtf8(to))) return {};
         const uint8_t gn = genderNumber(s, m.named[QString::fromUtf8(to)]);
         if (!(gn & 12)) return {};
-        if ((gn & 3) == 3 && t.lower == "quel")
-            return {}; // genre inconnu : mieux vaut s'abstenir
-        const uint8_t number = (gn & Sing) ? Sing : Plur, gender = (gn & Masc) ? Masc : Fem;
+        const uint8_t number = (gn & Sing) ? Sing : Plur;
+        uint8_t gender = gn & 3;
+        if (gender == 3) { // genre inconnu : on garde celui qui est écrit
+            gender = 0;
+            for (const Analysis *a = first; a != last; ++a)
+                if (a->pos != Verb || (a->modes & PastPart)) gender |= a->gn & 3;
+            if (gender == 3) gender = 0;
+        }
+        const bool participle = m_parser.tags()[t.tag].endsWith(u"-Part");
         for (const Analysis *a = first; a != last; ++a) {
-            if (a->pos == Verb && (a->modes & Finite)) {
+            if (a->pos == Verb && (a->modes & Finite) && !participle) {
                 if (const QString w = best(a->lemma, [&](const Analysis &b) { return b.pos == Verb && (b.modes & a->modes & Finite) && (b.persons & (number == Sing ? 4 : 32)); }); !w.isEmpty())
                     return w;
-            } else if (a->pos != Verb || (a->modes & PastPart)) {
+            } else if (gender && (a->pos != Verb || (a->modes & PastPart))) {
                 if (const QString w = best(a->lemma, [&](const Analysis &b) { return b.pos == a->pos && (b.gn & number) && (b.gn & gender); }); !w.isEmpty())
                     return w;
             }

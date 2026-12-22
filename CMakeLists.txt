@@ -27,7 +27,7 @@ target_link_libraries(panacee_core PUBLIC Qt6::Core Qt6::Network)
 
 # Moteur local : optimisé même en débogage, l'entraînement serait trop lent sinon.
 add_library(panacee_moteur STATIC
-  src/moteur/lexicon.cpp src/moteur/sentence.cpp src/moteur/parser.cpp src/moteur/corrector.cpp src/moteur/rules.cpp src/moteur/engine.cpp)
+  src/moteur/lexicon.cpp src/moteur/sentence.cpp src/moteur/parser.cpp src/moteur/corrector.cpp src/moteur/subject.cpp src/moteur/rules.cpp src/moteur/engine.cpp)
 file(COPY data/moteur DESTINATION ${CMAKE_BINARY_DIR})
 install(DIRECTORY data/moteur DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
 target_include_directories(panacee_moteur PUBLIC src/moteur)

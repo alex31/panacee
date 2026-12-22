@@ -2,6 +2,7 @@
 // Construit les données du moteur local : lexique, analyseur, correcteur.
 #include "corrector.h"
 #include "rules.h"
+#include "subject.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -302,6 +303,35 @@ int main(int argc, char *argv[])
                     << (s[i].head < 0 ? u"-"_s : s[size_t(s[i].head)].text) << '\n';
             out << Qt::endl;
         }
+        return 0;
+    }
+    if (command == u"sujets" && args.size() == 4) { // lexique analyseur texte : verbes en désaccord avec un sujet jugé limpide
+        Lexicon lexicon;
+        if (!lexicon.load(qUncompress(readFile(args[1])))) return 1;
+        Parser parser(lexicon);
+        qsizetype pos = 0;
+        if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
+        long seen = 0, wrong = 0;
+        for (const QString &line : QString::fromUtf8(readFile(args[3])).split(u'\n'))
+            for (Sentence &s : tokenize(line, lexicon)) {
+                parser.parse(s);
+                for (int i = 0; i < int(s.size()); ++i) {
+                    const QString &t = parser.tags()[s[size_t(i)].tag];
+                    const int f = s[size_t(i)].form;
+                    if (f < 0 || !(t == u"VERB" || t == u"AUX")) continue;
+                    const ClearSubject c = clearSubject(s, i, lexicon, parser);
+                    if (!c.persons) continue;
+                    ++seen;
+                    bool verb = false, agrees = false;
+                    for (const Analysis *a = lexicon.begin(f); a != lexicon.end(f); ++a)
+                        if (a->pos == Verb && (a->modes & Finite)) verb = true, agrees |= (a->persons & c.persons) != 0;
+                    if (!verb || agrees) continue;
+                    ++wrong;
+                    const int from = std::max(0, s[size_t(i)].start - 80);
+                    out << c.persons << '\t' << line.mid(from, s[size_t(i)].start - from) << '[' << s[size_t(i)].text << ']' << line.mid(s[size_t(i)].start + s[size_t(i)].text.size(), 30) << '\n';
+                }
+            }
+        out << "#\t" << wrong << '/' << seen << Qt::endl;
         return 0;
     }
     if (command == u"motifs" && args.size() == 5) { // lexique analyseur regles.txt texte : tout ce que signalent les règles multi-mots

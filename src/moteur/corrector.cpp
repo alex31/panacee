@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "corrector.h"
+#include "subject.h"
 #include <QSet>
 #include <QRegularExpression>
 #include <QHash>
@@ -1022,7 +1023,9 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
             }
     }
     // Pronom sujet collé au verbe : « tu leur portes » est juste, « je vous écrit » est faux, quoi qu'en dise l'arbre.
-    const uint8_t person = stuckSubject(s, i).first;
+    uint8_t person = stuckSubject(s, i).first;
+    if (const size_t t = size_t(s[size_t(i)].tag); !person && m_ids.verbal[t] && !m_ids.participle[t] && int(t) != m_ids.infinitive && int(t) != m_ids.present)
+        person = clearSubject(s, i, m_lexicon, m_parser).persons;
     const auto conjugated = [&](int form) {
         return std::any_of(m_lexicon.begin(form), m_lexicon.end(form),
                            [&](const Analysis &a) { return a.pos == Verb && (a.modes & Finite & ~Imper) && (a.persons & person); });

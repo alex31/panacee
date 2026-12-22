@@ -571,6 +571,23 @@ mille-invariable : %cardinaux/dix|vingt|trente|quarante|cinquante|cent [ milles 
 cents-suivi : %cardinaux [ cents ] @NUM&!mille|millions|milliards|million|milliard => cent ## « Cent » reste invariable s'il est suivi d'un autre nombre.
 vingts-seul : [ quatre-vingt ] n:@NOUN/millions => quatre-vingts ## « Quatre-vingts » prend un « s » s'il termine le nombre.
 
+# --- verbe et sujet
+quantité-pluriel : ^/,|que|qu'|mais|et|car|où|si beaucoup|peu|combien|trop|assez|tant|énormément|bien de|d'|des @ADJ? n:@NOUN&#plur&!#sing ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## Avec « beaucoup de », le verbe s'accorde avec le nom qui suit.
+la-plupart : ^/,|que|qu'|et|mais|car|où|si|dont la plupart des|d' @ADJ? n:@NOUN&#plur ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous|le|la|l'|les? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## Avec « la plupart », le verbe se met au pluriel.
+ce-sont-eux-qui : <être> eux qui ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous|le|la|l'|les? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## « Qui » reprend « eux » : le verbe se met au pluriel.
+la-plupart-seul : ^/,|que|qu'|et|mais|car|où|si|dont la plupart ne|n'|se|s'|y|en? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## Avec « la plupart », le verbe se met au pluriel.
+eux-qui : ceux|celles ci|là? qui ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous|le|la|l'|les? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## « Qui » reprend un pronom pluriel : le verbe se met au pluriel.
+celui-qui : celui|celle qui ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous|le|la|l'|les? [ v:#3p&!#3s&@VERB|AUX ] => {v.3s} ## « Qui » reprend un pronom singulier : le verbe se met au singulier.
+noms-qui : ^/<être|aimer|connaître|voir>/voici|voilà les|ces|mes|tes|ses|nos|vos|leurs n:@NOUN&#plur&!#sing @ADJ? qui ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous|le|la|l'|les? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## « Qui » reprend un nom pluriel : le verbe se met au pluriel.
+sujet-après : ^ où|quand|comment|que|combien [ v:#3s&!#3p&@VERB|AUX&!<falloir|faire> ] tes|mes|les|ces|vos|nos|leurs|ses @ADJ? n:@NOUN&#plur !@VERB|AUX => {v.3p} ## Le verbe s'accorde avec son sujet, placé après.
+quels-être : ^/,|savoir|demander|dire|sais|sait [ q:quel|quels|quelle|quelles ] ne|n'? <être>&#3s|3p %déterminants&!un @ADJ? n:@NOUN => {quel~n} ## « Quel » s'accorde avec le nom qui suit le verbe.
+quel-nom-participe : ^ quel|quelle|quels|quelles @ADJ? n:@NOUN&!heure|heures <avoir> -je|-tu|-t-il|-t-elle|-t-on|-il|-elle|-on|-nous|-vous|-ils|-elles donc|déjà|vraiment? [ p:@VERB-Part&#transitif&!fait|dit|voulu|pu|dû|cru|su|laissé|pensé ] $/pour|hier|chez|ce|cette|dans => {p~n} ## Avec « avoir », le participe s'accorde avec le complément placé avant, « quel… ».
+que-participe : !%prépositions&!et|ou|heure|heures %déterminants @ADJ? n:@NOUN&!fois|heures|jours|années|ans que|qu'|qu' je|j'|tu|il|elle|on|nous|vous|ils|elles me|m'|te|t'|lui|leur|nous|vous|se|s'? <avoir> déjà|toujours|tant|bien|enfin|encore? [ p:@VERB-Part&#transitif&!fait|dit|voulu|pu|dû|cru|su|laissé|pensé|eu|coûté|valu|pesé|duré|vécu|dormi|couru|marché|régné|souhaité|prévu|permis|décidé|promis|espéré|essayé|préféré|choisi|appris|demandé ] $/hier|lundi|mardi|dans|chez|ce|cette|la|le|en|pour|lors|sur => {p~n} ## Avec « avoir », le participe s'accorde avec le complément direct placé avant.
+moi-et : %déterminants @NOUN et moi ne|n'|y|en|nous? [ v:#conjugué&!#1p&@VERB|AUX ] => {v.1p} ## « … et moi » : nous.
+prénom-et-moi : ^ @PROPN&#majuscule et moi ne|n'|y|en|nous? [ v:#conjugué&!#1p&@VERB|AUX ] => {v.1p} ## « … et moi » : nous.
+prép-infinitif : avant|afin|lieu|loin|besoin|envie|peur|temps|droit|train|obligé|content|heureux|sûr|capable de|d' ne? pas? me|m'|te|t'|se|s'|nous|vous|le|la|l'|les|lui|leur|y|en? [ v:#conjugué|part&!#inf&!#nom&!#adj&!#adv&@VERB|VERB-Part|VERB-Inf|AUX ] => {v.inf} ## Après une préposition, le verbe se met à l'infinitif.
+c-est-tout : c'|ce est|était|sera [ tous ] a:#adj&!#plur => tout ## « Tout », au sens de « tout à fait », est ici un adverbe.
+
 # --- singuliers et pluriels imposés
 chaque-singulier : chaque @ADJ? [ n:@NOUN&#plur&!#majuscule ] => {n.sing} ## « Chaque » est toujours suivi du singulier.
 aucun-singulier : aucun|aucune [ n:@NOUN&#plur&!#majuscule&!frais|honoraires|pourparlers|funérailles|préparatifs|gentlemen|dommages|mœurs ] => {n.sing} ## « Aucun » est suivi du singulier.
