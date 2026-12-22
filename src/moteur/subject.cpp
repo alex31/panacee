@@ -128,7 +128,7 @@ private:
             return from > 0 && !prepositions.contains(w(0));
         bool noun = false;
         for (int i = from; i < comma; ++i) {
-            if (finite(i)) return false;
+            if (finite(i) || kTimes.contains(w(i))) return false; // « Tous les soirs, mon grand-père »
             noun |= tag(i) == u"NOUN" || tag(i) == u"PROPN" || tag(i) == u"PRON";
         }
         return noun || from > 0;

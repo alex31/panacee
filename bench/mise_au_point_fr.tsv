@@ -525,3 +525,121 @@ q132	juste	Plus d'un spectateur a quitté la salle avant la fin.
 q133	juste	La moitié des élèves sont absents ce matin.
 q134	juste	Une fois les valises faites, nous partirons.
 q135	juste	Vu les circonstances, la séance est reportée.
+r001	courriel	Bonjour, je vous {contact=>contacte} au sujet de l'annonce parue hier.
+r002	courriel	Suite à notre conversation, je vous {transmet=>transmets} le devis.
+r003	courriel	Pouvez-vous me {confirmé=>confirmer} la date de livraison ?
+r004	courriel	Je n'ai pas {recu=>reçu} de réponse à mon dernier message.
+r005	courriel	Merci de bien vouloir {prendres=>prendre} note de ce changement.
+r006	courriel	Je reste à votre {disposion=>disposition} pour tout renseignement.
+r007	courriel	Les pièces {demander=>demandées} sont en annexe.
+r008	courriel	Vous trouverez les documents {joint=>joints} à ce message.
+r009	courriel	La réunion {prévu=>prévue} mardi est annulée.
+r010	courriel	Votre demande a bien été {pris=>prise} en compte.
+r011	courriel	Je vous {serait=>serais} reconnaissant de me rappeler.
+r012	courriel	Il me {semblent=>semble} que nous avions convenu d'un autre prix.
+r013	courriel	Vos coordonnées ont été {transmise=>transmises} au service concerné.
+r014	courriel	Nous {accusont=>accusons} réception de votre colis.
+r015	courriel	Je me {permet=>permets} de vous relancer.
+r016	courriel	Votre colis {à=>a} été expédié ce matin.
+r017	courriel	Dans l'attente de vous {lires=>lire}, je vous salue.
+r018	courriel	Les tarifs {indiquer=>indiqués} sont hors taxes.
+r019	courriel	Avez-vous {reçus=>reçu} ma candidature ?
+r020	courriel	Je vous souhaite une {bon=>bonne} journée.
+r021	courriel	C'est avec plaisir que nous {accepton=>acceptons} votre invitation.
+r022	courriel	Nos bureaux seront {fermé=>fermés} du 24 au 31 décembre.
+r023	courriel	Je joins une copie de ma pièce d'identité {signé=>signée}.
+r024	courriel	Il manque deux {signature=>signatures} sur le contrat.
+r025	message	Tu {a=>as} vu mon message ?
+r026	message	J'arrive dans cinq {minute=>minutes}.
+r027	message	On {ce=>se} retrouve devant le cinéma ?
+r028	message	Je sais pas si je {peut=>peux} venir.
+r029	message	T'inquiète, {sa=>ça} va aller.
+r030	message	Vous êtes {allé=>allés|allées} où pendant les vacances ?
+r031	message	Il est trop {tart=>tard} pour appeler.
+r032	message	{Cest=>C'est} vraiment gentil de ta part.
+r033	message	Ils {on=>ont} encore oublié mon anniversaire.
+r034	message	Elle {ma=>m'a} rendu mon livre hier.
+r035	message	J'ai {acheter=>acheté} du pain et du fromage.
+r036	message	{Quant=>Quand} est-ce que tu rentres ?
+r037	message	Tu peux me {donné=>donner} son numéro ?
+r038	message	Mes parents sont pas {content=>contents} du tout.
+r039	message	Je suis {entrain=>en train} de préparer le repas.
+r040	message	Il y a {quelque=>quelques} problèmes avec la voiture.
+r041	message	On a passé de super {vacance=>vacances}.
+r042	message	Elle est plus grande que son frère mais moins {fort=>forte}.
+r043	message	Je t'{appel=>appelle} ce soir.
+r044	message	Il faut que je {finit=>finisse} mes devoirs.
+r045	message	{Ces=>C'est} la première fois que je viens ici.
+r046	message	Tu as faim ? Il reste des {gateaux=>gâteaux}.
+r047	message	Mon frère et ma sœur {vienne=>viennent} demain.
+r048	message	Je les {est=>ai} trouvés dans le garage.
+r049	message	Si tu {veut=>veux}, on peut y aller ensemble.
+r050	message	Les magasins {ferme=>ferment} à dix-neuf heures.
+r051	message	Vous {avait=>avez|aviez} raison depuis le début.
+r052	message	Il m'a {dis=>dit} qu'il arriverait en retard.
+r053	message	J'ai mal dormi {a=>à} cause du bruit.
+r054	message	{Leurs=>Leur} voiture est tombée en panne.
+r055	message	Il n'y a {aucuns=>aucun} problème.
+r056	récit	Les oiseaux {chantait=>chantaient} dès l'aube.
+r057	récit	La pluie tombait sans {arrêter=>arrêt|arrêter} depuis trois jours.
+r058	récit	Elle marchait lentement, les yeux {baissé=>baissés}.
+r059	récit	Les soldats, {épuisé=>épuisés} par la marche, s'endormirent aussitôt.
+r060	récit	Le vieil homme {regardais=>regardait} la mer.
+r061	récit	Une odeur de pain {chaude=>chaud} montait de la cuisine.
+r062	récit	Ils marchèrent longtemps avant de {trouvé=>trouver} un abri.
+r063	récit	Tous les soirs, mon grand-père nous {racontaient=>racontait} une histoire.
+r064	récit	Les rues étaient désertes et {silencieuse=>silencieuses}.
+r065	récit	Elle ouvrit la porte et {découvrie=>découvrit} la lettre.
+r066	récit	Le lendemain, nous {repartirent=>repartîmes} vers le nord.
+r067	récit	Les montagnes, {couverte=>couvertes} de neige, brillaient au soleil.
+r068	récit	Jamais je n'avais vu une ville aussi {animé=>animée}.
+r069	récit	Il {pris=>prit} son chapeau et sortit.
+r070	récit	Quelques minutes plus tard, le train {entrât=>entra} en gare.
+r071	récit	Les deux sœurs se {ressemblait=>ressemblaient} beaucoup.
+r072	récit	La vieille maison {sentais=>sentait} la cire et le bois.
+r073	récit	On entendait au loin {aboyé=>aboyer} un chien.
+r074	travail	Les résultats {obtenu=>obtenus} dépassent nos prévisions.
+r075	travail	Cette solution permet de {réduir=>réduire} les coûts.
+r076	travail	Le comité a {décidée=>décidé} de reporter le vote.
+r077	travail	Les dépenses ont {augmentées=>augmenté} de dix pour cent.
+r078	travail	Chaque service {doivent=>doit} remettre son rapport.
+r079	travail	Nous avons {besoins=>besoin} de deux personnes supplémentaires.
+r080	travail	Les objectifs {fixé=>fixés} en janvier ont été atteints.
+r081	travail	L'ensemble des mesures {proposés=>proposées} sera examiné.
+r082	travail	La direction {souhaitent=>souhaite} entendre les délégués.
+r083	travail	Les employés {concerné=>concernés} seront prévenus.
+r084	travail	Il convient de {respecté=>respecter} les délais.
+r085	travail	Ce logiciel {fonctionnent=>fonctionne} sur toutes les machines.
+r086	travail	Le projet sera {réaliser=>réalisé} en trois étapes.
+r087	travail	Les coûts de production {reste=>restent} élevés.
+r088	travail	Quatre {candidat=>candidats} ont été retenus.
+r089	travail	Toute personne {intéressé=>intéressée} peut s'inscrire.
+r090	travail	Les heures {supplémentaire=>supplémentaires} sont payées.
+r091	travail	Notre entreprise est {spécialisé=>spécialisée} dans le bois.
+r092	travail	Les travaux devraient être {terminé=>terminés} en juin.
+r093	travail	La {plus part=>plupart} des clients préfèrent payer en ligne.
+r094	juste	Les invités arrivés en retard sont restés debout.
+r095	juste	Je ne sais pas ce qui lui a pris de crier ainsi.
+r096	juste	Les quelques euros qu'il me reste ne suffiront pas.
+r097	juste	Elle s'est fait couper les cheveux très court.
+r098	juste	Tout compte fait, nous irons à pied.
+r099	juste	Les voitures bleu nuit se vendent moins bien.
+r100	juste	Il a beau pleuvoir, les enfants jouent dehors.
+r101	juste	Voilà les outils dont nous nous sommes servis.
+r102	juste	Autant que je sache, personne n'a rien vu.
+r103	juste	Ma tante et ses deux fils se sont installés près de chez nous.
+r104	juste	Les fruits, une fois lavés, se conservent moins bien.
+r105	juste	Ce sont des choses qu'on n'oublie pas.
+r106	juste	Qui que vous soyez, entrez donc.
+r107	juste	Vous n'êtes pas sans savoir que le bureau déménage.
+r108	juste	Les enfants se sont lavé les mains puis se sont assis.
+r109	juste	Il se peut que la poste soit fermée.
+r110	juste	On nous a servi des plats excellents mais trop salés.
+r111	juste	Des trois frères, c'est le cadet qui travaille le plus.
+r112	juste	Tu devrais lui en parler avant qu'il ne parte.
+r113	juste	La somme que cela a coûté reste secrète.
+r114	juste	Même les plus courageux ont eu peur.
+r115	juste	Mes voisins, eux, préfèrent rester tranquilles.
+r116	juste	Je vous saurais gré de bien vouloir patienter.
+r117	juste	Plus il mange, plus il a faim.
+r118	juste	Les tenants et les aboutissants de l'affaire nous échappent.

@@ -580,7 +580,7 @@ cents-suivi : %cardinaux [ cents ] @NUM&!mille|millions|milliards|million|millia
 vingts-seul : [ quatre-vingt ] n:@NOUN/millions => quatre-vingts ## « Quatre-vingts » prend un « s » s'il termine le nombre.
 
 # --- verbe et sujet
-quantité-pluriel : ^/,|que|qu'|mais|et|car|où|si beaucoup|peu|combien|trop|assez|tant|énormément|bien de|d'|des @ADJ? n:@NOUN&#plur&!#sing ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## Avec « beaucoup de », le verbe s'accorde avec le nom qui suit.
+quantité-pluriel : ^/,|que|qu'|mais|et|car|où|si beaucoup|peu|trop|assez|tant|énormément|bien de|d'|des @ADJ? n:@NOUN&#plur&!#sing ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## Avec « beaucoup de », le verbe s'accorde avec le nom qui suit.
 la-plupart : ^/,|que|qu'|et|mais|car|où|si|dont la plupart des|d' @ADJ? n:@NOUN&#plur ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous|le|la|l'|les? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## Avec « la plupart », le verbe se met au pluriel.
 ce-sont-eux-qui : <être> eux qui ne|n'|se|s'|y|en|lui|leur|me|m'|te|t'|nous|vous|le|la|l'|les? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## « Qui » reprend « eux » : le verbe se met au pluriel.
 la-plupart-seul : ^/,|que|qu'|et|mais|car|où|si|dont la plupart ne|n'|se|s'|y|en? [ v:#3s&!#3p&@VERB|AUX ] => {v.3p} ## Avec « la plupart », le verbe se met au pluriel.
@@ -601,11 +601,46 @@ prép-infinitif : avant|afin|lieu|loin|besoin|envie|peur|temps|droit|train|oblig
 c-est-tout : c'|ce est|était|sera [ tous ] a:#adj&!#plur => tout ## « Tout », au sens de « tout à fait », est ici un adverbe.
 
 # --- singuliers et pluriels imposés
+leurs-singulier : ^/,|que|qu'|et|mais|car|si [ leurs ] n:@NOUN&#sing&!#plur ne|n'|se|s'|y|en|lui|me|m'|te|t'|nous|vous|le|la|l'? #3s&!#3p&@VERB|AUX => leur ## « Leur », devant un nom au singulier.
+nom-féminin-participe : !et|ou|ni|, %déterminants n:@NOUN&#fem&!#mas&!fois|chose|sorte|espèce|partie|part|fin|suite [ p:@VERB-Part&#mas&!#fem&!fait|dit|vu|compris|excepté|passé ] ne|n'? #3s|3p&@VERB|AUX => {p~n} ## Le participe s'accorde avec le nom qu'il qualifie.
+
+# --- pronom sujet « nous », « vous »
+nous-somme : nous ne|n'? [ somme ] !-nous => sommes ## Verbe « être ».
+nous-sujet : ^ nous ne|n'? [ v:#conjugué&!#1p&@VERB|AUX ] !@DET|NUM|PROPN|PRON|NOUN&!-il|-ils|-elle|-elles|-on|-t-il|-t-elle|-t-on|que|qu'|des|du|de|d' => {v.1p} ## Le verbe s'accorde avec « nous ».
+
 chaque-singulier : chaque @ADJ? [ n:@NOUN&#plur&!#majuscule ] => {n.sing} ## « Chaque » est toujours suivi du singulier.
 aucun-singulier : aucun|aucune [ n:@NOUN&#plur&!#majuscule&!frais|honoraires|pourparlers|funérailles|préparatifs|gentlemen|dommages|mœurs ] => {n.sing} ## « Aucun » est suivi du singulier.
 plusieurs-pluriel : plusieurs [ n:@NOUN&!#plur&!#majuscule ] !de|test|tests => {n.plur} ## « Plusieurs » est toujours suivi du pluriel.
 
 == locutions ; orthographe ; Orthographe.
+cest => c'est ## Il manque une apostrophe.
+cétait => c'était ## Il manque une apostrophe.
+cetait => c'était ## Il manque une apostrophe.
+jai => j'ai ## Il manque une apostrophe.
+javais => j'avais ## Il manque une apostrophe.
+jétais => j'étais ## Il manque une apostrophe.
+jaurais => j'aurais ## Il manque une apostrophe.
+jaimerais => j'aimerais ## Il manque une apostrophe.
+jarrive => j'arrive ## Il manque une apostrophe.
+jespère => j'espère ## Il manque une apostrophe.
+quil => qu'il ## Il manque une apostrophe.
+quils => qu'ils ## Il manque une apostrophe.
+quon => qu'on ## Il manque une apostrophe.
+quelquun => quelqu'un ## Il manque une apostrophe.
+quelqun => quelqu'un ## Il manque une apostrophe.
+daccord => d'accord ## Il manque une apostrophe.
+dabord => d'abord ## Il manque une apostrophe.
+nest => n'est ## Il manque une apostrophe.
+sest => s'est ## Il manque une apostrophe.
+sétait => s'était ## Il manque une apostrophe.
+ny => n'y ## Il manque une apostrophe.
+lorsquil => lorsqu'il ## Il manque une apostrophe.
+puisquil => puisqu'il ## Il manque une apostrophe.
+jusquà => jusqu'à ## Il manque une apostrophe.
+luimême => lui-même ## Il manque un trait d'union.
+ellemême => elle-même ## Il manque un trait d'union.
+euxmêmes => eux-mêmes ## Il manque un trait d'union.
+peutêtre => peut-être ## Il manque un trait d'union.
 voila => voilà
 touts => tous
 d'ont => dont
@@ -668,10 +703,11 @@ s-est-participe : il|elle|on [ sait ] bien|déjà|encore|enfin|aussi? p:#part&!#
 s-est-début : ^ [ s' est ] dommage|une|le|la|l'|mon|ma|mes|ton|ta|moi|toi|lui|elle|nous|vous|eux|vrai|bon|bien|pour|parce|ça|cela|trop|très|vraiment|ici|là|pourquoi|quoi|quand|comme|gentil|facile|difficile|possible|impossible|important|normal !#part => c'est ## « C'est » présente ; « s'est » accompagne un verbe pronominal.
 s-est-un : ^ [ s' est ] un !peu => c'est ## « C'est » présente ; « s'est » accompagne un verbe pronominal.
 ces-pour-c-est : ^/,|que|et|mais|car [ ces|ses ] parce|trop|moi|toi|un|une|vraiment|pourquoi|mon|ma|le|la|très|ça|cela|dommage|impossible|normal !@NOUN => c'est ## « C'est » : ce est.
-ces-pas : ^/,|et|mais [ ces|ses ] pas @ADJ|DET|PRON|grave|vrai|possible => c'est ## « C'est » : ce est.
+ces-pas : ^/,|et|mais [ ces|ses ] pas #adj&!#plur/un|une|le|la|moi|toi|lui|ma|mon|ta|ton|de|du => c'est ## « C'est » : ce est.
 ces-derniers : ^ [ ses ] derniers|dernières temps|jours|mois|années|semaines|heures => ces ## « Ces » désigne ; « ses » marque la possession.
 ce-n-ai : ce n' [ ai|es|et ] => est ## « Ce n'est ».
 m-est-mets : je [ m' est ] @DET => mets ## Verbe « mettre ».
+je-les-ai : je|j' ne|n'? le|la|l'|les|lui|leur|vous|te|t' [ est|es|et ] pas|jamais|déjà|bien|tous|toutes|encore|toujours? @VERB-Part&#transitif => ai ## Auxiliaire « avoir », avec « je ».
 s-avoir : [ s' avoir ] si|que|ce|où|comment|pourquoi|quand|quoi|combien|lire|faire => savoir ## Verbe « savoir ».
 c-elle : [ c' elle|elles ] => celle ## Pronom démonstratif.
 s-elle : [ s' elle|elles ] v:_ => si elle ## « Si » ne s'élide que devant « il ».
@@ -801,3 +837,6 @@ par-ci-par-là : par-ci ,|et? des|les? @NOUN? [ par-là ]
 là-devant : [ là devant|derrière|dessous|dessus ] moi|toi|lui|elle|nous|vous|eux|elles|le|la|les|l'|mon|ma|mes|ton|ta|son|sa|un|une|notre|votre
 lato-sensu : [ lato|stricto sensu ]
 numéro : [ nº|n° ]
+où-question : <aller|être|habiter|partir|passer|vivre|travailler|mettre|trouver> -vous|-tu? [ où ]
+où-relatif : , [ où ] %nombres @NOUN
+cheveux-court : <couper> les|ses|mes|tes|leurs cheveux très|plus|trop|assez|tout? [ court|ras ]

@@ -94,6 +94,7 @@ private slots:
         row("censé", u"Tom est sensé arriver demain."_s, u"Tom est censé arriver demain."_s);
         row("la plupart", u"La plupart des gens pense comme toi."_s, u"La plupart des gens pensent comme toi."_s);
         row("la plupart, singulier", u"La plupart de la neige a fondu."_s, {});
+        row("leurs voiture", u"Leurs voiture est en panne."_s, u"Leur voiture est en panne."_s); // « ^/, » : début de phrase ou virgule
         row("chacun des", u"Chacun des participants recevront un diplôme."_s, u"Chacun des participants recevra un diplôme."_s);
         // Précision : ce que de vrais textes ont montré.
         row("attribut après une locution", u"Les léopards des neiges sont par nature insaisissables et solitaires."_s, {});

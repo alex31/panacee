@@ -52,6 +52,7 @@ bool Rules::parsePattern(const QString &source, Pattern &p, QString *error) cons
             word = word.mid(colon + 1);
         }
         for (const QString &choice : word.split(u'/')) {
+        if (choice == u"^") { item.start = true; continue; }
         if (choice == u"$") { item.end = true; continue; }
         std::vector<Atom> atoms;
         for (QString part : choice.split(u'&')) {
@@ -272,8 +273,10 @@ bool Rules::match(const Sentence &s, const Pattern &p, size_t k, int at, Match &
         return true;
     const Item &item = p.items[k];
     const int n = int(s.size());
-    if (item.start)
-        return at == 0 && match(s, p, k + 1, at, m);
+    if (item.start && at == 0 && match(s, p, k + 1, at, m))
+        return true;
+    if (item.start && item.choices.empty())
+        return false;
     if (item.end && (at >= n || m_parser.tags()[s[size_t(at)].tag] == u"PUNCT") && match(s, p, k + 1, at, m))
         return true;
     if (item.end && item.choices.empty())
