@@ -95,6 +95,9 @@ private slots:
         row("la plupart", u"La plupart des gens pense comme toi."_s, u"La plupart des gens pensent comme toi."_s);
         row("la plupart, singulier", u"La plupart de la neige a fondu."_s, {});
         row("leurs voiture", u"Leurs voiture est en panne."_s, u"Leur voiture est en panne."_s); // « ^/, » : début de phrase ou virgule
+        row("que l'on a fait", u"Les conneries que l'on a fait."_s, u"Les conneries que l'on a faites."_s);
+        row("fait et infinitif", u"Les robes que l'on a fait faire sont prêtes."_s, {});
+        row("il a fait, impersonnel", u"La chaleur qu'il a fait."_s, {});
         row("chacun des", u"Chacun des participants recevront un diplôme."_s, u"Chacun des participants recevra un diplôme."_s);
         // Précision : ce que de vrais textes ont montré.
         row("attribut après une locution", u"Les léopards des neiges sont par nature insaisissables et solitaires."_s, {});

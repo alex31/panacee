@@ -643,3 +643,9 @@ r115	juste	Mes voisins, eux, préfèrent rester tranquilles.
 r116	juste	Je vous saurais gré de bien vouloir patienter.
 r117	juste	Plus il mange, plus il a faim.
 r118	juste	Les tenants et les aboutissants de l'affaire nous échappent.
+s001	participe	Les conneries que l'on a {fait=>faites}.
+s002	participe	Les erreurs que l'on a {commis=>commises} hier.
+s003	participe	Les photos que l'on a {pris=>prises} sont belles.
+s004	juste	Les robes que l'on a fait faire sont prêtes.
+s005	juste	La chaleur qu'il a fait.
+s006	juste	Les gens que l'on a fait venir attendent.
