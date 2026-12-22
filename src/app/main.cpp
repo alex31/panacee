@@ -6,7 +6,9 @@
 #include <QClipboard>
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QLibraryInfo>
 #include <QTimer>
+#include <QTranslator>
 
 using namespace Qt::StringLiterals;
 
@@ -19,6 +21,11 @@ int main(int argc, char *argv[])
     app.setApplicationVersion(u"0.1.0"_s);
     app.setDesktopFileName(u"panacee"_s);
     app.setWindowIcon(QIcon::fromTheme(u"panacee"_s, QIcon::fromTheme(u"tools-check-spelling"_s)));
+
+    // Panacée parle français : les boutons et menus fournis par Qt aussi.
+    QTranslator qt;
+    if (qt.load(u"qtbase_fr"_s, QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
+        app.installTranslator(&qt);
 
     QCommandLineParser parser;
     parser.setApplicationDescription(QObject::tr("Correcteur français et anglais"));

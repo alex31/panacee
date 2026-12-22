@@ -29,6 +29,8 @@ public:
 
     ClearSubject read()
     {
+        if (w(v) == "soit")
+            return {}; // « soit… soit… »
         // Du plus à gauche au plus proche : la lecture la plus longue explique le mieux la phrase.
         for (int p = std::max(0, v - 25); p < v; ++p) {
             if (!opensClause(p))
@@ -134,10 +136,40 @@ private:
 
     struct Group { int end = -1, head = -1; uint8_t person = 0; bool each = false; };
 
+    // « chacun des participants », « aucun d'eux », « la plupart des gens », « le nombre des candidats », « beaucoup de gens ».
+    Group quantifier(int p) const
+    {
+        static const Words of = {"de", "d'", "des"};
+        if (anyWord(p, {"l'"}) && anyWord(p + 1, {"un", "une"}) && anyWord(p + 2, of))
+            return {p + 2, p + 1, 4, true};
+        if (anyWord(p, {"chacun", "chacune", "aucun", "aucune"}) && anyWord(p + 1, of))
+            return {p + 1, p, 4, true};
+        if (anyWord(p, {"la"}) && anyWord(p + 1, {"plupart"}) && anyWord(p + 2, {"des", "d'"})) // « la plupart de la neige a fondu »
+            return {p + 2, p + 1, 32, true};
+        if (anyWord(p, {"le"}) && anyWord(p + 1, {"nombre"}) && anyWord(p + 2, of))
+            return {p + 2, p + 1, 4, true};
+        if (!anyWord(p, {"beaucoup", "peu", "trop", "assez", "tant", "bien"}) || !anyWord(p + 1, of))
+            return {};
+        int i = p + 2;
+        if (anyWord(i, {"entre"}))
+            return {p + 1, p, 32, true};
+        while (is(i, u"ADJ"_s) && qualifies(i)) ++i;
+        if (!is(i, u"NOUN"_s) || kTimes.contains(w(i)))
+            return {};
+        const uint8_t number = numberOf(i, 1u << Noun);
+        if (number != Sing && number != Plur)
+            return {};
+        Group g{i + 1, i, uint8_t(number == Sing ? 4 : 32), true};
+        while (g.end < v && qualifies(g.end)) ++g.end;
+        return g;
+    }
+
     // Déterminant, adjectifs, nom, adjectifs.
     Group nucleus(int p) const
     {
-        Group g;
+        Group g = quantifier(p);
+        if (g.end >= 0)
+            return g;
         if (is(p, u"PRON"_s)) {
             static const std::unordered_map<std::string_view, uint8_t> strong = {{"moi", 1}, {"toi", 2}, {"nous", 8}, {"vous", 16}, {"lui", 4}, {"eux", 32}, {"celui-ci", 4}, {"celle-ci", 4},
                 {"celui-là", 4}, {"celle-là", 4}, {"ceux-ci", 32}, {"celles-ci", 32}, {"ceux-là", 32}, {"celles-là", 32}, {"certains", 32}, {"certaines", 32}, {"plusieurs", 32}};
@@ -183,8 +215,13 @@ private:
     {
         static const Words prepositions = {"de", "d'", "du", "des", "à", "au", "aux", "en", "dans", "sur", "sous", "pour", "avec", "sans", "par", "contre", "entre", "chez", "vers"};
         while (anyWord(i, prepositions)) {
+            if (anyWord(i, {"d'"}) && anyWord(i + 1, {"entre"}) && anyWord(i + 2, {"nous", "vous", "eux", "elles"})) {
+                i += 3;
+                continue;
+            }
             const bool contracted = w(i) == "du" || w(i) == "des" || w(i) == "au" || w(i) == "aux";
             ++i;
+            if (anyWord(i, {"lequel", "laquelle", "lesquels", "lesquelles", "qui", "quoi"})) return false;
             if (!contracted && (is(i, u"DET"_s) || is(i, u"NUM"_s))) ++i;
             if (is(i, u"DET"_s)) return false;
             if (is(i, u"VERB-Inf"_s)) {

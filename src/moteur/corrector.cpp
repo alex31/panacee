@@ -254,6 +254,9 @@ int Corrector::moodAfter(const Sentence &s, int j) const
             return 0;
         return conjunction->second.empty() || conjunction->second == before ? 1 : 0;
     }
+    static const std::unordered_set<std::string_view> worth = {"vaut", "vaudrait", "valait", "vaudra", "valût"};
+    if (o.lower == "mieux" && worth.contains(before))
+        return 1; // « il vaut mieux que »
     if (before == "si" || before == "tellement" || before == "aussi" || before == "plus" || before == "moins")
         return 0; // conséquence ou comparaison : « si content que j'ai oublié »
     if (kSubjunctiveAdjectives.contains(o.lower)) {

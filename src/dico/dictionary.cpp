@@ -361,6 +361,16 @@ Article Dictionary::article(qint64 id) const
         if (out.entries.last().word.isEmpty())
             out.entries.last().word = out.word;
     }
+    // Deux homonymes de même nature : le mot courant avant le mot vieilli (« marche », pas avant frontière).
+    const auto old = [](const Entry &e) {
+        static const QStringList marks = {u"vieilli"_s, u"désuet"_s, u"archaïque"_s, u"rare"_s, u"vieux"_s, u"histoire"_s};
+        return !e.senses.isEmpty() && std::any_of(e.senses[0].marks.begin(), e.senses[0].marks.end(), [&](const QString &m) { return marks.contains(m.toLower()); });
+    };
+    for (auto from = out.entries.begin(); from != out.entries.end();) {
+        const auto to = std::find_if(from, out.entries.end(), [&](const Entry &e) { return e.nature != from->nature || e.word != from->word; });
+        std::stable_partition(from, to, [&](const Entry &e) { return !old(e); });
+        from = to;
+    }
     static const QHash<QString, QString> natures = {{u"n"_s, u"nom"_s}, {u"a"_s, u"adjectif"_s}, {u"v"_s, u"verbe"_s}, {u"d"_s, u"adverbe"_s}};
     for (const QJsonValue g : o["c"_L1].toArray()) {
         CollocationGroup group{natures.value(g[0].toString()), relationTitle(g[1].toString()), {}};

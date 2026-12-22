@@ -394,3 +394,134 @@ p35	juste	La lettre que lui ont envoyée ses cousins est perdue.
 p36	juste	Mon père et le tien se connaissent depuis l'école.
 p37	juste	Chaque homme et chaque femme a le droit de voter.
 p38	juste	Il pleut, et la rivière et le lac débordent.
+q001	mode	Si j'{aurais=>avais} su, je serais resté chez moi.
+q002	mode	Il faut que tu {prends=>prennes} rendez-vous avant vendredi.
+q003	mode	Bien qu'il {est=>soit} malade, il continue de travailler.
+q004	mode	Je veux que vous {faites=>fassiez} attention à la marche.
+q005	mode	Si vous {viendriez=>veniez} plus tôt, on pourrait dîner ensemble.
+q006	mode	Il est possible qu'elle {a=>ait} oublié ses clés au bureau.
+q007	mode	Pourvu qu'il {fait=>fasse} beau samedi !
+q008	mode	J'aimerais que tu me {dis=>dises} la vérité.
+q009	mode	Avant que nous {partons=>partions}, vérifie les fenêtres.
+q010	mode	Il vaudrait mieux que je {vais=>aille} le chercher moi-même.
+q011	mode	Je ne pense pas qu'il {peut=>puisse} venir ce soir.
+q012	mode	Si tu {aurais=>avais} demandé, je t'aurais aidé.
+q013	mode	Je suis content que tu {es=>sois} revenu parmi nous.
+q014	mode	Demain, je {passerait=>passerai|passerais} vous voir vers midi.
+q015	mode	Je vous {serez=>serais|serai} reconnaissant de me répondre rapidement.
+q016	mode	J'{aimerai=>aimerais} savoir si le poste est toujours libre.
+q017	mode	Pour qu'on {finit=>finisse} à temps, il faut s'y mettre tout de suite.
+q018	mode	Quoi qu'il {dit=>dise}, ne l'écoute pas.
+q019	term	Il a {décider=>décidé} de vendre la maison de campagne.
+q020	term	Vous {pouver=>pouvez} me joindre au bureau toute la matinée.
+q021	term	Merci de me {renvoyé=>renvoyer} le formulaire signé.
+q022	term	Nous avons {commencer=>commencé} les travaux lundi dernier.
+q023	term	Elle voulait {achetée=>acheter} une robe pour la cérémonie.
+q024	term	Je vais vous {expliqué=>expliquer} comment cela fonctionne.
+q025	term	N'hésitez pas à me {contactez=>contacter} pour toute question.
+q026	term	Les enfants sont {aller=>allés} à la piscine avec leur oncle.
+q027	term	Il faut {pensé=>penser} à réserver les billets.
+q028	term	Le facteur est {passer=>passé} ce matin pendant votre absence.
+q029	term	Sans {comptez=>compter} les frais de port, cela fait vingt euros.
+q030	term	Veuillez {trouvez=>trouver} ci-joint le compte rendu de la réunion.
+q031	term	Ils ont {finit=>fini} leur repas avant tout le monde.
+q032	term	J'ai {reçut=>reçu} votre courrier hier soir.
+q033	term	Elle a {mit=>mis} son manteau et elle est sortie.
+q034	term	Tu {devrait=>devrais} en parler à ton médecin.
+q035	term	Je {croit=>crois} qu'il a raison.
+q036	term	On {peux=>peut} toujours essayer.
+q037	term	Mes parents {habite=>habitent} encore dans la même rue.
+q038	part	Les photos que tu as {pris=>prises} sont magnifiques.
+q039	part	La lettre que j'ai {écrit=>écrite} n'est jamais arrivée.
+q040	part	Elles se sont {rencontré=>rencontrées} à l'université.
+q041	part	Les clés ? Je les ai {laissé=>laissées} sur la table.
+q042	part	Ma sœur est {parti=>partie} vivre à l'étranger.
+q043	part	Les décisions {pris=>prises} hier seront appliquées lundi.
+q044	part	Quelle erreur avez-vous {commis=>commise} ?
+q045	part	Cette maison a été {construit=>construite} par mon grand-père.
+q046	part	Les efforts que vous avez {fait=>faits} portent leurs fruits.
+q047	part	Ils se sont {parlés=>parlé} pendant des heures.
+q048	part	Elle s'est {lavée=>lavé} les mains avant de manger.
+q049	part	Les documents {demandé=>demandés} sont prêts.
+q050	part	Nous sommes très {touché=>touchés} par votre geste.
+q051	part	La voiture que mon frère a {acheté=>achetée} consomme trop.
+q052	part	Mes amies sont {venu=>venues} me voir dimanche.
+q053	part	Combien de livres as-tu {lu=>lus} cette année ?
+q054	part	Elle les a {invité=>invités} à dîner.
+q055	accsv	Les gens qui {habite=>habitent} ici connaissent bien le quartier.
+q056	accsv	Le nombre des candidats {augmentent=>augmente} chaque année.
+q057	accsv	C'est moi qui {a=>ai} fermé la porte.
+q058	accsv	Toi et moi {devont=>devons} trouver une solution.
+q059	accsv	La plupart des magasins {est=>sont} fermés le dimanche.
+q060	accsv	Ni l'un ni l'autre ne {sait=>savent|sait} conduire.
+q062	accsv	Tout le monde {sont=>est} arrivé à l'heure.
+q063	accsv	Le chien des voisins {aboient=>aboie} toute la nuit.
+q064	accsv	Beaucoup d'entre nous {pense=>pensent} la même chose.
+q065	accsv	Chacun des participants {recevront=>recevra} un diplôme.
+q066	accsv	Que {pense=>pensent} vos parents de ce projet ?
+q067	accsv	Je les {voient=>vois} souvent au marché.
+q068	accsv	Ces fleurs {sente=>sentent} bon.
+q069	accsv	Aucun des deux n'{ont=>a} répondu.
+q070	accno	Elle porte des chaussures {neuf=>neuves}.
+q071	accno	Les {nouveau=>nouveaux} voisins sont charmants.
+q072	accno	Il a de {grand=>grands} projets pour la rentrée.
+q073	accno	Nous avons passé une {excellent=>excellente} soirée.
+q074	accno	Les conditions {général=>générales} de vente ont changé.
+q075	accno	Toutes les {porte=>portes} étaient ouvertes.
+q076	accno	Ces mesures sont {indispensable=>indispensables} à la sécurité.
+q077	accno	Ma fille est très {fier=>fière} de son dessin.
+q078	accno	Il nous reste {plusieur=>plusieurs} dossiers à traiter.
+q079	accno	Des bruits {étrange=>étranges} venaient du grenier.
+q080	accno	Les cheveux {long=>longs} lui vont bien.
+q081	accno	Vos {ancien=>anciens} collègues vous saluent.
+q082	accno	J'ai trouvé la pièce trop {petit=>petite} pour nous quatre.
+q083	tour	C'est la raison pour {laquel=>laquelle} je vous écris.
+q084	tour	Les amis avec {lequel=>lesquels} je voyage arrivent demain.
+q087	tour	Il a réussi {a=>à} ouvrir la porte.
+q089	tour	Il s'est {avérer=>avéré} que le colis était vide.
+q090	tour	Cela {ma=>m'a} fait très plaisir.
+q091	tour	Je {ne sait=>ne sais} pas quoi répondre.
+q092	tour	{Ont=>On} m'a dit que vous cherchiez un appartement.
+q093	tour	Il {y à=>y a} trop de bruit ici.
+q094	tour	C'{est à dire=>est-à-dire} que je préfère attendre.
+q095	tour	Nous {somme=>sommes} désolés de ce contretemps.
+q096	tour	Il y {avaient=>avait} trois voitures devant la maison.
+q097	tour	Il {manquent=>manque} deux chaises autour de la table.
+q098	tour	Elle est {sensé=>censée} arriver à huit heures.
+q099	tour	{Prêt=>Près} de la gare, il y a un bon restaurant.
+q100	tour	Je suis {près=>prêt|prête} à vous aider dès demain.
+q101	tour	Il a {faillit=>failli} tomber dans l'escalier.
+q102	tour	{Peut être=>Peut-être} qu'il viendra demain.
+q103	tour	J'ai {du=>dû} annuler la réunion.
+q104	tour	Il est {tant=>temps} de partir.
+q105	tour	Je me {suit=>suis} trompé de numéro.
+q106	juste	Ma mère m'a fait répéter la leçon jusqu'à ce que je la sache par cœur.
+q107	juste	Les pommes de terre que j'ai fait cuire sont encore chaudes.
+q108	juste	Elle s'est rendu compte de son erreur trop tard.
+q109	juste	Ils se sont succédé à la tête de l'entreprise.
+q110	juste	Si j'avais le temps, je lirais davantage.
+q111	juste	Je me demande s'il viendrait si on l'invitait.
+q112	juste	Une foule de curieux s'était massée devant la mairie.
+q113	juste	C'est vous qui avez raison, comme toujours.
+q114	juste	Peu de gens savent que cette tour penche.
+q115	juste	Les deux tiers du budget ont été dépensés.
+q116	juste	J'espère que vous allez bien et que le voyage s'est bien passé.
+q117	juste	Quand nous serons prêts, nous vous appellerons.
+q118	juste	Après qu'il eut parlé, le silence se fit.
+q119	juste	Il semble que le train a du retard.
+q120	juste	Rien de ce que tu dis ne me surprend.
+q121	juste	Vos remarques, je les ai trouvées fort justes.
+q122	juste	On les a vus partir ensemble vers la gare.
+q123	juste	Elle a l'air fatiguée ces derniers temps.
+q124	juste	Les années qu'il a passées ici l'ont transformé.
+q125	juste	Des milliers de personnes ont défilé dans le calme.
+q126	juste	Quels que soient vos choix, je les respecterai.
+q127	juste	Elle et son mari tiennent une boulangerie.
+q128	juste	Il ne reste plus que quelques places assises.
+q129	juste	Le peu de confiance qu'il m'a témoigné m'a blessé.
+q130	juste	Que vous soyez d'accord ou non m'importe peu.
+q131	juste	Nul n'est censé ignorer la loi.
+q132	juste	Plus d'un spectateur a quitté la salle avant la fin.
+q133	juste	La moitié des élèves sont absents ce matin.
+q134	juste	Une fois les valises faites, nous partirons.
+q135	juste	Vu les circonstances, la séance est reportée.
