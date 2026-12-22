@@ -50,8 +50,23 @@ bool LocalProvider::looksEnglish(const QString &text)
     return en > fr + 1;
 }
 
-void LocalProvider::check(const QString &text, const QString &, CheckCallback done)
+// Beaucoup de courriels coupent les lignes vers 72 caractères, au milieu des phrases.
+// Rend le texte à analyser, de même longueur, où ces coupures sont des espaces.
+static QString unwrapped(const QString &text)
 {
+    QString out = text;
+    qsizetype begin = 0;
+    for (qsizetype end; (end = text.indexOf(u'\n', begin)) >= 0 && end + 1 < text.size(); begin = end + 1) {
+        const qsizetype length = end - begin;
+        if (length >= 50 && length <= 120 && text[end + 1].isLower() && !QStringView(u".!?…:;").contains(text[end - 1]) && text[begin] != u'>')
+            out[end] = text[end - 1].isSpace() ? u'\u200B' : u' ';
+    }
+    return out;
+}
+
+void LocalProvider::check(const QString &original, const QString &, CheckCallback done)
+{
+    const QString text = unwrapped(original);
     CheckResult result;
     if (looksEnglish(text)) {
         result.notice = QObject::tr("La correction locale ne traite que le français.");
@@ -63,6 +78,14 @@ void LocalProvider::check(const QString &text, const QString &, CheckCallback do
     timer.start();
     const auto ended = [=](CheckResult r) {
         r.elapsedMs = timer.elapsed();
+        for (Issue &i : r.issues) { // remet les coupures de ligne d'origine
+            const QString before = original.sliced(i.start, i.length);
+            if (before != i.error && i.correction.count(u' ') == i.error.count(u' '))
+                for (qsizetype from = i.error.indexOf(u' '), to = i.correction.indexOf(u' '); from >= 0;
+                     from = i.error.indexOf(u' ', from + 1), to = i.correction.indexOf(u' ', to + 1))
+                    i.correction[to] = before[from];
+            i.error = before;
+        }
         done(r);
     };
     if (m_parts == GrammalecteOnly)

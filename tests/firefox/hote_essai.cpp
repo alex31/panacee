@@ -42,7 +42,7 @@ int main(int argc, char *argv[])
     qputenv("QT_QPA_PLATFORM", "offscreen");
     std::signal(SIGPIPE, SIG_IGN);
     QApplication app(argc, argv);
-    Connector connector(0, 1);
+    ExtensionConnector connector(0, 1);
     CorrectorWindow window([](Config::Engine, QString *) { return std::make_shared<FakeProvider>(); });
     window.attach(&connector);
     QObject::connect(&connector, &Connector::textReceived, &window, [&](const QString &text, const QString &title, int start, int length) {

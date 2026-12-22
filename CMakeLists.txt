@@ -71,6 +71,7 @@ add_library(panacee_ui STATIC
   src/app/busybanner.cpp src/app/busybanner.h
   src/app/connector.cpp src/app/connector.h
   src/app/issuelist.cpp src/app/issuelist.h
+  src/app/mailfile.cpp src/app/mailfile.h
   src/app/dictionarywindow.cpp src/app/dictionarywindow.h
   src/app/correctorwindow.cpp src/app/correctorwindow.h)
 target_include_directories(panacee_ui PUBLIC src/app)
@@ -85,14 +86,19 @@ target_link_libraries(panacee PRIVATE panacee_ui)
 add_executable(panacee-connecteur src/app/connector_main.cpp)
 target_link_libraries(panacee-connecteur PRIVATE panacee_ui)
 
-# Extension Firefox, à signer par Mozilla pour une installation permanente.
-file(GLOB FIREFOX_FILES CONFIGURE_DEPENDS RELATIVE ${CMAKE_SOURCE_DIR}/connecteurs/firefox
-     ${CMAKE_SOURCE_DIR}/connecteurs/firefox/*)
-list(TRANSFORM FIREFOX_FILES PREPEND ${CMAKE_SOURCE_DIR}/connecteurs/firefox/ OUTPUT_VARIABLE FIREFOX_PATHS)
-add_custom_command(OUTPUT panacee-firefox.xpi
-  COMMAND ${CMAKE_COMMAND} -E tar cf ${CMAKE_BINARY_DIR}/panacee-firefox.xpi --format=zip ${FIREFOX_FILES}
-  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/connecteurs/firefox DEPENDS ${FIREFOX_PATHS} VERBATIM)
-add_custom_target(extension-firefox ALL DEPENDS panacee-firefox.xpi)
+# Extensions : le même code pour les deux, seul le manifeste change.
+set(COMMUN ${CMAKE_SOURCE_DIR}/connecteurs/commun)
+foreach(application firefox thunderbird)
+  set(MANIFESTE ${CMAKE_SOURCE_DIR}/connecteurs/${application}/manifest.json)
+  set(PAQUET ${CMAKE_BINARY_DIR}/extension-${application})
+  add_custom_command(OUTPUT panacee-${application}.xpi
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${PAQUET}
+    COMMAND ${CMAKE_COMMAND} -E copy ${COMMUN}/champ.js ${COMMUN}/fond.js ${COMMUN}/panacee.svg ${MANIFESTE} ${PAQUET}
+    COMMAND ${CMAKE_COMMAND} -E chdir ${PAQUET} ${CMAKE_COMMAND} -E tar cf
+            ${CMAKE_BINARY_DIR}/panacee-${application}.xpi --format=zip champ.js fond.js manifest.json panacee.svg
+    DEPENDS ${COMMUN}/champ.js ${COMMUN}/fond.js ${COMMUN}/panacee.svg ${MANIFESTE} VERBATIM)
+  add_custom_target(extension-${application} ALL DEPENDS panacee-${application}.xpi)
+endforeach()
 
 install(TARGETS panacee panacee-cli panacee-connecteur)
 install(FILES data/panacee.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)

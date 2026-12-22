@@ -360,10 +360,9 @@ void CorrectorWindow::attach(Connector *connector)
 {
     m_connector = connector;
     m_done->setIcon(icon("mail-reply-sender"));
-    m_done->setText(tr("Remplacer dans Firefox"));
     m_openAction->setEnabled(false);
-    connect(connector, &Connector::disconnected, this, [this] {
-        leaveConnector(tr("Firefox n'est plus connecté. Votre texte est toujours ici : copiez-le pour le récupérer."));
+    connect(connector, &Connector::disconnected, this, [this, connector] {
+        leaveConnector(tr("%1 n'est plus connecté. Votre texte est toujours ici : copiez-le pour le récupérer.").arg(connector->application()));
     });
     connect(connector, &Connector::replaced, this, [this] {
         m_replyTimeout.stop();
@@ -376,8 +375,8 @@ void CorrectorWindow::attach(Connector *connector)
     });
     m_replyTimeout.setSingleShot(true);
     m_replyTimeout.setInterval(20'000);
-    connect(&m_replyTimeout, &QTimer::timeout, this, [this] {
-        leaveConnector(tr("Firefox ne répond pas. Votre texte est toujours ici : copiez-le pour le récupérer."));
+    connect(&m_replyTimeout, &QTimer::timeout, connector, [this, connector] {
+        leaveConnector(tr("%1 ne répond pas. Votre texte est toujours ici : copiez-le pour le récupérer.").arg(connector->application()));
     });
 }
 
@@ -385,7 +384,9 @@ void CorrectorWindow::receive(const QString &text, const QString &title, int sel
 {
     setText(text);
     m_received = this->text(); // mêmes positions que l'original, sauts de ligne unifiés
-    setWindowTitle(tr("%1[*] – Firefox – Panacée").arg(title.isEmpty() ? tr("Champ de texte") : title.simplified().left(80)));
+    const QString application = m_connector ? m_connector->application() : QString();
+    m_done->setText(tr("Remplacer dans %1").arg(application));
+    setWindowTitle((title.isEmpty() ? application : title.simplified().left(80) + u" – "_s + application) + tr("[*] – Panacée"));
     const int size = int(m_received.size());
     if (selectionLength > 0 && selectionStart >= 0 && selectionStart < size) {
         QTextCursor c(m_edit->document());
@@ -417,7 +418,7 @@ void CorrectorWindow::sendBack()
     }
     m_edit->setReadOnly(true);
     m_done->setEnabled(false);
-    m_replyTimeout.start(); // la fenêtre se ferme quand Firefox confirme
+    m_replyTimeout.start(); // la fenêtre se ferme quand l'autre application confirme
 }
 
 // Retour impossible : la fenêtre redevient un éditeur ordinaire, le texte est gardé.
@@ -425,6 +426,7 @@ void CorrectorWindow::leaveConnector(const QString &message)
 {
     if (!m_connector)
         return;
+    const QString application = m_connector->application();
     m_connector = nullptr;
     m_replyTimeout.stop();
     m_edit->setReadOnly(m_center->currentIndex() == 1);
@@ -435,7 +437,7 @@ void CorrectorWindow::leaveConnector(const QString &message)
     m_message = message;
     updateControls();
     if (isVisible()) {
-        auto *box = new QMessageBox(QMessageBox::Warning, tr("Retour vers Firefox"), message, QMessageBox::Ok, this);
+        auto *box = new QMessageBox(QMessageBox::Warning, tr("Retour vers %1").arg(application), message, QMessageBox::Ok, this);
         box->setAttribute(Qt::WA_DeleteOnClose);
         box->open();
     }
@@ -492,7 +494,7 @@ bool CorrectorWindow::maybeSave()
     if (!m_edit->document()->isModified() || text().trimmed().isEmpty())
         return true;
     if (m_connector) {
-        QMessageBox box(QMessageBox::Question, tr("Texte modifié"), tr("Remplacer le texte dans Firefox ?"),
+        QMessageBox box(QMessageBox::Question, tr("Texte modifié"), tr("Remplacer le texte dans %1 ?").arg(m_connector->application()),
                         QMessageBox::NoButton, this);
         QPushButton *replace = box.addButton(tr("Remplacer"), QMessageBox::AcceptRole);
         QPushButton *discard = box.addButton(tr("Abandonner"), QMessageBox::DestructiveRole);

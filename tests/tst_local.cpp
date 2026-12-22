@@ -72,6 +72,20 @@ private slots:
         QCOMPARE(r.issues[0].correction, u"leurs"_s);
         QCOMPARE(r.issues[1].correction, u"m'a"_s);
     }
+    void wrappedLines()
+    {
+        LocalProvider p({}, LocalProvider::OwnOnly);
+        for (const QString &nl : {u"\n"_s, u" \n"_s}) { // la seconde : courriels « format=flowed »
+            const QString text = u"Les enfants que j'ai vus hier dans le grand parc de la ville près de la"_s + nl + u"maison était très contents."_s;
+            CheckResult r;
+            bool ended = false;
+            p.check(text, {}, [&](const CheckResult &x) { r = x; ended = true; });
+            QTRY_VERIFY(ended);
+            QCOMPARE(r.issues.size(), 1);
+            QCOMPARE(r.issues[0].correction, u"étaient"_s);
+            QCOMPARE(text.sliced(r.issues[0].start, r.issues[0].length), u"était"_s);
+        }
+    }
     void englishIsAsynchronous()
     {
         LocalProvider p;

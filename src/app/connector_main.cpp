@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Programme lancé par l'extension du navigateur : une fenêtre par texte à corriger.
+// Programme lancé par l'extension de Firefox ou de Thunderbird : une fenêtre par texte à corriger.
 #include "connector.h"
 #include "correctorwindow.h"
 #include "settings.h"
@@ -13,7 +13,7 @@ using namespace Qt::StringLiterals;
 
 int main(int argc, char *argv[])
 {
-    // Le navigateur tue le programme qu'il a lancé dès qu'il se ferme. La fenêtre vit
+    // Firefox et Thunderbird tuent le programme qu'ils ont lancé dès qu'ils se ferment. La fenêtre vit
     // donc dans un processus détaché, pour qu'un texte en cours ne soit jamais perdu.
     const pid_t child = fork();
     if (child > 0) {
@@ -34,7 +34,7 @@ int main(int argc, char *argv[])
     app.setDesktopFileName(u"panacee"_s);
     app.setWindowIcon(QIcon::fromTheme(u"panacee"_s, QIcon::fromTheme(u"tools-check-spelling"_s)));
 
-    Connector connector(STDIN_FILENO, STDOUT_FILENO);
+    ExtensionConnector connector(STDIN_FILENO, STDOUT_FILENO);
     CorrectorWindow window(&Settings::createProvider);
     window.attach(&connector);
     app.setQuitOnLastWindowClosed(false); // rien n'est affiché avant l'arrivée du texte

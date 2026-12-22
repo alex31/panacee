@@ -25,11 +25,17 @@ void setStyleEnabled(bool on);
 Style::Options styleOptions();
 void setStyleOptions(const Style::Options &options);
 
-// Déclare Panacée auprès de Firefox pour l'utilisateur courant.
-QString firefoxManifestPath();
-bool firefoxConnectorInstalled();
-bool installFirefoxConnector(QString *error);
-bool removeFirefoxConnector(QString *error);
+// Déclare Panacée auprès de Firefox et de Thunderbird, pour l'utilisateur courant.
+QString extensionManifestPath();
+bool extensionConnectorInstalled();
+bool installExtensionConnector(QString *error);
+bool removeExtensionConnector(QString *error);
+void refreshExtensionManifest(); // après une mise à jour qui accepte une extension de plus
+
+// Fait de Panacée l'« éditeur externe » de Claws Mail.
+enum class Claws { Missing, Off, On };
+Claws clawsConnector(QString *currentEditor = nullptr); // éditeur choisi par l'utilisateur, s'il y en a un
+bool setClawsConnector(bool on, QString *error);
 
 std::shared_ptr<Provider> createProvider(Config::Engine engine, QString *error);
 }
@@ -41,9 +47,9 @@ public:
     void accept() override;
 
 private:
-    void updateFirefox();
-    class QLabel *m_firefoxState;
-    class QPushButton *m_firefoxButton;
+    void updateConnectors();
+    class QLabel *m_extensionState, *m_clawsState;
+    class QPushButton *m_extensionButton, *m_clawsButton;
     QLineEdit *m_key;
     QComboBox *m_engine, *m_model, *m_effort;
     QPlainTextEdit *m_words;

@@ -4,8 +4,12 @@
 // Lit et modifie le champ de texte de la page. Injecté seulement à la demande.
 if (!window.panacee) {
   window.panacee = (() => {
-    // Textes cités dans un courriel : ce ne sont pas ceux de l'utilisateur.
-    const CITATIONS = "blockquote[type=cite], .gmail_quote, .moz-cite-prefix";
+    // Textes d'un courriel que l'utilisateur n'écrit pas : citations, message transféré, signature.
+    const CITATIONS =
+      "blockquote[type=cite], .gmail_quote, .moz-cite-prefix, .moz-forward-container, .moz-signature, [_moz_quote]";
+    // Thunderbird, message en texte brut : un cadre de lignes commençant par « > ».
+    const citation = (e, style) =>
+      e.matches(CITATIONS) || (e.localName === "span" && style.display === "block" && /^\s*>/.test(e.textContent));
     let champ = null; // { element, riche, texte, jeton }
 
     const pause = (ms) => new Promise((fin) => setTimeout(fin, ms));
@@ -48,7 +52,7 @@ if (!window.panacee) {
         const exclu =
           style.display === "none" ||
           noeud.matches("script, style, textarea, select, button") ||
-          (noeud !== racine && (!noeud.isContentEditable || noeud.matches(CITATIONS)));
+          (noeud !== racine && (!noeud.isContentEditable || citation(noeud, style)));
         const bloc = noeud !== racine && !/^(inline|contents)/.test(style.display);
         if (exclu) {
           if (bloc) sautDeBloc();
@@ -98,10 +102,12 @@ if (!window.panacee) {
       }
     }
 
-    function capturer(idElement) {
+    // message : la page entière est un courriel en cours de rédaction.
+    function capturer(idElement, message) {
+      if (message) idElement = null;
       const parMenu = idElement !== null && idElement !== undefined;
-      const e = parMenu ? browser.menus.getTargetElement(idElement) : elementActif();
-      const actif = parMenu || cadreActif();
+      const e = message ? document.body : parMenu ? browser.menus.getTargetElement(idElement) : elementActif();
+      const actif = message || parMenu || cadreActif();
       if (!e || e.localName === "iframe" || e.localName === "frame") return { actif: false };
 
       let element = e;
@@ -117,9 +123,10 @@ if (!window.panacee) {
       } else {
         return { actif, refus: "Placez d'abord le curseur dans un champ de texte." };
       }
-      const nouveau = { element, riche, jeton: crypto.randomUUID() };
+      // randomUUID() n'existe pas dans les pages http:// ni dans un message de Thunderbird.
+      const nouveau = { element, riche, jeton: crypto.getRandomValues(new Uint32Array(4)).join("-") };
       nouveau.texte = lire(nouveau);
-      if (!nouveau.texte.trim()) return { actif, refus: "Ce champ est vide." };
+      if (!nouveau.texte.trim()) return { actif, refus: message ? "Le message est vide." : "Ce champ est vide." };
       champ = nouveau;
       return { actif, texte: champ.texte, selection: selectionDans(champ), jeton: champ.jeton };
     }

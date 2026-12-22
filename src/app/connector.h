@@ -5,26 +5,39 @@
 #include <QObject>
 #include <QSocketNotifier>
 
-// Dialogue avec une extension de navigateur (« native messaging ») : des messages
-// JSON précédés de leur taille sur 4 octets, sur deux descripteurs de fichier.
-//
-//   extension -> Panacée : {"type":"corriger","texte":"...","titre":"...",
-//                          "selection":{"debut","longueur"}}   (facultatif)
-//   Panacée -> extension : {"type":"remplacer","modifications":[{"debut","longueur","texte"}]}
-//   extension -> Panacée : {"type":"fait"} ou {"type":"erreur","message":"..."}
+// Application d'où vient le texte, et où il retourne une fois corrigé.
 class Connector : public QObject {
     Q_OBJECT
 public:
-    Connector(int input, int output, QObject *parent = nullptr);
-    bool connected() const { return m_connected; }
-    // Retourne faux si le message ne peut pas partir (trop gros, navigateur fermé).
-    bool replace(const QList<Issue> &changes, QString *error);
+    using QObject::QObject;
+    QString application() const { return m_application; } // « Firefox », « Claws Mail »…
+    // Les modifications portent sur le texte reçu. Faux si elles ne peuvent pas partir.
+    // Sinon, `replaced` ou `refused` suit.
+    virtual bool replace(const QList<Issue> &changes, QString *error) = 0;
 
 signals:
     void textReceived(const QString &text, const QString &title, int selectionStart, int selectionLength);
     void replaced();
     void refused(const QString &message);
     void disconnected();
+
+protected:
+    QString m_application;
+};
+
+// Dialogue avec l'extension de Firefox ou de Thunderbird (« native messaging ») : des messages
+// JSON précédés de leur taille sur 4 octets, sur deux descripteurs de fichier.
+//
+//   extension -> Panacée : {"type":"corriger","application":"Firefox","texte":"...","titre":"...",
+//                          "selection":{"debut","longueur"}}   (facultatif)
+//   Panacée -> extension : {"type":"remplacer","modifications":[{"debut","longueur","texte"}]}
+//   extension -> Panacée : {"type":"fait"} ou {"type":"erreur","message":"..."}
+class ExtensionConnector : public Connector {
+    Q_OBJECT
+public:
+    ExtensionConnector(int input, int output, QObject *parent = nullptr);
+    bool connected() const { return m_connected; }
+    bool replace(const QList<Issue> &changes, QString *error) override; // faux : trop gros, ou application fermée
 
 private:
     void readAvailable();

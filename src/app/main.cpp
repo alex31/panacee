@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "correctorwindow.h"
 #include "dictionarywindow.h"
+#include "mailfile.h"
 #include "settings.h"
 #include <QApplication>
 #include <QClipboard>
 #include <QCommandLineParser>
 #include <QIcon>
 #include <QLibraryInfo>
+#include <QMessageBox>
 #include <QTimer>
 #include <QTranslator>
 
@@ -36,7 +38,8 @@ int main(int argc, char *argv[])
     const QCommandLineOption check({u"c"_s, u"corriger"_s},
                                    QObject::tr("Lance la correction dès l'ouverture (envoie le texte au moteur)."));
     const QCommandLineOption dictionary(u"dictionnaire"_s, QObject::tr("Ouvre les dictionnaires, au besoin sur le mot donné."));
-    parser.addOptions({clipboard, check, dictionary});
+    const QCommandLineOption message(u"message"_s, QObject::tr("Corrige un message de Claws Mail, puis lui rend la main."));
+    parser.addOptions({clipboard, check, dictionary, message});
     parser.addPositionalArgument(u"fichier"_s, QObject::tr("Texte à ouvrir"), u"[fichier]"_s);
     parser.process(app);
 
@@ -48,6 +51,23 @@ int main(int argc, char *argv[])
     }
 
     CorrectorWindow window(&Settings::createProvider);
+    if (parser.isSet(message)) {
+        MailFile mail(u"Claws Mail"_s);
+        QString error;
+        if (!mail.open(parser.positionalArguments().value(0), &error))
+            QMessageBox::warning(nullptr, QObject::tr("Message"), error);
+        else if (mail.text().trimmed().isEmpty())
+            QMessageBox::information(nullptr, QObject::tr("Message"), QObject::tr("Il n'y a pas encore de texte à corriger dans ce message."));
+        else {
+            window.attach(&mail);
+            window.receive(mail.text(), QObject::tr("Message"));
+            window.show();
+            window.run();
+            return app.exec();
+        }
+        return 0; // le message n'a pas changé
+    }
+    Settings::refreshExtensionManifest();
     window.show();
     const QStringList files = parser.positionalArguments();
     // Différé : sous Wayland, le presse-papiers n'est lisible qu'une fois la fenêtre active.

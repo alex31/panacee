@@ -21,6 +21,7 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QSettings>
+#include <unistd.h>
 
 using namespace Qt::StringLiterals;
 
@@ -74,46 +75,139 @@ void setStyleOptions(const Style::Options &o)
     s.setValue(u"style/mots_par_phrase"_s, o.longSentenceWords);
 }
 
-QString firefoxManifestPath()
+QString extensionManifestPath()
 {
     return QDir::homePath() + u"/.mozilla/native-messaging-hosts/panacee.json"_s;
 }
 
 static QString connectorProgram() { return QCoreApplication::applicationDirPath() + u"/panacee-connecteur"_s; }
 
-bool firefoxConnectorInstalled()
+static QJsonObject extensionManifest()
 {
-    QFile file(firefoxManifestPath());
-    return file.open(QIODevice::ReadOnly)
-        && QJsonDocument::fromJson(file.readAll()).object()[u"path"].toString() == connectorProgram();
+    return {{u"name"_s, u"panacee"_s},
+            {u"description"_s, u"Correcteur Panacée"_s},
+            {u"path"_s, connectorProgram()},
+            {u"type"_s, u"stdio"_s},
+            {u"allowed_extensions"_s, QJsonArray{u"connecteur-firefox@panacee"_s, u"connecteur-thunderbird@panacee"_s}}};
 }
 
-bool installFirefoxConnector(QString *error)
+static QJsonObject installedManifest()
+{
+    QFile file(extensionManifestPath());
+    return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+}
+
+bool extensionConnectorInstalled() { return installedManifest()[u"path"].toString() == connectorProgram(); }
+
+bool installExtensionConnector(QString *error)
 {
     if (!QFileInfo(connectorProgram()).isExecutable()) {
         *error = QObject::tr("%1 est introuvable.").arg(connectorProgram());
         return false;
     }
-    const QJsonObject manifest{{u"name"_s, u"panacee"_s},
-                               {u"description"_s, u"Correcteur Panacée"_s},
-                               {u"path"_s, connectorProgram()},
-                               {u"type"_s, u"stdio"_s},
-                               {u"allowed_extensions"_s, QJsonArray{u"connecteur-firefox@panacee"_s}}};
-    QDir().mkpath(QFileInfo(firefoxManifestPath()).path());
-    QSaveFile file(firefoxManifestPath());
-    if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(manifest).toJson()) < 0 || !file.commit()) {
-        *error = firefoxManifestPath() + u" : "_s + file.errorString();
+    QDir().mkpath(QFileInfo(extensionManifestPath()).path());
+    QSaveFile file(extensionManifestPath());
+    if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(extensionManifest()).toJson()) < 0 || !file.commit()) {
+        *error = extensionManifestPath() + u" : "_s + file.errorString();
         return false;
     }
     return true;
 }
 
-bool removeFirefoxConnector(QString *error)
+bool removeExtensionConnector(QString *error)
 {
-    if (QFile::remove(firefoxManifestPath()))
+    if (QFile::remove(extensionManifestPath()))
         return true;
-    *error = QObject::tr("Impossible de supprimer %1").arg(firefoxManifestPath());
+    *error = QObject::tr("Impossible de supprimer %1").arg(extensionManifestPath());
     return false;
+}
+
+void refreshExtensionManifest()
+{
+    QString error;
+    if (extensionConnectorInstalled() && installedManifest() != extensionManifest())
+        installExtensionConnector(&error);
+}
+
+// --- Claws Mail -------------------------------------------------------------
+
+static const QByteArray kClawsKey = "ext_editor_command=";
+
+static QString clawsConfigPath() { return QDir::homePath() + u"/.claws-mail/clawsrc"_s; }
+
+static QByteArray clawsCommand()
+{
+    return "'" + (QCoreApplication::applicationDirPath() + u"/panacee"_s).toUtf8() + "' --message '%s'";
+}
+
+// Claws Mail réécrit ses réglages en se fermant : les nôtres seraient perdus.
+static bool clawsRunning()
+{
+    for (const QString &pid : QDir(u"/proc"_s).entryList({u"[0-9]*"_s}, QDir::Dirs)) {
+        QFile name(u"/proc/"_s + pid + u"/comm"_s);
+        if (QFileInfo(u"/proc/"_s + pid).ownerId() == getuid() && name.open(QIODevice::ReadOnly) && name.readAll().trimmed() == "claws-mail")
+            return true;
+    }
+    return false;
+}
+
+static QByteArrayList clawsLines()
+{
+    QFile file(clawsConfigPath());
+    return file.open(QIODevice::ReadOnly) ? file.readAll().split('\n') : QByteArrayList();
+}
+
+static qsizetype clawsLine(const QByteArrayList &lines)
+{
+    for (qsizetype i = 0; i < lines.size(); ++i)
+        if (lines[i].startsWith(kClawsKey))
+            return i;
+    return -1;
+}
+
+Claws clawsConnector(QString *currentEditor)
+{
+    const QByteArrayList lines = clawsLines();
+    if (lines.isEmpty())
+        return Claws::Missing;
+    const qsizetype i = clawsLine(lines);
+    const QByteArray command = i < 0 ? QByteArray() : lines[i].mid(kClawsKey.size());
+    if (command == clawsCommand())
+        return Claws::On;
+    // « gedit » est le réglage d'origine, pas un choix ; une Panacée déplacée se remplace aussi.
+    if (currentEditor && !command.isEmpty() && command != "gedit '%s'" && !command.contains("/panacee' --message"))
+        *currentEditor = QString::fromUtf8(command);
+    return Claws::Off;
+}
+
+bool setClawsConnector(bool on, QString *error)
+{
+    if (clawsRunning()) {
+        *error = QObject::tr("Fermez d'abord Claws Mail : il réécrit ses réglages en se fermant.");
+        return false;
+    }
+    QByteArrayList lines = clawsLines();
+    const qsizetype i = clawsLine(lines);
+    QSettings s;
+    if (on) {
+        QString previous;
+        clawsConnector(&previous);
+        if (!previous.isEmpty())
+            s.setValue(u"claws/editeur_precedent"_s, previous);
+    }
+    const QByteArray line = kClawsKey + (on ? clawsCommand() : s.value(u"claws/editeur_precedent"_s, u"gedit '%s'"_s).toString().toUtf8());
+    if (i >= 0)
+        lines[i] = line;
+    else
+        lines.insert(lines.indexOf("[Common]") + 1, line);
+    QSaveFile file(clawsConfigPath());
+    if (!file.open(QIODevice::WriteOnly) || file.write(lines.join('\n')) < 0 || !file.commit()) {
+        *error = clawsConfigPath() + u" : "_s + file.errorString();
+        return false;
+    }
+    if (!on)
+        s.remove(u"claws/editeur_precedent"_s);
+    return true;
 }
 
 std::shared_ptr<Provider> createProvider(Config::Engine engine, QString *error)
@@ -193,21 +287,35 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
     grid->addWidget(m_longSentence, 3, 1);
     form->addRow(tr("Typographie et style :"), grid);
 
-    m_firefoxState = new QLabel;
-    m_firefoxButton = new QPushButton;
-    m_firefoxButton->setAutoDefault(false);
-    connect(m_firefoxButton, &QPushButton::clicked, this, [this] {
-        QString error;
-        if (!(Settings::firefoxConnectorInstalled() ? Settings::removeFirefoxConnector(&error)
-                                                    : Settings::installFirefoxConnector(&error)))
-            QMessageBox::warning(this, windowTitle(), error);
-        updateFirefox();
+    const auto connectorRow = [&](const QString &label, QLabel *&state, QPushButton *&button, auto toggle) {
+        state = new QLabel;
+        state->setWordWrap(true);
+        button = new QPushButton;
+        button->setAutoDefault(false);
+        connect(button, &QPushButton::clicked, this, [this, toggle] {
+            if (QString error; !toggle(&error) && !error.isEmpty())
+                QMessageBox::warning(this, windowTitle(), error);
+            updateConnectors();
+        });
+        auto *row = new QHBoxLayout;
+        row->addWidget(state, 1);
+        row->addWidget(button, 0, Qt::AlignTop);
+        form->addRow(label, row);
+    };
+    connectorRow(tr("Firefox et Thunderbird :"), m_extensionState, m_extensionButton, [](QString *error) {
+        return Settings::extensionConnectorInstalled() ? Settings::removeExtensionConnector(error)
+                                                       : Settings::installExtensionConnector(error);
     });
-    auto *firefox = new QHBoxLayout;
-    firefox->addWidget(m_firefoxState, 1);
-    firefox->addWidget(m_firefoxButton);
-    form->addRow(tr("Connecteur Firefox :"), firefox);
-    updateFirefox();
+    connectorRow(tr("Claws Mail :"), m_clawsState, m_clawsButton, [this](QString *error) {
+        QString editor;
+        const bool on = Settings::clawsConnector(&editor) != Settings::Claws::On;
+        if (on && !editor.isEmpty()
+            && QMessageBox::question(this, windowTitle(), tr("Claws Mail utilise déjà un éditeur externe :\n%1\n\nLe remplacer par Panacée ? "
+                                                             "Il sera remis si vous désactivez le connecteur.").arg(editor)) != QMessageBox::Yes)
+            return false;
+        return Settings::setClawsConnector(on, error);
+    });
+    updateConnectors();
 
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::accept);
@@ -216,11 +324,17 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
     resize(600, 560);
 }
 
-void SettingsDialog::updateFirefox()
+void SettingsDialog::updateConnectors()
 {
-    const bool installed = Settings::firefoxConnectorInstalled();
-    m_firefoxState->setText(installed ? tr("Activé") : tr("Désactivé"));
-    m_firefoxButton->setText(installed ? tr("Désactiver") : tr("Activer"));
+    const bool installed = Settings::extensionConnectorInstalled();
+    m_extensionState->setText(installed ? tr("Activé") : tr("Désactivé"));
+    m_extensionButton->setText(installed ? tr("Désactiver") : tr("Activer"));
+    const Settings::Claws claws = Settings::clawsConnector();
+    m_clawsState->setText(claws == Settings::Claws::On  ? tr("Activé : Ctrl+Maj+X dans la fenêtre de rédaction")
+                          : claws == Settings::Claws::Off ? tr("Désactivé")
+                                                          : tr("Pas encore configuré sur cet ordinateur"));
+    m_clawsButton->setText(claws == Settings::Claws::On ? tr("Désactiver") : tr("Activer"));
+    m_clawsButton->setEnabled(claws != Settings::Claws::Missing);
 }
 
 void SettingsDialog::accept()

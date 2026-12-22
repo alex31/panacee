@@ -5,6 +5,7 @@
 #include "connector.h"
 #include "correctorwindow.h"
 #include "dictionarywindow.h"
+#include "mailfile.h"
 #include "settings.h"
 #include <QAction>
 #include <QClipboard>
@@ -26,6 +27,7 @@
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTemporaryDir>
+#include <QScopeGuard>
 #include <QTest>
 #include <QTextBrowser>
 #include <QTimer>
@@ -549,7 +551,7 @@ private slots:
             for (char c : f) // octet par octet : le découpage des lectures ne doit rien changer
                 QCOMPARE(::write(in[1], &c, 1), 1);
         };
-        Connector link(in[0], out[1]);
+        ExtensionConnector link(in[0], out[1]);
         m_w->attach(&link);
         connect(&link, &Connector::textReceived, m_w.get(), [&](const QString &t, const QString &title, int start, int length) {
             m_w->receive(t, title, start, length);
@@ -583,6 +585,123 @@ private slots:
         }
         if (!reply.isEmpty()) ::close(in[1]);
         ::close(in[0]); ::close(out[0]); ::close(out[1]);
+    }
+    void mailFile_data()
+    {
+        QTest::addColumn<QString>("mail");
+        QTest::addColumn<QString>("own");
+        QTest::newRow("simple") << u"Une pomme.\n"_s << u"Une pomme.\n"_s;
+        QTest::newRow("sans saut final") << u"Une pomme"_s << u"Une pomme"_s;
+        QTest::newRow("citation, réponse intercalée, signature")
+            << u"Bonjour,\n\nLe mar. 12 mai 2026,\nUntel <u@x.fr> a écrit :\n\n> une pomme\n> deux\nMa pomme\n> une pomme\n\nEncore une pomme\n-- \nMoi, une pomme\n"_s
+            << u"Bonjour,\n\nMa pomme\n\nEncore une pomme\n"_s;
+        QTest::newRow("deux points qui sont à moi") << u"Je réponds :\n\n> une pomme\nUne pomme"_s << u"Je réponds :\n\nUne pomme"_s;
+        QTest::newRow("message transféré") << u"Une pomme.\n\nDébut du message transféré :\n\nDate: hier\n\nUne pomme."_s << u"Une pomme.\n\n"_s;
+        QTest::newRow("début de ligne après citation") << u"> x\npomme rouge\n"_s << u"pomme rouge\n"_s;
+    }
+    void mailFile()
+    {
+        QFETCH(QString, mail);
+        QFETCH(QString, own);
+        const QString path = m_dir.filePath(u"tmpmsg.0x1"_s);
+        const auto write = [&](const QString &t) { QFile f(path); QVERIFY(f.open(QIODevice::WriteOnly)); f.write(t.toUtf8()); f.setPermissions(QFile::ReadOwner | QFile::WriteOwner); };
+        const auto read = [&] { QFile f(path); return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString(); };
+        write(mail);
+        MailFile file(u"Claws Mail"_s);
+        QString error;
+        QVERIFY(file.open(path, &error));
+        QCOMPARE(file.text(), own);
+        m_w->attach(&file);
+        m_w->receive(file.text(), u"Message"_s);
+        QCOMPARE(m_w->m_done->text(), u"Remplacer dans Claws Mail"_s);
+        m_w->run();
+        QTRY_VERIFY(!m_w->m_session.running());
+        m_w->acceptAll();
+        m_w->sendBack();
+        QTRY_VERIFY(!m_w->isVisible());
+        QString expected = mail; // seules mes lignes changent
+        QStringList lines = expected.split(u'\n');
+        const QStringList mine = own.split(u'\n');
+        bool forwarded = false, signature = false;
+        for (QString &l : lines) {
+            forwarded |= l.startsWith(u"Début du message"_s);
+            signature |= l == u"-- "_s;
+            if (!forwarded && !signature && !l.startsWith(u'>') && mine.contains(l)) l.replace(u"pomme"_s, u"pommes"_s);
+        }
+        QCOMPARE(read(), lines.join(u'\n'));
+        QCOMPARE(QFile::permissions(path) & (QFile::ReadGroup | QFile::ReadOther), QFile::Permissions());
+    }
+    void mailFileEdits()
+    {
+        const QString path = m_dir.filePath(u"tmpmsg.0x2"_s);
+        const auto apply = [&](const QString &mail, const QList<Issue> &changes) {
+            QFile f(path); if (!f.open(QIODevice::WriteOnly)) return QString(); f.write(mail.toUtf8()); f.close();
+            MailFile file(u"Claws Mail"_s); QString error;
+            if (!file.open(path, &error) || !file.replace(changes, &error)) return error;
+            return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        };
+        const auto change = [](qsizetype start, qsizetype length, const QString &t) { Issue i; i.start = start; i.length = length; i.correction = t; return i; };
+        QCOMPARE(apply(u"ab\n> q\ncd"_s, {change(5, 0, u"!"_s)}), u"ab\n> q\ncd!"_s);
+        QCOMPARE(apply(u"ab\n> q\ncd"_s, {change(3, 0, u"X"_s)}), u"ab\n> q\nXcd"_s);
+        QCOMPARE(apply(u"ab\n> q\ncd"_s, {change(0, 0, u"X"_s), change(2, 0, u"Y"_s)}), u"XabY\n> q\ncd"_s);
+        QCOMPARE(apply(u"ab\n> q\ncd"_s, {change(1, 3, u"-"_s)}), u"a-> q\nd"_s); // la citation reste
+        QVERIFY(apply(u"ab"_s, {change(1, 9, u"X"_s)}).startsWith(u"Position"_s));
+        // Fichier disparu ou changé pendant la correction : rien n'est écrit.
+        QFile f(path); QVERIFY(f.open(QIODevice::WriteOnly)); f.write("Une pomme"); f.close();
+        MailFile file(u"Claws Mail"_s); QString error;
+        QVERIFY(file.open(path, &error));
+        QVERIFY(QFile::remove(path));
+        QVERIFY(!file.replace({change(0, 0, u"X"_s)}, &error));
+        QVERIFY(!QFile::exists(path));
+        QVERIFY(f.open(QIODevice::WriteOnly)); f.write("\xE9t\xE9"); f.close();
+        QVERIFY(!file.open(path, &error)); // pas de l'UTF-8
+    }
+    void clawsSettings()
+    {
+        const QByteArray home = qgetenv("HOME");
+        QTemporaryDir temporary;
+        qputenv("HOME", temporary.path().toUtf8());
+        const auto restore = qScopeGuard([&] { qputenv("HOME", home); });
+        QCOMPARE(Settings::clawsConnector(), Settings::Claws::Missing);
+        QVERIFY(QDir().mkpath(temporary.filePath(u".claws-mail"_s)));
+        QFile f(temporary.filePath(u".claws-mail/clawsrc"_s));
+        const auto write = [&](const QByteArray &t) { QVERIFY(f.open(QIODevice::WriteOnly)); f.write(t); f.close(); };
+        const auto read = [&] { f.open(QIODevice::ReadOnly); const QByteArray t = f.readAll(); f.close(); return t; };
+        QString error, editor;
+        const QByteArray original = "[Common]\nmail_x=1\next_editor_command=gvim -f '%s'\nmime_y=\xE9\n\n[Autre]\nz=2\n";
+        write(original);
+        QCOMPARE(Settings::clawsConnector(&editor), Settings::Claws::Off);
+        QCOMPARE(editor, u"gvim -f '%s'"_s);
+        if (!Settings::setClawsConnector(true, &error)) QSKIP("Claws Mail est ouvert");
+        QCOMPARE(Settings::clawsConnector(), Settings::Claws::On);
+        QVERIFY(read().contains("/panacee' --message '%s'\nmime_y=\xE9\n\n[Autre]\nz=2\n"));
+        QVERIFY(Settings::setClawsConnector(false, &error));
+        QCOMPARE(read(), original); // rien d'autre n'a bougé
+        editor.clear();
+        write("[Common]\next_editor_command=gedit '%s'\n");
+        Settings::clawsConnector(&editor);
+        QVERIFY(editor.isEmpty()); // réglage d'origine : pas de question à poser
+        write("[Common]\na=1\n");
+        QVERIFY(Settings::setClawsConnector(true, &error));
+        QCOMPARE(Settings::clawsConnector(), Settings::Claws::On);
+    }
+    void extensionManifest()
+    {
+        const QByteArray home = qgetenv("HOME");
+        QTemporaryDir temporary;
+        qputenv("HOME", temporary.path().toUtf8());
+        const auto restore = qScopeGuard([&] { qputenv("HOME", home); });
+        Settings::refreshExtensionManifest();
+        QVERIFY(!QFile::exists(Settings::extensionManifestPath())); // jamais activé : on ne crée rien
+        QVERIFY(QDir().mkpath(QFileInfo(Settings::extensionManifestPath()).path()));
+        QFile f(Settings::extensionManifestPath());
+        const QString program = QCoreApplication::applicationDirPath() + u"/panacee-connecteur"_s;
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(QJsonDocument(QJsonObject{{u"path"_s, program}, {u"allowed_extensions"_s, QJsonArray{u"connecteur-firefox@panacee"_s}}}).toJson());
+        f.close();
+        Settings::refreshExtensionManifest();
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QVERIFY(f.readAll().contains("connecteur-thunderbird@panacee"));
     }
     void copyAndCloseKeepsNbsp()
     {

@@ -10,16 +10,17 @@ using namespace Qt::StringLiterals;
 
 namespace {
 constexpr quint32 kMaxIncoming = 64 * 1024 * 1024;
-constexpr qsizetype kMaxOutgoing = 1024 * 1024; // limite imposée par Firefox
+constexpr qsizetype kMaxOutgoing = 1024 * 1024; // limite imposée par Firefox et Thunderbird
 }
 
-Connector::Connector(int input, int output, QObject *parent)
-    : QObject(parent), m_input(input), m_output(output), m_notifier(input, QSocketNotifier::Read)
+ExtensionConnector::ExtensionConnector(int input, int output, QObject *parent)
+    : Connector(parent), m_input(input), m_output(output), m_notifier(input, QSocketNotifier::Read)
 {
-    connect(&m_notifier, &QSocketNotifier::activated, this, &Connector::readAvailable);
+    m_application = u"Firefox"_s; // les premières extensions ne le disaient pas
+    connect(&m_notifier, &QSocketNotifier::activated, this, &ExtensionConnector::readAvailable);
 }
 
-void Connector::drop()
+void ExtensionConnector::drop()
 {
     if (!m_connected)
         return;
@@ -28,7 +29,7 @@ void Connector::drop()
     emit disconnected();
 }
 
-void Connector::readAvailable()
+void ExtensionConnector::readAvailable()
 {
     char chunk[65536];
     const ssize_t n = ::read(m_input, chunk, sizeof chunk);
@@ -50,19 +51,21 @@ void Connector::readAvailable()
     }
 }
 
-void Connector::handle(const QJsonObject &message)
+void ExtensionConnector::handle(const QJsonObject &message)
 {
     const QString type = message[u"type"].toString();
-    if (type == u"corriger")
+    if (type == u"corriger") {
+        if (const QString application = message[u"application"].toString(); !application.isEmpty())
+            m_application = application.left(40);
         emit textReceived(message[u"texte"].toString(), message[u"titre"].toString(),
                           message[u"selection"][u"debut"].toInt(), message[u"selection"][u"longueur"].toInt());
-    else if (type == u"fait")
+    } else if (type == u"fait")
         emit replaced();
     else if (type == u"erreur")
         emit refused(message[u"message"].toString());
 }
 
-bool Connector::replace(const QList<Issue> &changes, QString *error)
+bool ExtensionConnector::replace(const QList<Issue> &changes, QString *error)
 {
     QJsonArray list;
     for (const Issue &c : changes)
@@ -71,7 +74,7 @@ bool Connector::replace(const QList<Issue> &changes, QString *error)
         QJsonDocument(QJsonObject{{u"type"_s, u"remplacer"_s}, {u"modifications"_s, list}})
             .toJson(QJsonDocument::Compact);
     if (json.size() > kMaxOutgoing) {
-        *error = tr("Les modifications sont trop volumineuses pour le navigateur.");
+        *error = tr("Les modifications sont trop volumineuses pour %1.").arg(m_application);
         return false;
     }
     const quint32 size = quint32(json.size());
@@ -84,6 +87,6 @@ bool Connector::replace(const QList<Issue> &changes, QString *error)
             drop();
     }
     if (!m_connected)
-        *error = tr("Le navigateur n'est plus connecté.");
+        *error = tr("%1 n'est plus connecté.").arg(m_application);
     return m_connected;
 }
