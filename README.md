@@ -163,6 +163,9 @@ La fiabilité de chaque règle se mesure ainsi, sur une phrase par ligne :
     build/panacee-entraineur abimer data/moteur/{lexique,analyseur,correcteur}.bin phrases.txt 0.1 > abimees.jsonl
     outils/fiabilite_grammalecte.py abimees.jsonl > alertes.jsonl
 
+`mots.bin` liste les mots du Wiktionnaire absents du lexique (`outils/dictionnaire/mots.py`) : ils
+ne sont pas signalés comme fautes. Ajoutez les vôtres dans `data/moteur/mots_ajoutes.txt`.
+
 Méthodes : Goldberg et Nivre, *A Dynamic Oracle for Arc-Eager Dependency Parsing*
 (COLING 2012) ; Rozovskaya et Roth, sur la correction par ensembles de confusion et
 l'ajout de fautes artificielles (BEA 2012, EACL 2014).
@@ -210,6 +213,7 @@ Données dont le moteur local est tiré :
 | Lexique Grammalecte / Dicollecte 7.7 | MPL 2.0 |
 | UD French GSD, ParisStories, Rhapsodie | CC BY-SA 4.0 |
 | UD French Sequoia | LGPL-LR |
+| Wiktionnaire (liste de mots) | CC BY-SA 4.0 |
 | Tatoeba | CC BY 2.0 |
 | Europarl v10 | voir statmt.org/europarl |
 

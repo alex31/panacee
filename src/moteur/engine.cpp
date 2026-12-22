@@ -33,6 +33,9 @@ bool Engine::read(const QString &directory)
         return false;
     m_confusions = std::make_unique<Confusions>(m_lexicon);
     m_corrector = std::make_unique<Corrector>(m_lexicon, *m_confusions, m_parser);
+    QFile added(directory + u"/mots_ajoutes.txt"_s);
+    m_words.load(data(u"mots.bin"_s), added.open(QIODevice::ReadOnly) ? QString::fromUtf8(added.readAll()) : QString());
+    m_corrector->setKnownWords(&m_words);
     if (QFile f(directory + u"/regles.txt"_s); f.open(QIODevice::ReadOnly))
         if (QString error; !m_rules.load(QString::fromUtf8(f.readAll()), &error))
             qWarning("%s", qPrintable(error));

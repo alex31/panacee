@@ -109,7 +109,6 @@ malgrés => malgré
 de part et d'autres => de part et d'autre
 quelque fois => quelquefois ## Au sens de « parfois », en un seul mot.
 long temps => longtemps
-aussi tôt que possible => aussitôt que possible
 voir même => voire même | voire ## « Voire » signifie « et même ».
 sans dessus dessous => sens dessus dessous
 sens dessus-dessous => sens dessus dessous
@@ -457,7 +456,7 @@ j-ai-du : <avoir> pas|plus|donc|aussi|encore|toujours|bien|sûrement|sans? [ du 
 
 # --- sûr, prêt, près, censé, voire, tant
 prêt-de-début : ^ [ prêt|prêts ] du|de|des|chez !#inf&!%pronoms&!%déterminants/la|l'|ma|mon|chez|notre|chaque => près ## « Près de » : à proximité.
-il-est-tant : il <être>&#3s [ tant ] de|d' %pronoms* @VERB-Inf|AUX-Inf => temps ## « Il est temps de » : le moment est venu.
+il-est-tant : il <être>&#3s [ tant ] de|d' %pronoms* #inf => temps ## « Il est temps de » : le moment est venu.
 grand-temps : il <être>&#3s [ grand tant|tan|tend ] de|d'|que|qu' => grand temps ## « Il est grand temps » : le moment est venu.
 prêt-de : <être|habiter|passer|arriver|sembler> pas|plus|tout|très|assez? [ prêt|prêts ] de|du|des|d'|chez !#inf&!ailleurs|manière|façon|suite|sorte => près ## « Près de » : à proximité.
 est-ce-que : ^ où|quand|comment|pourquoi|combien|qui? [ est ce ] que|qu' => est-ce ## « Est-ce que » prend un trait d'union.
@@ -486,13 +485,13 @@ moi-qui : !part|en|à|de|chez|que|qu'|par|pour|avec|sur moi qui ne|n'|me|m'|te|t
 toi-qui : !en|à|de|chez|que|qu'|par|pour|avec|sur toi qui ne|n'|me|m'|te|t'|nous|les|la|le|l'|y|en? [ v:#3s&!#2s&@VERB|AUX ] => {v.2s} ## Le verbe s'accorde avec « toi » : « c'est toi qui es ».
 sur-que : <être> pas|plus|très|bien|presque|absolument|quasiment? [ sur ] que|qu'|de|d' => sûr | sûre | sûrs | sûres ## « Sûr » : certain.
 bien-sur : [ bien sur ] $/que|qu' => bien sûr ## « Bien sûr » prend un accent.
-sensé-elle : elle <être> pas|plus|donc|tous|toutes|tout? [ sensé|sensés|sensées ] ne? pas? %pronoms* @VERB-Inf|AUX-Inf => censée ## « Être censé » : être supposé.
-sensé-elles : elles <être> pas|plus|donc|tous|toutes|tout? [ sensé|sensés|sensée ] ne? pas? %pronoms* @VERB-Inf|AUX-Inf => censées ## « Être censé » : être supposé.
-sensé-ils : ils <être> pas|plus|donc|tous|toutes|tout? [ sensé|sensée|sensées ] ne? pas? %pronoms* @VERB-Inf|AUX-Inf => censés ## « Être censé » : être supposé.
-sensé-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensé ] ne? pas? %pronoms* @VERB-Inf|AUX-Inf => censé ## « Être censé » : être supposé.
-sensés-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensés ] ne? pas? %pronoms* @VERB-Inf|AUX-Inf => censés ## « Être censé » : être supposé.
-sensée-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensée ] ne? pas? %pronoms* @VERB-Inf|AUX-Inf => censée ## « Être censé » : être supposé.
-sensées-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensées ] ne? pas? %pronoms* @VERB-Inf|AUX-Inf => censées ## « Être censé » : être supposé.
+sensé-elle : elle <être> pas|plus|donc|tous|toutes|tout? [ sensé|sensés|sensées ] ne? pas? %pronoms* #inf => censée ## « Être censé » : être supposé.
+sensé-elles : elles <être> pas|plus|donc|tous|toutes|tout? [ sensé|sensés|sensée ] ne? pas? %pronoms* #inf => censées ## « Être censé » : être supposé.
+sensé-ils : ils <être> pas|plus|donc|tous|toutes|tout? [ sensé|sensée|sensées ] ne? pas? %pronoms* #inf => censés ## « Être censé » : être supposé.
+sensé-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensé ] ne? pas? %pronoms* #inf => censé ## « Être censé » : être supposé.
+sensés-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensés ] ne? pas? %pronoms* #inf => censés ## « Être censé » : être supposé.
+sensée-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensée ] ne? pas? %pronoms* #inf => censée ## « Être censé » : être supposé.
+sensées-inf : <être> pas|plus|donc|tous|toutes|tout? [ sensées ] ne? pas? %pronoms* #inf => censées ## « Être censé » : être supposé.
 voir-adj : a:@ADJ [ voir ] b:@ADJ => voire ## « Voire » signifie « et même ».
 en-tant-que : [ en temps que ] @NOUN|ADJ => en tant que ## « En tant que » : en qualité de.
 tant-qu-à : ^ [ tant qu' à ] moi|toi|lui|elle|nous|vous|eux => quant à ## « Quant à » : en ce qui concerne.
@@ -760,10 +759,10 @@ c-est-faux : c'|ce est|était pas|totalement|complètement|vraiment|archi? [ fau
 faire-invariable : me|m'|te|t'|se|s'|nous|vous <être> pas|bien|encore|aussi|toujours? [ faite|faits|faites ] v:#inf&@VERB-Inf => fait ## Suivi d'un infinitif, « fait » reste invariable.
 faire-invariable-avoir : <avoir> pas|bien|encore|aussi|toujours|tous? [ faite|faits|faites ] v:#inf&@VERB-Inf => fait ## Suivi d'un infinitif, « fait » reste invariable.
 pronominal-invariable : me|m'|te|t'|se|s'|nous|vous <être> pas|plus|jamais|souvent|beaucoup|longtemps|longuement|tous|toutes|toujours* [ p:%parler-à ] => {p.part} ## On parle « à » quelqu'un : le participe ne s'accorde pas.
-prêts-à : nous|vous|ils ne|n'? <être> pas|plus|tous|toujours|presque|fin? [ près ] à %pronoms* @VERB-Inf|AUX-Inf => prêts ## « Prêt à » : disposé à.
-prêtes-à : elles ne|n'? <être> pas|plus|toutes|toujours|presque|fin? [ près ] à %pronoms* @VERB-Inf|AUX-Inf => prêtes ## « Prêt à » : disposé à.
-près-à : je|j'|tu|il|on|@NOUN ne|n'? <être|sembler> pas|plus|tout|toujours|presque|fin? [ près ] à %pronoms* @VERB-Inf|AUX-Inf => prêt ## « Prêt à » : disposé à.
-prête-à : elle ne|n'? <être> pas|plus|toute|toujours|presque|fin? [ près ] à %pronoms* @VERB-Inf|AUX-Inf => prête ## « Prêt à » : disposé à.
+prêts-à : nous|vous|ils ne|n'? <être> pas|plus|tous|toujours|presque|fin? [ près ] à %pronoms* #inf => prêts ## « Prêt à » : disposé à.
+prêtes-à : elles ne|n'? <être> pas|plus|toutes|toujours|presque|fin? [ près ] à %pronoms* #inf => prêtes ## « Prêt à » : disposé à.
+près-à : je|j'|tu|il|on|@NOUN ne|n'? <être|sembler> pas|plus|tout|toujours|presque|fin? [ près ] à %pronoms* #inf => prêt ## « Prêt à » : disposé à.
+prête-à : elle ne|n'? <être> pas|plus|toute|toujours|presque|fin? [ près ] à %pronoms* #inf => prête ## « Prêt à » : disposé à.
 plus-tôt-que-prévu : [ plutôt ] #part|adj? que|qu' prévu|hier|d'habitude|avant => plus tôt ## Le contraire de « plus tard ».
 plus-tôt-fin : peu|beaucoup|heures|heure|jours|minutes|ans|mois|semaine|semaines|jour|trop|encore|arrivé|levé|venu [ plutôt ] $/dans|ce|cette => plus tôt ## Le contraire de « plus tard ».
 plutôt-que-de : [ plus tôt ] que de|d' #inf => plutôt ## « Plutôt que » exprime une préférence.
@@ -792,3 +791,13 @@ tels-que : tels|telles que @DET? @NOUN|PRON|PROPN @ADJ? [ v:#3p&@VERB ]
 nom-de-nom : @NOUN&#plur&!dizaines|centaines|milliers|millions|tas|paires|séries|multitudes|litres|kilos|grammes|boîtes de|d' [ n:@NOUN ]
 vous-être : nous|vous ne|n'? <pouvoir|devoir|vouloir|aller|venir> pas|plus|donc|jamais? en|y? être aussi|très|si|trop? [ #adj|part ]
 fort-justes : @NOUN|PRON|AUX|VERB|VERB-Part fort|très|assez|si|trop|plus|bien [ justes ]
+un-sur-cinq : un|une @NOUN sur %nombres [ #3s ]
+nombreux-et : [ nombreux|tous|certains|chers|nouveaux @NOUN&#fem et @NOUN&#mas ]
+tout-le-monde-subj : tout le monde ne|n'|se|s'|me|m'|te|t'|nous|vous|le|la|l'|les|y|en? [ #3s ]
+une-fois-pour-toutes : une fois pour [ toutes ]
+toutes-flottant : @VERB|AUX&#3p|1p|2p [ tous|toutes ]
+seuls-comptent : seuls|seules [ #3p&@VERB|AUX ] @DET
+par-ci-par-là : par-ci ,|et? des|les? @NOUN? [ par-là ]
+là-devant : [ là devant|derrière|dessous|dessus ] moi|toi|lui|elle|nous|vous|eux|elles|le|la|les|l'|mon|ma|mes|ton|ta|son|sa|un|une|notre|votre
+lato-sensu : [ lato|stricto sensu ]
+numéro : [ nº|n° ]

@@ -305,6 +305,16 @@ int main(int argc, char *argv[])
         }
         return 0;
     }
+    if (command == u"lexique" && args.size() == 2) { // lexique : forme, indice de fréquence, nom propre seulement
+        Lexicon lexicon;
+        if (!lexicon.load(qUncompress(readFile(args[1])))) return 1;
+        for (int i = 0; i < lexicon.size(); ++i) {
+            const std::string_view w = lexicon.text(i);
+            out << QString::fromUtf8(w.data(), qsizetype(w.size())) << '\t' << int(lexicon.form(i).frequency) << '\t'
+                << int(std::all_of(lexicon.begin(i), lexicon.end(i), [](const Analysis &a) { return a.pos == Name; })) << '\n';
+        }
+        return 0;
+    }
     if (command == u"sujets" && args.size() == 4) { // lexique analyseur texte : verbes en désaccord avec un sujet jugé limpide
         Lexicon lexicon;
         if (!lexicon.load(qUncompress(readFile(args[1])))) return 1;

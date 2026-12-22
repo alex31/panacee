@@ -91,6 +91,16 @@ private slots:
         row("quel que soit", u"Quelque soit la saison, il pleut."_s, u"Quelle que soit la saison, il pleut."_s);
         row("quels que soient", u"Quelques soient tes projets, préviens-moi."_s, u"Quels que soient tes projets, préviens-moi."_s);
         row("quelque part", u"Quelque part, il a raison."_s, {});
+        row("censé", u"Tom est sensé arriver demain."_s, u"Tom est censé arriver demain."_s);
+        row("la plupart", u"La plupart des gens pense comme toi."_s, u"La plupart des gens pensent comme toi."_s);
+        row("la plupart, singulier", u"La plupart de la neige a fondu."_s, {});
+        row("chacun des", u"Chacun des participants recevront un diplôme."_s, u"Chacun des participants recevra un diplôme."_s);
+        // Précision : ce que de vrais textes ont montré.
+        row("attribut après une locution", u"Les léopards des neiges sont par nature insaisissables et solitaires."_s, {});
+        row("inversion", u"Pourquoi sommes-nous à ce point impuissants ?"_s, {});
+        row("un sur cinq", u"Un enfant sur cinq vit dans la pauvreté."_s, {});
+        row("mot du Wiktionnaire", u"Elle mange une bruschetta avec la rapporteure."_s, {});
+        row("mot à préfixe", u"Les violences postélectorales ont cessé."_s, {});
         row("dont", u"Le livre que je t'ai parlé est épuisé."_s, u"Le livre dont je t'ai parlé est épuisé."_s);
         row("c'est de… que", u"C'est de ce livre que je t'ai parlé."_s, {});
         row("se rappeler", u"Je me rappelle de cette soirée."_s, u"Je me souviens de cette soirée."_s);

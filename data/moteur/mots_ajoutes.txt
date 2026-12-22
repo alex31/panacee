@@ -1,0 +1,18 @@
+# Mots qui existent et que Panacée ne doit pas signaler. Un ou plusieurs par ligne, toutes leurs formes ;
+# rien à compiler. Le reste de la liste (mots.bin) vient du Wiktionnaire : outils/dictionnaire/mots.py.
+rapporteure rapporteures
+ping pings
+rdv sms mms
+rapportrice rapportrices corapporteur corapporteurs corapporteure corapporteures trialogue trialogues
+euroméditerranéen euroméditerranéens euroméditerranéenne euroméditerranéennes
+bélarussien bélarussiens bélarussienne bélarussiennes iraquien iraquiens iraquienne iraquiennes
+étatsunien étatsuniens étatsunienne étatsuniennes kényan kényans kényane kényanes
+amazigh amazighs amazighe amazighes tamazight
+macrofinancier macrofinanciers macrofinancière macrofinancières préadhésion
+macrorégion macrorégions macrorégional macrorégionale macrorégionales macrorégionaux
+thonier thoniers thonière thonières palangrier palangriers senneur senneurs thonidé thonidés maillant maillants
+télécom télécoms email emails task-force task-forces mainstreaming multiniveau multiniveaux écopoint écopoints
+charia sharia mahjong tempura tempuras scud scuds jugeotte seum guili guilis
+transsectoriel transsectoriels transsectorielle transsectorielles birégional birégionale birégionales birégionaux
+désinstitutionnalisation antisubventions anticontrefaçon biaxial biaxiale biaxiales biaxiaux
+mea culpa casus belli absentia minimis corrigendum summa # locutions latines

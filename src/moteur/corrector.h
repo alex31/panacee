@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "parser.h"
+#include "words.h"
 #include <functional>
 #include <string>
 #include <unordered_map>
@@ -29,6 +30,7 @@ public:
     struct Choice { int form = -1; float confidence = 0; float written = 1; uint32_t pattern = 0; bool certain = false; std::vector<std::pair<float, int>> ranking; };
     // Meilleure forme pour le mot i d'une phrase déjà analysée.
     Choice choose(const Sentence &s, int i) const;
+    void setKnownWords(const Words *words) { m_known = words; }
     bool eligible(const Sentence &s, int i) const;
     std::vector<Finding> check(const QString &text) const;
     // Avis sur une correction venue d'ailleurs : de 0 (la forme écrite est la bonne) à 1 (c'est
@@ -77,6 +79,7 @@ private:
     std::vector<int8_t> m_packed;
     float m_unit = 1;
     std::unordered_map<uint32_t, float> m_thresholds;
+    const Words *m_known = nullptr;
     int m_shift = 64 - 25;
     struct {
         int nsubj, nsubjPass, explSubj, expl, det, amod, obj, cop, aux, auxPass, auxTense, relcl, acl, conj, cc, propn, punct,

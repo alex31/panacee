@@ -101,7 +101,16 @@ void LocalProvider::complete(const QString &text, const Own &own, std::function<
             if (const auto engine = Moteur::Engine::instance(); engine && !later.isEmpty()) {
                 // L'orthographe est l'affaire de notre moteur, qui sait passer les noms propres et les citations.
                 later.removeIf([&](const Alert &a) {
-                    return a.type.isEmpty() && !(a.error[0].isUpper() && engine->isCommonWord(a.correction)) && !a.correction.contains(u'œ');
+                    if (a.correction.contains(u'œ'))
+                        return false;
+                    const bool capital = a.error[0].isUpper();
+                    if (a.type.isEmpty()) // « Etat » ; mais ni « Medina », ni « ECHO »
+                        return !(capital && a.error.mid(1) == a.correction.mid(1) && !(a.error.size() > 1 && a.error.isUpper()) && engine->isCommonWord(a.correction));
+                    if (!capital || a.error.contains(u' ') || a.error.compare(a.correction, Qt::CaseInsensitive) == 0)
+                        return false;
+                    qsizetype before = a.start - 1; // « le rapport Marques » : un nom propre ne s'accorde pas
+                    while (before >= 0 && (corrected[before].isSpace() || QStringView(u"«\"“(—–-").contains(corrected[before])) && corrected[before] != u'\n') --before;
+                    return before >= 0 && !QStringView(u".!?…:\n").contains(corrected[before]);
                 });
                 for (const auto &[start, end] : engine->correct(corrected))
                     later.removeIf([&](const Alert &a) { return a.start < end && start < a.end(); });

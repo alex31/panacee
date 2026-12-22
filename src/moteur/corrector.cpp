@@ -982,6 +982,31 @@ static std::pair<uint8_t, int> stuckSubject(const Sentence &s, int i)
     return {0, -1};
 }
 
+// Verbe d'état dont le mot i est l'attribut, même séparé par une locution (« sont par nature insaisissables ») ;
+// `apart` dit s'il y en a une : l'analyseur rattache alors volontiers l'adjectif au nom de la locution. -1 sinon.
+static int stateVerb(const Sentence &s, int i, const Lexicon &lexicon, bool *apart)
+{
+    static const std::unordered_set<std::string_view> nouns = {"nature", "point", "jour", "partie", "façon", "manière", "général", "réalité", "moyenne", "principe", "outre", "instant", "moment",
+        "fait", "effet", "vérité", "pratique", "temps", "cas", "définition", "exemple", "conséquent", "fois", "titre", "occasion", "majorité", "grande"};
+    static const std::unordered_set<std::string_view> small = {"par", "en", "à", "de", "d'", "du", "ce", "un", "une", "toute", "tout", "tous", "certaine", "certain", "chaque", "même", "la", "le", "bonne", "grande", "autre", "quelque"};
+    static const std::unordered_set<std::string_view> adverbs = {"pas", "plus", "jamais", "très", "trop", "si", "aussi", "assez", "bien", "tout", "toujours", "encore", "souvent", "déjà", "vraiment", "également", "peu",
+        "tellement", "parfois", "donc", "moins", "tous", "toutes", "presque", "ainsi", "même", "surtout", "particulièrement", "extrêmement", "totalement", "complètement", "relativement"};
+    static const std::unordered_set<std::string_view> verbs = {"être", "sembler", "paraître", "rester", "demeurer", "devenir", "sentir"};
+    const auto w = [&](int k) -> const std::string & { return s[size_t(k)].lower; };
+    const auto skip = [&](int k) {
+        for (int left = 3; k >= 0 && left > 0 && (adverbs.contains(w(k)) || w(k)[0] == '-'); --left) --k;
+        return k;
+    };
+    int k = skip(i - 1);
+    *apart = false;
+    if (k >= 2 && nouns.contains(w(k)) && small.contains(w(k - 1))) {
+        *apart = true;
+        for (--k; k >= 0 && small.contains(w(k)); --k) {}
+        k = skip(k);
+    }
+    return k >= 0 && s[size_t(k)].form >= 0 && hasLemma(lexicon, s[size_t(k)].form, verbs) ? k : -1;
+}
+
 Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i) const
 {
     const int written = s[size_t(i)].form;
@@ -1060,6 +1085,19 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
     }
     if ((k == NounNumber || k == Person || k == Agreement) && agrees)
         r.confidence = 0, r.certain = false;
+    // Verbe d'état et attribut du même nombre : c'est l'arbre qui se trompe de nom.
+    constexpr unsigned qualifying = 1u << Adj | 1u << Verb;
+    if (const uint8_t own = gnOf(m_lexicon, written, qualifying), other = gnOf(m_lexicon, r.form, qualifying); own && k != Person && !r.certain) {
+        bool apart = false;
+        if (const int v = stateVerb(s, i, m_lexicon, &apart); v >= 0) {
+            uint8_t persons = 0;
+            for (const Analysis *a = m_lexicon.begin(s[size_t(v)].form); a != m_lexicon.end(s[size_t(v)].form); ++a)
+                if (a->pos == Verb && (a->modes & Finite)) persons |= a->persons;
+            const uint8_t number = uint8_t((persons & (1 | 2 | 4 | 16) ? Sing : 0) | (persons & (8 | 16 | 32) ? Plur : 0));
+            if (persons && (own & number) && (!(other & own & (Sing | Plur)) || apart))
+                r.confidence = 0;
+        }
+    }
     if (k == NounNumber && i > 0 && s[size_t(i - 1)].lower == "leur" && pluralNoun(i))
         r.confidence = 0, r.certain = false;
     r.ranking = std::move(ranking);
@@ -1394,6 +1432,8 @@ std::vector<Finding> Corrector::check(const QString &text) const
                     if (std::all_of(parts.begin(), parts.end(), [&](const QString &p) { return m_lexicon.find(p.toStdString()) >= 0; }))
                         continue;
                 }
+                if (m_known && m_known->knows(t.text, m_lexicon))
+                    continue;
                 const auto options = spelling(s, links, i);
                 if (maybeName) {
                     // En tête de phrase, un nom propre et un mot mal écrit se ressemblent : il faut être tout près d'un mot courant.
