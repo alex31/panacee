@@ -8,9 +8,9 @@
 #    identifiant : motif => correction ## explication
 #    Un motif est une suite de mots séparés par des espaces ; [ ] entoure ce qui est remplacé.
 #      mot  mot1|mot2      le mot écrit                 <lemme>  <l1|l2>  toutes ses formes
-#      @NOUN  @VERB|AUX    nature vue par l'analyseur   %liste            liste définie par « %liste = … »
+#      @NOUN  @VERB|AUX    nature vue par l'analyseur (@DET|un : ou ce mot)   %liste            liste définie par « %liste = … »
 #      #inf #part #ppres #pres #imparfait #futur #cond #subj #subj! #imper #conjugué   modes possibles
-#      #1s #2s #3s #1p #2p #3p   personnes possibles
+#      #sansverbe (la phrase entière) #final (dernier mot) #1s #2s #3s #1p #2p #3p   personnes possibles
 #      #nom #adj #adv #det #verbe #plur #sing #nombre #mas #fem #être #voyelle #majuscule #inconnu
 #      _  n'importe quel mot      !x  tout sauf x      x&y  les deux   x/y  l'un ou l'autre      nom:x  donne un nom au mot
 #      x?  facultatif             x*  de 0 à 3 mots    ^  début de phrase    $  fin de phrase ou ponctuation
@@ -34,6 +34,7 @@
 %couleurs = blanc bleu brun châtain gris jaune noir rouge roux vert violet rose
 %nuances = clair claire clairs claires foncé foncée foncés foncées pâle pâles vif vive vifs vives sombre sombres marine pétrole turquoise ciel roi nuit canard
 %langues = langue langues dialecte patois idiome français anglais allemand espagnol italien arabe chinois russe portugais
+%parler-à = parlés parlées téléphonés téléphonées succédés succédées nuis nuies mentis menties souris souries ressemblés ressemblées déplus
 %cardinaux = deux trois quatre cinq six sept huit neuf
 %infinitifs-noms = boire manger rire savoir pouvoir devoir déjeuner dîner souper goûter lancer coucher lever être vivre parler
 %vont-avec-être = allé allée allés allées arrivé arrivée arrivés arrivées décédé décédée décédés décédées devenu devenue devenus devenues intervenu intervenue mort morte morts mortes né née nés nées parti partie partis parties parvenu parvenue parvenus resté restée restés restées revenu revenue revenus revenues survenu survenue venu venue venus venues
@@ -482,7 +483,6 @@ moi-qui : !part|en|à|de|chez|que|qu'|par|pour|avec|sur moi qui ne|n'|me|m'|te|t
 toi-qui : !en|à|de|chez|que|qu'|par|pour|avec|sur toi qui ne|n'|me|m'|te|t'|nous|les|la|le|l'|y|en? [ v:#3s&!#2s&@VERB|AUX ] => {v.2s} ## Le verbe s'accorde avec « toi » : « c'est toi qui es ».
 sur-que : <être> pas|plus|très|bien|presque|absolument|quasiment? [ sur ] que|qu'|de|d' => sûr | sûre | sûrs | sûres ## « Sûr » : certain.
 bien-sur : [ bien sur ] $/que|qu' => bien sûr ## « Bien sûr » prend un accent.
-près-à : <être|sembler|paraître|sentir|tenir> pas|plus|toujours|fin|tout? [ près ] à @VERB-Inf => prêt | prête | prêts | prêtes ## « Prêt à » : disposé à.
 sensé-inf : <être> pas|plus|donc|tous|toutes|tout? [ s:sensé|sensés|sensée|sensées ] #inf => {s=censer} ## « Être censé » : être supposé.
 voir-adj : a:@ADJ [ voir ] b:@ADJ => voire ## « Voire » signifie « et même ».
 en-tant-que : [ en temps que ] @NOUN|ADJ => en tant que ## « En tant que » : en qualité de.
@@ -582,7 +582,7 @@ noms-qui : ^/<être|aimer|connaître|voir>/voici|voilà les|ces|mes|tes|ses|nos|
 sujet-après : ^ où|quand|comment|que|combien [ v:#3s&!#3p&@VERB|AUX&!<falloir|faire> ] tes|mes|les|ces|vos|nos|leurs|ses @ADJ? n:@NOUN&#plur !@VERB|AUX => {v.3p} ## Le verbe s'accorde avec son sujet, placé après.
 quels-être : ^/,|savoir|demander|dire|sais|sait [ q:quel|quels|quelle|quelles ] ne|n'? <être>&#3s|3p %déterminants&!un @ADJ? n:@NOUN => {quel~n} ## « Quel » s'accorde avec le nom qui suit le verbe.
 quel-nom-participe : ^ quel|quelle|quels|quelles @ADJ? n:@NOUN&!heure|heures <avoir> -je|-tu|-t-il|-t-elle|-t-on|-il|-elle|-on|-nous|-vous|-ils|-elles donc|déjà|vraiment? [ p:@VERB-Part&#transitif&!fait|dit|voulu|pu|dû|cru|su|laissé|pensé ] $/pour|hier|chez|ce|cette|dans => {p~n} ## Avec « avoir », le participe s'accorde avec le complément placé avant, « quel… ».
-que-participe : !%prépositions&!et|ou|heure|heures %déterminants @ADJ? n:@NOUN&!fois|heures|jours|années|ans que|qu'|qu' je|j'|tu|il|elle|on|nous|vous|ils|elles me|m'|te|t'|lui|leur|nous|vous|se|s'? <avoir> déjà|toujours|tant|bien|enfin|encore? [ p:@VERB-Part&#transitif&!fait|dit|voulu|pu|dû|cru|su|laissé|pensé|eu|coûté|valu|pesé|duré|vécu|dormi|couru|marché|régné|souhaité|prévu|permis|décidé|promis|espéré|essayé|préféré|choisi|appris|demandé ] $/hier|lundi|mardi|dans|chez|ce|cette|la|le|en|pour|lors|sur => {p~n} ## Avec « avoir », le participe s'accorde avec le complément direct placé avant.
+que-participe : !%prépositions&!et|ou|heure|heures %déterminants @ADJ? n:@NOUN&!fois|heures|jours|années|ans que|qu'|qu' je|j'|tu|il|elle|on|nous|vous|ils|elles me|m'|te|t'|lui|leur|nous|vous|se|s'? <avoir> déjà|toujours|tant|bien|enfin|encore? [ p:@VERB-Part&#transitif&!fait|dit|voulu|pu|dû|cru|su|laissé|pensé|eu|coûté|valu|pesé|duré|vécu|dormi|couru|marché|régné|souhaité|prévu|permis|décidé|promis|espéré|essayé|préféré|choisi|appris|demandé|parlé ] $/hier|lundi|mardi|dans|chez|ce|cette|la|le|en|pour|lors|sur => {p~n} ## Avec « avoir », le participe s'accorde avec le complément direct placé avant.
 moi-et : %déterminants @NOUN et moi ne|n'|y|en|nous? [ v:#conjugué&!#1p&@VERB|AUX ] => {v.1p} ## « … et moi » : nous.
 prénom-et-moi : ^ @PROPN&#majuscule et moi ne|n'|y|en|nous? [ v:#conjugué&!#1p&@VERB|AUX ] => {v.1p} ## « … et moi » : nous.
 prép-infinitif : avant|afin|lieu|loin|besoin|envie|peur|temps|droit|train|obligé|content|heureux|sûr|capable de|d' ne? pas? me|m'|te|t'|se|s'|nous|vous|le|la|l'|les|lui|leur|y|en? [ v:#conjugué|part&!#inf&!#nom&!#adj&!#adv&@VERB|VERB-Part|VERB-Inf|AUX ] => {v.inf} ## Après une préposition, le verbe se met à l'infinitif.
@@ -592,6 +592,181 @@ c-est-tout : c'|ce est|était|sera [ tous ] a:#adj&!#plur => tout ## « Tout »,
 chaque-singulier : chaque @ADJ? [ n:@NOUN&#plur&!#majuscule ] => {n.sing} ## « Chaque » est toujours suivi du singulier.
 aucun-singulier : aucun|aucune [ n:@NOUN&#plur&!#majuscule&!frais|honoraires|pourparlers|funérailles|préparatifs|gentlemen|dommages|mœurs ] => {n.sing} ## « Aucun » est suivi du singulier.
 plusieurs-pluriel : plusieurs [ n:@NOUN&!#plur&!#majuscule ] !de|test|tests => {n.plur} ## « Plusieurs » est toujours suivi du pluriel.
+
+== locutions ; orthographe ; Orthographe.
+voila => voilà
+touts => tous
+d'ont => dont
+soi-disants => soi-disant ## « Soi-disant » est invariable.
+soi-disante => soi-disant ## « Soi-disant » est invariable.
+soi-disantes => soi-disant ## « Soi-disant » est invariable.
+aréoport => aéroport
+infractus => infarctus
+rénumération => rémunération
+rénumérer => rémunérer
+rénuméré => rémunéré
+omnibulé => obnubilé
+obnibulé => obnubilé
+dilemne => dilemme
+pécunier => pécuniaire
+pécuniers => pécuniaires
+pécunière => pécuniaire
+pécunières => pécuniaires
+carapaçonné => caparaçonné
+frustre personnage => fruste personnage
+language => langage
+languages => langages
+connection => connexion
+connections => connexions
+traffic => trafic
+bon marchés => bon marché
+
+== motifs ; orthographe ; Homophone.
+
+# --- sans, s'en, sent, cent
+s-en-pour-sans : [ s' en ] un|une|moi|toi|lui|eux|cesse|aucun|aucune|problème|problèmes|arrêt|argent|raison|doute|souci|jamais|même @NOUN|ADJ|VERB-Inf|ADP|ADV/$ => sans ## « Sans » marque l'absence.
+s-en-pour-sans-inf : [ s' en ] dire|savoir|prévenir|hésiter|réfléchir|demander|attendre|regarder un|une|rien|que|qu'|mot|pourquoi|où|la|le|personne|si|$ => sans ## « Sans » marque l'absence.
+sans-pour-s-en : il|elle|on|ils|elles|qui ne? [ sans ] v:#3s|3p&!#nom&!#adj&!#inf&!#1p => s'en ## « S'en » : pronom et « en », devant un verbe.
+sans-pour-m-en : je ne? [ sans ] v:#1s&!#nom&!#adj => m'en ## Pronom et « en », devant un verbe.
+dans-pour-d-en : besoin|envie|temps|peur|occasion|marre|content|contente|fier|fière|possible|obligé|important|train|intérêt|moyen|impossible [ dans ] #inf&!#nom => d'en ## « D'en » : « de » et « en », devant un verbe.
+d-en-pour-dans : [ d' en ] le|les|un|une|ce|cet|cette|ces|mon|ma|mes|son|sa|ses|notre|votre|leur|leurs|quel|quelle @ADJ? @NOUN => dans ## « Dans » : à l'intérieur de.
+
+# --- quand, qu'en, quant ; quelle, qu'elle
+qu-en-sujet : ^/,|et|mais|donc|or [ qu' en ] je|j'|tu|il|elle|on|ils|elles @VERB|AUX|PRON|ADV&!#ppres => quand ## « Quand » : au moment où.
+quand-pour-qu-en : ^ [ quand ] v:penses|dis|pensez|dites|sais|savez|est -tu|-vous|-il $ => qu'en ## « Que » et « en » : « qu'en penses-tu ? »
+quelle-pour-qu-elle : <croire|penser|falloir|espérer|vouloir|trouver>/parce|bien|avant|après|pour|depuis|alors pas|plus|bien? [ quelle ] ne|n'|se|s'|me|m'|te|t'|le|la|l'|les|lui|nous|vous|y|en? v:#3s&@VERB|AUX&!<être> => qu'elle ## « Que » et « elle ».
+qu-elle-pour-quelle : <savoir|demander|ignorer|dire>/à|de|dans|pour|avec|sur|par [ qu' elle|elles ] n:@NOUN&!#adj&!#verbe&!#adv => {quel~n} ## « Quel » s'accorde avec le nom.
+qu-elle-début : ^ [ qu' elle|elles ] n:@NOUN&!#adj&!#verbe&!#adv !, => {quel~n} ## « Quel » s'accorde avec le nom.
+
+# --- ni, n'y
+ni-pour-n-y : il|elle|on|je|tu|ils|elles [ ni ] v:#conjugué&!#nom/a|avait|aura|aurait => n'y ## « Ne » et « y », devant un verbe.
+ni-impératif : ^ [ ni ] v:#imper&@VERB|NOUN|ADJ pas|plus|jamais|rien => n'y ## « Ne » et « y », devant un verbe.
+n-y-pour-ni : ni _* [ n' y ] @DET|NOUN|PROPN|ADJ/moi|toi => ni ## « Ni » relie deux négations.
+
+# --- la, l'a, là ; les, l'ai
+la-participe : il|elle|on|qui [ la|là ] pas|déjà|bien|toujours|jamais? p:#part&!#conjugué&!#nom&!#adj&!#inf&!lui => l'a ## Pronom et auxiliaire « avoir ».
+les-participe : je|j' [ les ] pas|déjà|bien|toujours|jamais? p:#part&!#conjugué&!#nom&!#adj&!#inf&!lui => l'ai ## Pronom et auxiliaire « avoir ».
+là-participe : il|elle|on [ là ] pas|déjà|bien|toujours|jamais? p:@VERB-Part&!lui => l'a ## Pronom et auxiliaire « avoir ».
+là-devant-verbe : je|tu|il|elle|on|nous|vous|ils|elles ne? [ là ] v:#conjugué&!<être|avoir|aller>&@VERB => la ## « La », pronom, sans accent.
+
+# --- c'est, s'est, ces, ses, sais, sait
+je-sais : je|tu ne|n'? [ c'|s' est ] !#part => sais ## Verbe « savoir ».
+sait-inf : il|elle|on|qui ne|n' [ c'|s' est ] pas|plus|même|bien|toujours* v:#inf&!#nom&!#part => sait ## Verbe « savoir ».
+s-est-participe : il|elle|on [ sait ] bien|déjà|encore|enfin|aussi? p:#part&!#inf&!tout|dit|fait|pris|conduite|mis|vu&!#conjugué => s'est ## Verbe pronominal au passé composé.
+s-est-début : ^ [ s' est ] dommage|une|le|la|l'|mon|ma|mes|ton|ta|moi|toi|lui|elle|nous|vous|eux|vrai|bon|bien|pour|parce|ça|cela|trop|très|vraiment|ici|là|pourquoi|quoi|quand|comme|gentil|facile|difficile|possible|impossible|important|normal !#part => c'est ## « C'est » présente ; « s'est » accompagne un verbe pronominal.
+s-est-un : ^ [ s' est ] un !peu => c'est ## « C'est » présente ; « s'est » accompagne un verbe pronominal.
+ces-pour-c-est : ^/,|que|et|mais|car [ ces|ses ] parce|trop|moi|toi|un|une|vraiment|pourquoi|mon|ma|le|la|très|ça|cela|dommage|impossible|normal !@NOUN => c'est ## « C'est » : ce est.
+ces-pas : ^/,|et|mais [ ces|ses ] pas @ADJ|DET|PRON|grave|vrai|possible => c'est ## « C'est » : ce est.
+ces-derniers : ^ [ ses ] derniers|dernières temps|jours|mois|années|semaines|heures => ces ## « Ces » désigne ; « ses » marque la possession.
+ce-n-ai : ce n' [ ai|es|et ] => est ## « Ce n'est ».
+m-est-mets : je [ m' est ] @DET => mets ## Verbe « mettre ».
+s-avoir : [ s' avoir ] si|que|ce|où|comment|pourquoi|quand|quoi|combien|lire|faire => savoir ## Verbe « savoir ».
+c-elle : [ c' elle|elles ] => celle ## Pronom démonstratif.
+s-elle : [ s' elle|elles ] v:_ => si elle ## « Si » ne s'élide que devant « il ».
+si-il : [ si p:il|ils ] => s'{p} ## « Si » s'élide devant « il ».
+
+# --- et, est ; ou, où
+est-sans-verbe : ^ @DET @ADJ? @NOUN @ADJ? [ et&#sansverbe ] sur|dans|sous|chez|très|trop|à|en|toujours|déjà|vraiment|assez|plus => est ## Verbe « être ».
+où-question : <savoir|ignorer|demander|oublier> pas|plus|jamais|bien? [ ou ] tu|il|elle|ils|elles|on|vous !ne|n' => où ## « Où » marque le lieu.
+où-est : <savoir|ignorer|demander> pas|plus|jamais|bien? [ ou ] est|sont|va|vont|était|étaient|habite|se @DET|PRON|VERB-Part => où ## « Où » marque le lieu.
+ou-sans-verbe : %déterminants @NOUN&!%temps&!lieu|situation|cas|sens|ville|pays|maison|point [ où ] %déterminants @NOUN @PUNCT&#final => ou ## « Ou » marque un choix.
+par-où : par [ ou ] %sujets/<passer|commencer> => où ## « Où » marque le lieu.
+
+# --- peu, peut, peux
+peu-de : un|très|si|assez|depuis [ peut|peux ] !être&!#inf => peu ## « Peu » : une petite quantité.
+peut-verbe : il|elle|on|ça|cela|qui|ce ne? [ peu ] @VERB-Inf|AUX-Inf/pas|plus => peut ## Verbe « pouvoir ».
+peu-être : [ peu être ] => peut-être ## « Peut-être », adverbe.
+
+# --- temps, tant, t'en
+tant-que : ^ [ temps que|qu' ] %sujets => tant que ## « Tant que » : aussi longtemps que.
+de-temps-en-temps : de [ tant|temps en tant|temps ] !que => temps en temps
+même-temps : même|tout|longtemps|quelque|au|le|du|mon|son [ tant ] !de|d'|que|qu'|à|pour => temps ## Le « temps » qui passe.
+tant-pis : [ temps|t'en ] pis|mieux => tant ## « Tant pis », « tant mieux ».
+
+# --- foi, fois, foie
+fois : deux|trois|quatre|dix|cent|première|dernière|prochaine|chaque|plusieurs|quelques [ foi|foie ] !gras|de => fois ## Une « fois », deux « fois ».
+une-fois : une [ foi|foie ] par|encore|pour|, => fois ## Une « fois », deux « fois ».
+à-la-fois : à la [ foi|foie ] @DET|, => fois ## « À la fois » : en même temps.
+ma-foi : ^/,|. ma [ fois ] , => foi ## « Ma foi ».
+bonne-foi : de bonne|mauvaise [ fois ] => foi ## La bonne « foi » est la sincérité.
+
+# --- locutions verbales et noms voisins
+en-compte : <rendre|tenir|prendre> en|bien|pas|plus|vraiment|jamais? [ conte|comte|contes ] $/de|du|des|d'|que|qu' => compte ## « Tenir compte », « se rendre compte ».
+conte-fées : [ compte|comte|comptes ] de fées|fée => conte ## Le « conte » est une histoire.
+guère : ne|n' @VERB|AUX [ guerre ] !de|d'|froide => guère ## « Ne… guère » : pas beaucoup.
+guerre : la|une|en|cette|notre [ guère ] => guerre ## La « guerre » est un conflit.
+balade : <faire|aller>/petite|belle|longue une|en? [ ballade ] !de => balade ## La « balade » est une promenade, la « ballade » un poème.
+en-balade : en [ ballade ] => balade ## La « balade » est une promenade, la « ballade » un poème.
+coup-de : [ cou|cous ] de main|téléphone|fil|pied|tête|chance|foudre|pouce|poing|frein|soleil|feu|théâtre|cœur|barre|vent|balai => coup ## Un « coup » se donne ; le « cou » porte la tête.
+du-coup : ^/,|et|mais|alors du [ cou|coût|coups ] ,/%sujets => coup ## « Du coup ».
+coup-de-point : coup|coups de [ point|points ] $/dans|sur|à => poing ## Le « poing » est la main fermée.
+au-point : <mettre>/mise|mis au [ poing ] => point ## « Mettre au point ».
+coût-vie : le|au [ coup ] de la|du vie|transport|logement|carburant|construction|production => coût ## Le « coût » est un prix.
+à-dessein : à [ dessin ] $ => dessein ## « À dessein » : exprès.
+différend : un|ce|leur|notre [ différent ] avec|entre|qui => différend ## Le « différend » est un désaccord.
+au-fond : au|du|le [ fonds|font ] de|du la|l'? mer|jardin|puits|trou|couloir|cœur|verre|placard|tiroir|sac|classe|salle|eau|océan|bus => fond ## Le « fond » est la partie la plus basse.
+fonds-de : [ fond|font ] de commerce|roulement|pension|garantie|solidarité => fonds ## Un « fonds » est un capital ou un commerce.
+or-virgule : ^ [ hors ] ,/il|elle|on|je|nous|le|la|les => or ## « Or », conjonction.
+pause : <faire>/petite|longue|courte|prendre une [ pose ] => pause ## La « pause » est un arrêt.
+faire-une-pause : <faire> une petite|longue|courte|bonne? [ pose ] $/de|avant|et|après|café|déjeuner => pause ## La « pause » est un arrêt.
+en-plan : <laisser> _* en [ plant ] => plan ## « Laisser en plan ».
+repère : point|points de [ repaire|repaires ] => repère ## Le « repère » guide ; le « repaire » abrite des bandits.
+fosse-septique : fosse|fosses [ sceptique|sceptiques ] => septique ## Une fosse « septique » ; un esprit « sceptique ».
+en-vain : <attendre|chercher|essayer|tenter|appeler|crier|courir|lutter|protester|insister> _* en [ vin|vint ] $ => vain ## « En vain » : sans succès.
+une-amende : une|d' [ amande ] de @NUM => amende ## L'« amende » se paie, l'« amande » se mange.
+payer-amende : <payer|infliger|écoper|recevoir|risquer|prendre> une|l'|d'une? [ amande|amandes ] => amende ## L'« amende » se paie, l'« amande » se mange.
+statut : [ statue|statues|statu ] de|d'|juridique|social|fiscal|familial|professionnel réfugié|cadre|salarié|étudiant|fonctionnaire|auto-entrepreneur|victime|membre => statut ## Le « statut » est une situation ; la « statue », une sculpture.
+statut-adj : le|un|son|leur|mon|votre [ statue ] @ADJ|de|du|d' => statut ## Le « statut » est une situation ; la « statue », une sculpture.
+tribut : <payer> _* [ tribu ] $/à|aux => tribut ## Le « tribut » se paie ; la « tribu » est un peuple.
+comptant : <payer> _* [ content ] $/ou|et|en => comptant ## « Payer comptant ».
+palier : le|un|ce|du|au|mon|notre|chaque [ pallier|palliers ] => palier ## Le « palier » de l'escalier ; « pallier » un manque.
+les-rênes : <prendre|tenir|lâcher> les [ reines|rennes ] => rênes ## Les « rênes » guident le cheval.
+magazine : un|le|ce|du|des|les|ces|votre|notre|son [ magasine|magasines ] => magazine ## La revue s'écrit avec un « z ».
+fête : une|la|cette|ma|sa|notre|belle|bonne|grande [ faite ] $/de|du|des|d'|en|à|pour|qui|foraine|nationale => fête ## La « fête » que l'on célèbre.
+en-train : <être|sembler> pas|plus|toujours|encore|déjà|bien|tous|toutes? [ entrain ] de|d' => en train ## « Être en train de », en deux mots.
+plein-entrain : avec|d'|sans|plein|cet|son|leur [ en train ] $/et|dans|à => entrain ## L'« entrain » est la bonne humeur.
+en-fin-de : [ enfin ] de semaine|journée|matinée|soirée|compte|mois|parcours|course|séjour|saison|vie => en fin ## « En fin de » : à la fin de.
+enfin : ^ [ en fin ] , => enfin ## « Enfin », adverbe.
+auprès : [ au près ] de|du|des|d' => auprès ## « Auprès de », en un mot.
+autour : !est|était|sera|fut [ au tour ] de|du|des|d' la|l'|table|maison|feu|monde|village|cou|lac|jardin|moi|toi|lui|nous => autour ## « Autour de », en un mot.
+afin-de : [ a|à fin ] de|que|qu' _&#inf/je|tu|il|elle|on|nous|vous|ils|elles => afin ## « Afin », en un mot.
+sinon : ^ [ si non ] ,/%sujets => sinon ## « Sinon », en un mot.
+d-autre : chose|rien|personne|quoi [ d' autres ] $/que|qu'|à|pour => d'autre ## « Rien d'autre » reste au singulier.
+beaucoup-de-choses : beaucoup|plein|tant|trop|énormément|plus|assez|tas|autant de [ chose ] !_&près => choses ## Après « beaucoup de », le nom qui se compte est au pluriel.
+à-l-heure : tout à [ leur|leurs ] $ => l'heure ## « Tout à l'heure ».
+l-heure : <arriver|partir|commencer|finir>&!#nom à [ leur|leurs ] $ => l'heure ## « À l'heure ».
+aller-voir : <aller|pouvoir|faire|venir|laisser|devoir|vouloir> pas|plus|me|te|le|la|les|l'|se? [ voire ] !même => voir ## Verbe « voir ».
+chez-soi : chez|sur|contre|pour|devant [ soit|sois ] $/, => soi ## Pronom « soi ».
+dés-que : !les|des|ces|deux|trois|mes|ses [ dés ] que|qu'|le|la|l'|demain|lundi|maintenant|lors|à|aujourd'hui => dès ## « Dès » : à partir de.
+la-cour : la|cette|une [ court|cours|courre ] de|d'|du|$|intérieure|est|et => cour ## La « cour » de l'école, d'un immeuble.
+la-cour-fin : la|cette|une [ court|courre ] $ => cour ## La « cour » de l'école, d'un immeuble.
+faire-appel : <faire> [ appelle|appels|appele|appelles ] à|au|aux => appel ## Le nom « appel ».
+je-vous-prie : je|nous ne? vous|te|t'|l'|les [ pris|prit ] => prie ## Verbe « prier ».
+il-faut : il ne|n'|me|te|lui|nous|vous|leur|y|en? [ faux|fau|fauds ] => faut ## Verbe « falloir ».
+c-est-faux : c'|ce est|était pas|totalement|complètement|vraiment|archi? [ faut ] => faux ## Le contraire de « vrai ».
+faire-invariable : me|m'|te|t'|se|s'|nous|vous <être> pas|bien|encore|aussi|toujours? [ faite|faits|faites ] v:#inf&@VERB-Inf => fait ## Suivi d'un infinitif, « fait » reste invariable.
+faire-invariable-avoir : <avoir> pas|bien|encore|aussi|toujours|tous? [ faite|faits|faites ] v:#inf&@VERB-Inf => fait ## Suivi d'un infinitif, « fait » reste invariable.
+pronominal-invariable : me|m'|te|t'|se|s'|nous|vous <être> pas|plus|jamais|souvent|beaucoup|longtemps|longuement|tous|toutes|toujours* [ p:%parler-à ] => {p.part} ## On parle « à » quelqu'un : le participe ne s'accorde pas.
+prêts-à : nous|vous|ils ne|n'? <être> pas|plus|tous|toujours|presque|fin? [ près ] à @VERB-Inf => prêts ## « Prêt à » : disposé à.
+prêtes-à : elles ne|n'? <être> pas|plus|toutes|toujours|presque|fin? [ près ] à @VERB-Inf => prêtes ## « Prêt à » : disposé à.
+près-à : je|j'|tu|il|on|@NOUN ne|n'? <être|sembler> pas|plus|tout|toujours|presque|fin? [ près ] à @VERB-Inf => prêt ## « Prêt à » : disposé à.
+prête-à : elle ne|n'? <être> pas|plus|toute|toujours|presque|fin? [ près ] à @VERB-Inf => prête ## « Prêt à » : disposé à.
+plus-tôt-que-prévu : [ plutôt ] #part|adj? que|qu' prévu|hier|d'habitude|avant => plus tôt ## Le contraire de « plus tard ».
+plus-tôt-fin : peu|beaucoup|heures|heure|jours|minutes|ans|mois|semaine|semaines|jour|trop|encore|arrivé|levé|venu [ plutôt ] $/dans|ce|cette => plus tôt ## Le contraire de « plus tard ».
+plutôt-que-de : [ plus tôt ] que de|d' #inf => plutôt ## « Plutôt que » exprime une préférence.
+le-nôtre : le|la [ notre ] $/est|sont|était|a => nôtre ## Le pronom « le nôtre » prend un accent.
+le-vôtre : le|la [ votre ] $/est|sont|était|a => vôtre ## Le pronom « le vôtre » prend un accent.
+notre-nom : !le|la|les|l'|du|des|au|aux&_ [ nôtre ] @NOUN => notre ## « Notre », devant un nom, sans accent.
+votre-nom : !le|la|les|l'|du|des|au|aux&_ [ vôtre ] @NOUN => votre ## « Votre », devant un nom, sans accent.
+ci-joint-invariable : ^/trouver|trouverez|trouvez|joins|envoie|adresse|recevrez [ ci-jointe|ci-joints|ci-jointes ] @DET|NUM => ci-joint ## Devant le nom, « ci-joint » reste invariable.
+ci-joint-accord : la|les|cette|ces|des|une n:@NOUN [ ci-joint ] => {ci-joint~n} ## Après le nom, « ci-joint » s'accorde.
+sans-savoir : pas sans [ ignorer ] que|qu' => savoir ## « Vous n'êtes pas sans savoir » : vous savez.
+ça-a-l-air : ça|cela [ l' air ] => a l'air ## « Avoir l'air ».
+il-s-agit : [ ils ] s' agit => il ## « Il s'agit » est impersonnel.
+que-élidé : [ que ] p:il|elle|on|ils|elles|un|une => qu' ## « Que » s'élide devant une voyelle.
+jusque-élidé : [ jusque ] p:à|au|aux|en|ici|où => jusqu' ## « Jusque » s'élide devant une voyelle.
+j-élidé : [ je ] v:#1s&#voyelle => j' ## « Je » s'élide devant une voyelle.
+ne-élidé : %sujets [ ne ] v:#voyelle&@VERB|AUX => n' ## « Ne » s'élide devant une voyelle.
 
 == exceptions
 que-toi-qui : que|qu' moi|toi|nous|vous qui ne|n'|me|m'|te|t'|le|la|l'|les|y|en? [ v:#subj ]

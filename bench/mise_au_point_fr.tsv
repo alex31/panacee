@@ -244,3 +244,153 @@ m64	trait_union	Cela peut être réparé en une demi-journée.
 m65	trait_union	Envoie-moi une photo de l'{après midi=>après-midi} à la plage.
 m66	comparatif	Ce pain est {plus bon=>meilleur} que celui d'hier.
 m67	comparatif	Ce lait n'est plus bon, jette-le.
+n01	homo	Je ne sais pas {se=>ce} que tu veux faire dimanche.
+n02	homo	Il {c'est=>s'est} trompé de numéro deux fois de suite.
+n03	homo	{S'est=>C'est} dommage que tu partes si tôt.
+n04	homo	{Ses=>Ces|C'est} derniers temps, je dors très mal.
+n05	homo	Elle a rangé {ces=>ses} propres affaires dans le placard.
+n06	homo	Il faut {ce=>se} lever tôt pour voir les cerfs.
+n07	homo	{Sa=>Ça} m'étonnerait qu'il vienne à pied.
+n08	homo	Comment {sa=>ça} va depuis ton opération ?
+n09	homo	J'ai vu {ça=>sa} voiture devant la gare.
+n10	homo	Il {la=>l'a} dit hier devant tout le monde.
+n11	homo	Je {là=>la} vois chaque matin à la boulangerie.
+n12	homo	{La=>Là} où il habite, il neige six mois par an.
+n13	homo	Elle {là=>l'a} vendu à un collectionneur.
+n14	homo	{On=>Ont}-ils reçu leur colis ?
+n15	homo	Mes amis {on=>ont} acheté une péniche.
+n16	homo	{Ont=>On} mange à quelle heure ?
+n17	homo	Les enfants {son=>sont} déjà couchés.
+n18	homo	Il a perdu {sont=>son} portefeuille dans le train.
+n19	homo	Tu {peut=>peux} me passer le sel ?
+n20	homo	Il {peux=>peut} pleuvoir d'un moment à l'autre.
+n21	homo	Il reste un {peut=>peu} de soupe dans la casserole.
+n23	homo	Nous sommes {près=>prêts} à partir dès que tu veux.
+n24	homo	Il habite {prêt=>près} de la rivière.
+n25	homo	Elle est partie {s'en=>sans} dire un mot.
+n26	homo	Je ne peux pas {sans=>m'en} passer.
+n27	homo	Il {sans=>s'en} souvient très bien.
+n28	homo	{Quant=>Quand} il pleut, je prends le bus.
+n29	homo	{Qu'en=>Quand} penses-tu revenir au village ?
+n30	homo	Je me demande {qu'elle=>quelle} heure il est.
+n31	homo	{Quel=>Qu'elle} soit d'accord ou non, nous irons.
+n32	homo	Je crois {quelle=>qu'elle} a oublié notre rendez-vous.
+n33	homo	Il y a {quelque=>quelques} années, tout était différent.
+n34	homo	{Ni=>N'y} pense plus, c'est oublié.
+n35	homo	Il {ni=>n'y} a plus de pain à la maison.
+n36	homo	Je {m'est=>mets} mes clés toujours au même endroit.
+n37	homo	Elle a {mit=>mis} la table avant l'arrivée des invités.
+n38	homo	Il est venu {mes=>mais} il n'est pas resté.
+n39	homo	Nous avons {plutôt=>plus tôt} fini que prévu.
+n40	homo	{Plus tôt=>Plutôt} que de râler, viens nous aider.
+n41	homo	Il {à=>a} raison de se méfier.
+n42	homo	Elle pense {a=>à} ses vacances toute la journée.
+n43	homo	J'ai rendez-vous {a=>à} dix heures chez le dentiste.
+n44	homo	Tu {à=>as} vu le dernier film de ce réalisateur ?
+n45	homo	Le chat {et=>est} sur le toit du garage.
+n46	homo	Il est grand {est=>et} mince.
+n47	homo	Tu {est=>es} vraiment sûr de toi.
+n48	homo	{Et=>Est}-il arrivé à bon port ?
+n49	homo	Je ne sais pas {ou=>où} sont passées mes lunettes.
+n50	homo	Tu préfères le thé {où=>ou} le café ?
+n51	homo	Il a {tord=>tort} de crier sur les gens.
+n52	homo	C'est {leurs=>leur} fille aînée qui conduit.
+n53	homo	Je {leurs=>leur} ai écrit une longue lettre.
+n54	homo	{Dés=>Dès} que possible, envoyez-moi le dossier.
+n56	homo	La {court=>cour} de l'école est inondée.
+n57	homo	Il suit des {cour=>cours} de piano.
+n58	homo	Elle a pris un {verres=>verre} de lait.
+n59	homo	Il ne {s'est=>sait} pas nager.
+n60	homo	Je {c'est=>sais} bien que tu mens.
+n61	homo	Il {sait=>s'est} blessé en tombant de l'échelle.
+n62	homo	{Voila=>Voilà} ce que je voulais dire.
+n63	homo	Il faut faire {appelle=>appel} à un plombier.
+n65	homo	Ils ont fait {connaissances=>connaissance} en vacances.
+n66	term	Je vais {mangé=>manger} chez ma tante dimanche.
+n67	term	Il a {manger=>mangé} tout le gâteau.
+n68	term	Vous {pouver=>pouvez} entrer sans frapper.
+n69	term	Il faut {pensé=>penser} à fermer les volets.
+n70	term	Nous avons {décider=>décidé} de rester une nuit de plus.
+n71	term	Je {voulai=>voulais} te demander un service.
+n72	term	J'{irais=>irai} te chercher demain à la gare.
+n73	term	Quand j'étais petit, je {jouait=>jouais} dans ce parc.
+n74	term	Merci de me {rappelé=>rappeler} dans la matinée.
+n75	term	Les documents {envoyer=>envoyés} hier sont illisibles.
+n76	term	Vous {avait=>avez} oublié de signer.
+n77	term	Je vous {remercies=>remercie} de votre réponse.
+n78	term	Je vous {pris=>prie} d'agréer mes salutations distinguées.
+n79	term	{Veuillé=>Veuillez} trouver ci-joint mon dossier.
+n80	term	Tu {devrait=>devrais} te reposer un peu.
+n81	term	Elle est {fatiguer=>fatiguée} de tout ce bruit.
+n82	term	Il vient d'{arrivé=>arriver} avec ses bagages.
+n83	term	J'espère que vous {aller=>allez} bien.
+n84	term	Il s'est mis à {pleuré=>pleurer} sans raison.
+n85	mode	Si j'{aurais=>avais} su, je ne serais pas venu.
+n86	mode	Si tu {voudrais=>voulais}, on pourrait partir plus tôt.
+n87	mode	Il faut que tu {prends=>prennes} ton parapluie.
+n88	mode	Bien qu'il {est=>soit} malade, il travaille.
+n89	mode	Je veux que vous me {dites=>disiez} la vérité.
+n90	mode	Pour que nous {pouvons=>puissions} avancer, il faut trancher.
+n91	mode	Il faut que j'{ai=>aie} fini avant midi.
+n92	mode	J'aimerais que tu {viens=>viennes} avec moi.
+n93	mode	Dès que tu {aurais=>auras} fini, appelle-moi.
+n94	mode	Pourvu qu'il {fait=>fasse} beau samedi !
+n95	mode	Je souhaite qu'il {a=>ait} de la chance.
+n96	mode	Avant que tu {pars=>partes}, vérifie le gaz.
+n97	tour	Je m'excuse {de le=>du} retard de mon courrier.
+n98	tour	Elle s'est {faite=>fait} avoir par un vendeur.
+n99	tour	Les enfants se sont {parlés=>parlé} toute la nuit.
+n100	tour	Elle s'est {rendue=>rendu} compte de son erreur.
+n101	tour	Ils se sont {succédés=>succédé} à la tête de l'usine.
+n102	tour	Elles se sont {téléphonées=>téléphoné} hier soir.
+n103	tour	Je les ai {faits=>fait} venir par le jardin.
+n104	tour	{Etant=>Étant} donné les circonstances, la fête est annulée.
+n106	tour	Je vais {au=>chez le} coiffeur cet après-midi.
+n108	tour	Il {a=>est} tombé dans l'escalier.
+n109	tour	Nous {avons=>sommes} allés à la mer.
+n110	tour	Elle {a=>est} restée dormir chez une amie.
+n111	tour	C'est la raison {pourquoi=>pour laquelle} je t'écris.
+n113	tour	{Ci=>Si} tu veux, je t'accompagne.
+n114	tour	Il n'a pas {était=>été} prévenu à temps.
+n115	tour	Cette porte n'a jamais {étée=>été} réparée.
+n116	tour	Ils ont {étés=>été} très polis avec nous.
+n117	tour	Elle a l'air {fatigué=>fatiguée|fatigué} ce matin.
+n120	tour	Il a acheté {touts=>tous} les tickets.
+p01	juste	Il s'en est sorti sans une égratignure.
+p02	juste	Elle s'en va demain sans regret.
+p03	juste	Qu'en penses-tu, sincèrement ?
+p04	juste	On apprend mieux qu'en lisant seul dans son coin.
+p05	juste	Quelle a été ta réaction en apprenant la nouvelle ?
+p06	juste	Ni toi ni moi ne connaissons la réponse.
+p07	juste	Je la dis comme je la pense, ma vérité.
+p08	juste	Les faits parlent d'eux-mêmes, et les pas dans la neige aussi.
+p09	juste	Ces pas furtifs m'ont réveillé en pleine nuit.
+p10	juste	Ses derniers mots furent pour sa fille.
+p11	juste	Elle sait lire l'heure depuis la maternelle.
+p12	juste	Il s'est à peine reposé cinq minutes.
+p13	juste	C'est au tour de Paul de lancer les dés.
+p14	juste	Les dés que tu as lancés ont roulé sous le buffet.
+p15	juste	Ils se sont fait construire une maison en bois.
+p16	juste	Les photos que j'ai fait agrandir sont superbes.
+p17	juste	La foi de sa grand-mère était inébranlable.
+p18	juste	Le foie gras se mange en petite quantité.
+p19	juste	Prends ton temps, tant que la pluie tombe.
+p20	juste	Il a tant de travail qu'il ne dort plus.
+p21	juste	La cuisine est notre domaine, le jardin est le vôtre.
+p22	juste	Quoi qu'il en soit, la décision est prise.
+p23	juste	Il a changé l'eau en vin, selon la légende.
+p24	juste	Je crois que la pluie va cesser d'ici ce soir.
+p25	juste	Le compte de Marie est à découvert depuis lundi.
+p26	juste	La plupart du temps, elle travaille chez elle.
+p27	juste	Le peu de gens qui sont venus étaient ravis.
+p28	juste	Où que tu ailles, écris-nous une carte.
+p29	juste	Je ne sais pas ou plus où je l'ai mis.
+p30	juste	Le directeur, comme ses adjoints, refuse de signer.
+p31	juste	Tant le maire que ses conseillers ont voté contre.
+p32	juste	Une dizaine de voisins étaient sortis dans la rue.
+p33	juste	Nos voisins, nous les invitons chaque été.
+p34	juste	Que veulent les enfants pour leur goûter ?
+p35	juste	La lettre que lui ont envoyée ses cousins est perdue.
+p36	juste	Mon père et le tien se connaissent depuis l'école.
+p37	juste	Chaque homme et chaque femme a le droit de voter.
+p38	juste	Il pleut, et la rivière et le lac débordent.

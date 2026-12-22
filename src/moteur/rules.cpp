@@ -73,7 +73,7 @@ bool Rules::parsePattern(const QString &source, Pattern &p, QString *error) cons
                     } else {
                         a.values.insert(v.toUtf8());
                     }
-                    if (a.kind == Tag && !m_parser.tags().contains(v)) { *error = u"nature inconnue : "_s + v; return false; }
+                    if (a.kind == Tag && v[0].isUpper() && !m_parser.tags().contains(v)) { *error = u"nature inconnue : "_s + v; return false; }
                     a.tags << v;
                 }
             }
@@ -202,8 +202,12 @@ uint8_t Rules::genderNumber(const Sentence &s, int i) const
     return own;
 }
 
-bool Rules::trait(const QByteArray &name, const Token &t) const
+bool Rules::trait(const QByteArray &name, const Sentence &s, int i) const
 {
+    const Token &t = s[size_t(i)];
+    if (name == "sansverbe") // aucun verbe conjugué dans la phrase
+        return std::none_of(s.begin(), s.end(), [&](const Token &o) { return m_parser.tags()[o.tag] == u"VERB" || m_parser.tags()[o.tag] == u"AUX"; });
+    if (name == "final") return i + 1 == int(s.size());
     if (name == "voyelle") return startsWithVowel(t.text);
     if (name == "majuscule") return t.text[0].isUpper();
     if (name == "inconnu") return t.form < 0;
@@ -241,13 +245,14 @@ bool Rules::trait(const QByteArray &name, const Token &t) const
     return false;
 }
 
-bool Rules::matches(const Atom &a, const Token &t) const
+bool Rules::matches(const Atom &a, const Sentence &s, int i) const
 {
+    const Token &t = s[size_t(i)];
     bool ok = false;
     switch (a.kind) {
     case Word: ok = a.values.contains(QByteArray::fromStdString(t.lower)); break;
-    case Tag: ok = a.tags.contains(m_parser.tags()[t.tag]); break;
-    case Trait: ok = std::any_of(a.values.begin(), a.values.end(), [&](const QByteArray &v) { return trait(v, t); }); break;
+    case Tag: ok = a.tags.contains(m_parser.tags()[t.tag]) || a.values.contains(QByteArray::fromStdString(t.lower)); break;
+    case Trait: ok = std::any_of(a.values.begin(), a.values.end(), [&](const QByteArray &v) { return trait(v, s, i); }); break;
     case Lemma:
         if (t.form >= 0)
             ok = std::any_of(m_lexicon.begin(t.form), m_lexicon.end(t.form), [&](const Analysis &x) {
@@ -275,7 +280,7 @@ bool Rules::match(const Sentence &s, const Pattern &p, size_t k, int at, Match &
         return false;
     const auto fits = [&](int i) {
         return std::any_of(item.choices.begin(), item.choices.end(), [&](const std::vector<Atom> &atoms) {
-            return std::all_of(atoms.begin(), atoms.end(), [&](const Atom &a) { return matches(a, s[size_t(i)]); });
+            return std::all_of(atoms.begin(), atoms.end(), [&](const Atom &a) { return matches(a, s, i); });
         });
     };
     if (at >= n)

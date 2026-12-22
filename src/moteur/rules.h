@@ -39,8 +39,8 @@ private:
     struct Match { int first = 0, last = 0; QHash<QString, int> named; };
 
     bool parsePattern(const QString &source, Pattern &p, QString *error) const;
-    bool matches(const Atom &a, const Token &t) const;
-    bool trait(const QByteArray &name, const Token &t) const;
+    bool matches(const Atom &a, const Sentence &s, int i) const;
+    bool trait(const QByteArray &name, const Sentence &s, int i) const;
     bool match(const Sentence &s, const Pattern &p, size_t item, int at, Match &m) const;
     // Appelle `found` pour chaque endroit où un motif convient.
     void scan(const Sentence &s, const std::vector<Pattern> &patterns, const std::function<void(const Pattern &, const Match &)> &found) const;
