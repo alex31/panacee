@@ -39,6 +39,12 @@ bool Engine::read(const QString &directory)
     return m_corrector->load(data(u"correcteur.bin"_s), b);
 }
 
+bool Engine::isCommonWord(const QString &word) const
+{
+    const int f = m_lexicon.find(word.toLower().toStdString());
+    return f >= 0 && std::any_of(m_lexicon.begin(f), m_lexicon.end(f), [](const Analysis &a) { return a.pos != Name; });
+}
+
 std::vector<Finding> Engine::check(const QString &text) const
 {
     std::vector<Finding> found = m_rules.check(text);

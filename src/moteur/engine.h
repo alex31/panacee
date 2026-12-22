@@ -16,6 +16,7 @@ public:
     std::vector<Finding> check(const QString &text) const;
     // Tournures que l'on sait justes, à ne pas corriger : [début, fin[.
     std::vector<std::pair<int, int>> correct(const QString &text) const { return m_rules.correct(text); }
+    bool isCommonWord(const QString &word) const; // connu, et pas seulement comme nom propre
     std::vector<float> opinions(const QString &text, const std::vector<Corrector::Proposal> &p) const { return m_corrector->opinions(text, p); }
 
 private:

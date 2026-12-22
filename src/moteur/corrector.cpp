@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "corrector.h"
+#include <QSet>
+#include <QRegularExpression>
 #include <QHash>
 #include <QCoreApplication>
 #include <algorithm>
@@ -1303,6 +1305,42 @@ static void adjustElision(const QString &text, const Token &before, Finding &f)
     f.alternatives.clear();
 }
 
+// Mots d'une citation étrangère, particules de noms propres : à laisser en paix.
+static std::vector<bool> foreignWords(const Sentence &s)
+{
+    static const QSet<QString> common = {u"the"_s, u"of"_s, u"and"_s, u"its"_s, u"is"_s, u"his"_s, u"her"_s, u"you"_s, u"my"_s, u"your"_s, u"this"_s, u"that"_s,
+                                         u"with"_s, u"for"_s, u"from"_s, u"every"_s, u"it"_s, u"to"_s, u"und"_s, u"der"_s, u"das"_s, u"die"_s, u"not"_s, u"are"_s};
+    static const QSet<QString> particles = {u"von"_s, u"van"_s, u"den"_s, u"der"_s, u"zu"_s, u"ten"_s, u"dos"_s, u"della"_s, u"di"_s, u"bin"_s, u"ibn"_s, u"ben"_s};
+    const int n = int(s.size());
+    std::vector<bool> out(s.size(), false);
+    for (int i = 0; i < n; ++i) {
+        const QString w = QString::fromStdString(s[size_t(i)].lower);
+        if (w.startsWith(u"al-") || w.startsWith(u"el-") || (particles.contains(w) && i + 1 < n && (s[size_t(i + 1)].text[0].isUpper() || particles.contains(QString::fromStdString(s[size_t(i + 1)].lower)))))
+            out[size_t(i)] = true;
+        int end = i, known = 0;
+        for (; end < n; ++end) {
+            const QString x = QString::fromStdString(s[size_t(end)].lower);
+            if (common.contains(x)) ++known;
+            else if (s[size_t(end)].form >= 0 || !x[0].isLetter()) break;
+        }
+        if (end - i >= 4 || (end - i >= 2 && known))
+            std::fill(out.begin() + i, out.begin() + end, true);
+    }
+    return out;
+}
+
+// « 1er », « c?ur », « M. Haarder » : ce qui précède interdit d'y voir un mot mal écrit.
+static bool attached(const QString &text, const Token &t)
+{
+    if (t.start == 0)
+        return false;
+    const QChar before = text[t.start - 1];
+    if (before.isDigit() || before == QChar(0xfffd) || (before == u'?' && t.text[0].isLower()))
+        return true;
+    static const QRegularExpression title(u"(?:^|[\\s(«\"])(?:MM?|Mr|Mrs|Dr|Me|Pr|St|[A-ZÉ])\\.\\s*$"_s);
+    return t.text[0].isUpper() && title.match(text.mid(std::max(0, t.start - 6), std::min(6, t.start))).hasMatch();
+}
+
 std::vector<Finding> Corrector::check(const QString &text) const
 {
     std::vector<Finding> out;
@@ -1332,9 +1370,10 @@ std::vector<Finding> Corrector::check(const QString &text) const
         bool changed = false;
         {
             const Links links(s);
+            const std::vector<bool> foreign = foreignWords(s);
             for (int i = 0; i < n; ++i) {
                 const Token &t = s[size_t(i)];
-                if (t.form >= 0 || t.tag == m_ids.punct || !t.text[0].isLetter() || t.text.size() < 2 || t.text.contains(u'\''))
+                if (t.form >= 0 || foreign[size_t(i)] || attached(text, t) || t.tag == m_ids.punct || !t.text[0].isLetter() || t.text.size() < 2 || t.text.contains(u'\''))
                     continue;
                 if (t.text.contains(u'@') || t.text.contains(u'/') || t.text.contains(u'.')
                     || std::any_of(t.text.begin(), t.text.end(), [](QChar c) { return c.isDigit(); }))

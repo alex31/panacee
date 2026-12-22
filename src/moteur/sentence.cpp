@@ -14,12 +14,16 @@ void Token::set(const QString &t, const Lexicon &lexicon)
     lower = t.toLower().replace(QChar(0x2019), u'\'').toStdString();
     hash = hashOf(lower);
     form = lexicon.find(lower);
+    if (form < 0) // « oeuvre » se tape sans ligature
+        if (const size_t oe = lower.find("oe"); oe != std::string::npos)
+            form = lexicon.find(lower.substr(0, oe) + "œ" + lower.substr(oe + 2));
 }
 
 std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
 {
     static const QRegularExpression piece(
         u"(?:https?://|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+"           // adresses
+        "|(?-i:MM|Mr|M|Dr|Me|Pr|Mgr|Ste?)\\.(?=\\s*\\p{Lu})"                // titres : « M. Durand » ne finit pas la phrase
         "|\\d+(?:[.,:\\x{202F}\\x{00A0}]\\d+)*"                             // nombres
         "|(?:aujourd|prud|quelqu(?=['’]une?\\b)|presqu(?=['’][iî]le))['’]\\p{L}+"
         "|(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu|quoiqu)['’]"                 // élisions
@@ -52,7 +56,12 @@ std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
             closed = false;
         }
         last = m.capturedEnd();
-        if (w == u"." || w == u"!" || w == u"?" || w == u"…" || w == u"...")
+        const auto &words = out.back();
+        const bool initial = w == u"." && !words.empty() && words.back().text.size() == 1 && words.back().text[0].isUpper()
+            && (words.size() == 1 || words[words.size() - 2].text[0].isUpper()); // « Jean F. Durand »
+        if (initial)
+            closed = false;
+        else if (w == u"." || w == u"!" || w == u"?" || w == u"…" || w == u"...")
             closed = true;
         else if (!closing)
             closed = false;

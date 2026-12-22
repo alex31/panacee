@@ -580,3 +580,9 @@ plusieurs-pluriel : plusieurs [ n:@NOUN&!#plur&!#majuscule ] !de|test|tests => {
 que-toi-qui : que|qu' moi|toi|nous|vous qui ne|n'|me|m'|te|t'|le|la|l'|les|y|en? [ v:#subj ]
 quand-à-heure : [ quand ] à midi|minuit|la|l'|son|sa|un|une|cette|chaque @NOUN? @DET|NOUN|PUNCT|ADJ
 même-ou : même|soir|matin|semaine|mois|année|jour|jours [ ou ] le|la|l'|les lendemain|surlendemain|veille|suivant|suivante|prochain|prochaine|autre|autres
+dont-besoin : [ dont ] %sujets n'|ne? me|m'|te|t'|lui|leur|y? <avoir> pas|vraiment|tant|le|plus|toujours|absolument? besoin|envie|peur|honte|horreur|parlé
+avoir-raison : <avoir> pas|bien|toujours|cent|pour|mille|tout|à|fait* [ raison|tort|peur|faim|soif|envie|honte|besoin ]
+sujets-inversés : comme|que|qu'|où|dont|ce le|la|l'|les|nous|vous|leur|lui|y|en? [ v:#3p&@VERB|AUX ] @DET|PROPN|NOUN|ADJ|PUNCT|ADP|PRON|SYM|X* et|ni|puis|, @DET|PROPN|NOUN|PRON|SYM|X
+tels-que : tels|telles que @DET? @NOUN|PRON|PROPN @ADJ? [ v:#3p&@VERB ]
+nom-de-nom : @NOUN&#plur&!dizaines|centaines|milliers|millions|tas|paires|séries|multitudes|litres|kilos|grammes|boîtes de|d' [ n:@NOUN ]
+vous-être : nous|vous ne|n'? <pouvoir|devoir|vouloir|aller|venir> pas|plus|donc|jamais? en|y? être aussi|très|si|trop? [ #adj|part ]

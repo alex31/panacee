@@ -98,9 +98,14 @@ void LocalProvider::complete(const QString &text, const Own &own, std::function<
         }
         QtConcurrent::run([=] {
             QList<Alert> later = Fusion::arbitrate(corrected, alerts, ownOpinions);
-            if (const auto engine = Moteur::Engine::instance(); engine && !later.isEmpty())
+            if (const auto engine = Moteur::Engine::instance(); engine && !later.isEmpty()) {
+                // L'orthographe est l'affaire de notre moteur, qui sait passer les noms propres et les citations.
+                later.removeIf([&](const Alert &a) {
+                    return a.type.isEmpty() && !(a.error[0].isUpper() && engine->isCommonWord(a.correction)) && !a.correction.contains(u'œ');
+                });
                 for (const auto &[start, end] : engine->correct(corrected))
                     later.removeIf([&](const Alert &a) { return a.start < end && start < a.end(); });
+            }
             return Fusion::combine(own.issues, later);
         })
             .then(&m_grammalecte, [=](const QList<Issue> &issues) {
