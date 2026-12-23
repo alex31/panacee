@@ -4,3 +4,4 @@ resultats/
 CMakeUserPresets.json
 .claude/
 data/dico/
+__pycache__/

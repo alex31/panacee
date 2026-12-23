@@ -173,7 +173,6 @@ surveillance des abus jusqu'à 30 jours.
 ## Évaluer
 
     build/panacee-cli bench -n 3 -m gpt-6.2-sol -m gpt-6.1-terra bench/corpus_*.tsv
-    build/panacee-cli bench --replay bench/antidote10.json bench/corpus_*.tsv
 
     build/panacee-cli bench --moteur maison bench/corpus_fr.tsv
 
@@ -184,8 +183,7 @@ Format d'un corpus : `id<TAB>thème<TAB>texte`, où une faute s'écrit
 `{fautif=>juste|autre forme juste}`. Une phrase sans accolades est correcte :
 toute correction y compte comme fausse alerte.
 
-`bench/antidote10.json` est un relevé fait à l'écran, à titre de comparaison.
-Aucune donnée d'Antidote n'est utilisée par le programme.
+Aucune donnée d'un autre correcteur n'est utilisée par le programme.
 
 ## Moteur local
 
