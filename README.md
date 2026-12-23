@@ -97,8 +97,17 @@ les champs de mot de passe et laisse de côté les messages cités. Limites : pa
 cadres venant d'un autre site, ni d'éditeurs dessinés comme Google Docs.
 
 Chargée ainsi, l'extension disparaît à la fermeture de Firefox. Pour la garder,
-elle doit être signée par Mozilla (gratuit, compte développeur, distribution
-« non répertoriée ») : <https://addons.mozilla.org/developers/>.
+elle doit être signée par Mozilla (gratuit, avec un compte développeur) :
+
+1. sur <https://addons.mozilla.org/developers/addon/submit/distribution>, choisir la distribution
+   « par vous-même » (non répertoriée) ;
+2. envoyer `build/panacee-firefox.xpi`, compatible avec Firefox pour ordinateur seulement ;
+3. répondre « non » à la question sur le code source : rien n'est compilé ni minifié ;
+4. télécharger le fichier signé et l'ouvrir dans Firefox.
+
+Mozilla refuse deux fois le même numéro : augmenter `version` dans
+`connecteurs/firefox/manifest.json` avant chaque nouvel envoi. L'identifiant
+`connecteur-firefox@panacee` ne doit pas changer, l'application ne répond qu'à lui.
 
 Essai de bout en bout, dans un Firefox invisible au profil jetable :
 
