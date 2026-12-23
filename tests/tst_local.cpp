@@ -72,6 +72,17 @@ private slots:
         QCOMPARE(r.issues[0].correction, u"leurs"_s);
         QCOMPARE(r.issues[1].correction, u"m'a"_s);
     }
+    void addresses() // Grammalecte y voit des pluriels : nos exceptions valent pour lui aussi
+    {
+        LocalProvider p(qEnvironmentVariable("PANACEE_TEST_GRAMMALECTE"));
+        CheckResult r;
+        bool done = false;
+        p.check(u"Nos bureaux :\n5 résidence Les Pins\n3 cité Bergère\n40 esplanade du Général\n2, avenue Léo Ferré\n12 Grande Rue\n"_s, {},
+                [&](const CheckResult &x) { r = x; done = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY2(r.ok(), qPrintable(r.failure));
+        QVERIFY2(r.issues.isEmpty(), qPrintable(r.issues.value(0).error));
+    }
     void wrappedLines()
     {
         LocalProvider p({}, LocalProvider::OwnOnly);

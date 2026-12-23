@@ -212,6 +212,10 @@ bool Rules::trait(const QByteArray &name, const Sentence &s, int i) const
     if (name == "voyelle") return startsWithVowel(t.text);
     if (name == "majuscule") return t.text[0].isUpper();
     if (name == "inconnu") return t.form < 0;
+    if (name == "numéro") { // d'une rue : 2, 12B, 12bis, 12-14
+        static const QRegularExpression number(u"^\\d{1,4}([-/]\\d{1,4})*(bis|ter|quater|[a-z])?$"_s);
+        return number.match(QString::fromStdString(t.lower)).hasMatch();
+    }
     if (name == "nombre") {
         static const QRegularExpression number(u"^(quatre-vingt|(soixante|cinquante|quarante|trente|vingt|dix)-)"_s);
         return number.match(QString::fromStdString(t.lower)).hasMatch();

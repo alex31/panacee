@@ -81,6 +81,37 @@ private slots:
             for (const Finding &f : m_engine->check(t))
                 QFAIL(qPrintable(t + u" : "_s + f.error + u" -> "_s + f.correction));
     }
+    // Le numéro d'une rue n'est pas une quantité.
+    void addresses_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("corrected"); // vide : rien à corriger
+        for (const char *t : {"2, avenue Léo Ferré", "2 avenue Léo Ferré", "J'habite 2, avenue Léo Ferré à Toulouse.", "Rendez-vous demain 2, avenue Léo Ferré.",
+                              "Jean Dupont\n2, avenue Léo Ferré\n31000 Toulouse", "Le magasin 2, avenue Léo Ferré est fermé.", "2,avenue Léo Ferré",
+                              "Rendez-vous 12 bis, rue des Lilas, 75011 Paris.", "Envoyez le colis au 8 bis passage du Désir.", "14 ter cours Gambetta",
+                              "5B rue du Port", "12-14 rue de Paris", "25 quai de la Gare", "5 résidence Les Pins", "9 lotissement du Parc",
+                              "30 faubourg Saint-Antoine", "11 passage du Génie", "3 cité Bergère", "18 villa Seurat", "21 montée de la Grande Côte",
+                              "40 esplanade du Général", "10, allée des Tilleuls", "4 impasse du Moulin", "2 lieu-dit Le Bourg", "16 av. Foch", "12 Grande Rue",
+                              "8 rue aux Ours", "J'habite 12 avenue foch à Lyon.", "Il réside au 12 avenue foch.", "Mon cabinet est 7, place du marché.",
+                              "Bâtiment 2 escalier 3 porte 12"})
+            QTest::newRow(t) << QString::fromUtf8(t) << QString();
+        QTest::newRow("villas") << u"Il possède 2 villa à Nice."_s << u"Il possède 2 villas à Nice."_s;
+        QTest::newRow("avenues") << u"Les 2 avenue principales sont fermées."_s << u"Les 2 avenues principales sont fermées."_s;
+        QTest::newRow("rues") << u"Il y a 4 rue dans ce village."_s << u"Il y a 4 rues dans ce village."_s;
+        QTest::newRow("passages") << u"Nous avons traversé 2 passage étroits."_s << u"Nous avons traversé 2 passages étroits."_s;
+        QTest::newRow("places") << u"Il reste 5 place libres."_s << u"Il reste 5 places libres."_s;
+        QTest::newRow("faute à côté") << u"Ils habite au 2, avenue Léo Ferré."_s << u"Ils habitent au 2, avenue Léo Ferré."_s;
+    }
+    void addresses()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, corrected);
+        QString result = text;
+        const auto found = m_engine->check(text);
+        for (auto f = found.rbegin(); f != found.rend(); ++f)
+            result.replace(f->start, f->length, f->correction);
+        QCOMPARE(result, corrected.isEmpty() ? text : corrected);
+    }
     void rules_data()
     {
         QTest::addColumn<QString>("text");

@@ -11,7 +11,7 @@
 #      @NOUN  @VERB|AUX    nature vue par l'analyseur (@DET|un : ou ce mot)   %liste            liste définie par « %liste = … »
 #      #inf #part #ppres #pres #imparfait #futur #cond #subj #subj! #imper #conjugué   modes possibles
 #      #sansverbe (la phrase entière) #final (dernier mot) #1s #2s #3s #1p #2p #3p   personnes possibles
-#      #nom #adj #adv #det #verbe #plur #sing #nombre #mas #fem #être #voyelle #majuscule #inconnu
+#      #nom #adj #adv #det #verbe #plur #sing #nombre #numéro (en chiffres) #mas #fem #être #voyelle #majuscule #inconnu
 #      _  n'importe quel mot      !x  tout sauf x      x&y  les deux   x/y  l'un ou l'autre      nom:x  donne un nom au mot
 #      x?  facultatif             x*  de 0 à 3 mots    ^  début de phrase    $  fin de phrase ou ponctuation
 #    Dans la correction :
@@ -39,6 +39,11 @@
 %infinitifs-noms = boire manger rire savoir pouvoir devoir déjeuner dîner souper goûter lancer coucher lever être vivre parler
 %vont-avec-être = allé allée allés allées arrivé arrivée arrivés arrivées décédé décédée décédés décédées devenu devenue devenus devenues intervenu intervenue mort morte morts mortes né née nés nées parti partie partis parties parvenu parvenue parvenus resté restée restés restées revenu revenue revenus revenues survenu survenue venu venue venus venues
 %faux-antécédents = mesure envie besoin raison fois jour jours moment fait idée preuve impression temps chose semaine année an sorte point façon manière espoir peur crainte bruit langue nouvelle cas
+%rues = rue avenue boulevard quai impasse allée chemin route square ruelle sentier chaussée esplanade faubourg rond-point lieu-dit promenade venelle traverse rocade
+%voies = rue avenue boulevard quai impasse allée allées chemin route square ruelle sentier chaussée esplanade faubourg rond-point lieu-dit promenade venelle traverse rocade place placette cours passage résidence lotissement cité villa montée côte hameau clos cour parvis galerie mail port parc domaine quartier lieudit pont porte levée voie av ave bd bld blvd boul pl rte ch chem imp all sq fg fbg crs rés lot zone za zi zac
+%devant-voie = grand grande petit petite vieux vieille ancien ancienne haut haute bas basse nouveau nouvelle
+%pluriels = les des ces mes tes ses nos vos leurs aux quelques plusieurs
+%parties-adresse = bâtiment bât bat escalier esc entrée étage porte appartement appt apt app hall lot bloc tour villa chambre bureau boîte résidence interphone
 
 == locutions ; orthographe ; Locution figée.
 c'est à dire => c'est-à-dire
@@ -819,6 +824,17 @@ j-élidé : [ je ] v:#1s&#voyelle => j' ## « Je » s'élide devant une voyelle.
 ne-élidé : %sujets [ ne ] v:#voyelle&@VERB|AUX => n' ## « Ne » s'élide devant une voyelle.
 
 == exceptions
+# Adresses : « 2, avenue Léo Ferré », « 12 bis rue des Lilas ». Mais « j'ai réservé 3 place » reste une faute.
+adresse-virgule : !%pluriels [ #numéro bis|ter|quater|a|b|c|d? , %devant-voie? %voies ] !@NUM
+adresse-bis : [ #numéro bis|ter|quater %devant-voie? %voies #majuscule* ]
+adresse-nom : !%pluriels [ #numéro %devant-voie? %voies de|du|des|d'? la|le|l'|les? #majuscule #majuscule* ]
+adresse-rue-aux : !%pluriels [ #numéro %devant-voie? %rues à|au|aux la|l'? #majuscule #majuscule* ]
+adresse-voie-majuscule : !%pluriels [ #numéro %devant-voie? %voies&#majuscule ]
+adresse-complément : !%pluriels [ #numéro %devant-voie? %rues du|des|de|d' la|l'? @NOUN|PROPN ]
+adresse-au : au|du|nº|n°|numéro [ #numéro %devant-voie? %voies ]
+adresse-habiter : <habiter|demeurer|résider|loger|domicilier> [ #numéro %devant-voie? %rues ]
+adresse-seule : ^ [ #numéro %devant-voie? %rues&#sansverbe ]
+adresse-parties : %parties-adresse [ #numéro|a|b|c|d|e|f %parties-adresse ] #numéro|a|b|c|d|e|f
 que-toi-qui : que|qu' moi|toi|nous|vous qui ne|n'|me|m'|te|t'|le|la|l'|les|y|en? [ v:#subj ]
 quand-à-heure : [ quand ] à midi|minuit|la|l'|son|sa|un|une|cette|chaque @NOUN? @DET|NOUN|PUNCT|ADJ
 même-ou : même|soir|matin|semaine|mois|année|jour|jours [ ou ] le|la|l'|les lendemain|surlendemain|veille|suivant|suivante|prochain|prochaine|autre|autres
