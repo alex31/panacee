@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<description xmlns="http://openoffice.org/extensions/description/2006" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <identifier value="connecteur-libreoffice@panacee"/>
+  <version value="0.1.0"/>
+  <display-name><name lang="fr">Panacée</name></display-name>
+  <icon><default xlink:href="icones/correcteur_26.png"/></icon>
+</description>

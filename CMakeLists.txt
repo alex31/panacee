@@ -99,8 +99,19 @@ foreach(application firefox thunderbird)
     DEPENDS ${COMMUN}/champ.js ${COMMUN}/fond.js ${COMMUN}/panacee.svg ${MANIFESTE} VERBATIM)
   add_custom_target(extension-${application} ALL DEPENDS panacee-${application}.xpi)
 endforeach()
+# LibreOffice range ses extensions dans le même genre d'archive.
+set(LIBREOFFICE ${CMAKE_SOURCE_DIR}/connecteurs/libreoffice)
+file(GLOB_RECURSE FICHIERS_LO RELATIVE ${LIBREOFFICE} CONFIGURE_DEPENDS
+     ${LIBREOFFICE}/*.py ${LIBREOFFICE}/*.x?? ${LIBREOFFICE}/*.png)
+list(TRANSFORM FICHIERS_LO PREPEND ${LIBREOFFICE}/ OUTPUT_VARIABLE SOURCES_LO)
+add_custom_command(OUTPUT panacee-libreoffice.oxt
+  COMMAND ${CMAKE_COMMAND} -E chdir ${LIBREOFFICE} ${CMAKE_COMMAND} -E tar cf
+          ${CMAKE_BINARY_DIR}/panacee-libreoffice.oxt --format=zip ${FICHIERS_LO}
+  DEPENDS ${SOURCES_LO} VERBATIM)
+add_custom_target(extension-libreoffice ALL DEPENDS panacee-libreoffice.oxt)
 
 install(TARGETS panacee panacee-cli panacee-connecteur)
+install(FILES ${CMAKE_BINARY_DIR}/panacee-libreoffice.oxt DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
 install(FILES data/panacee.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
 install(FILES data/panacee.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Le même raccourci que dans Firefox et Thunderbird ; d'origine, il convertit le coréen. -->
+<oor:component-data oor:name="Accelerators" oor:package="org.openoffice.Office" xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <node oor:name="PrimaryKeys">
+    <node oor:name="Global">
+      <node oor:name="F7_SHIFT_MOD1" oor:op="replace">
+        <prop oor:name="Command"><value xml:lang="en-US">org.panacee:corriger</value></prop>
+      </node>
+    </node>
+  </node>
+</oor:component-data>

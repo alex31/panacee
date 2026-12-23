@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<oor:component-data oor:name="Addons" oor:package="org.openoffice.Office" xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <node oor:name="AddonUI">
+    <node oor:name="OfficeMenuBar">
+      <node oor:name="org.panacee.menu" oor:op="replace">
+        <prop oor:name="Title"><value xml:lang="en-US">~Panacée</value></prop>
+        <prop oor:name="Context"><value>com.sun.star.text.TextDocument,com.sun.star.text.WebDocument,com.sun.star.text.GlobalDocument,com.sun.star.sheet.SpreadsheetDocument,com.sun.star.presentation.PresentationDocument,com.sun.star.drawing.DrawingDocument</value></prop>
+        <node oor:name="Submenu">
+            <node oor:name="M1" oor:op="replace">
+              <prop oor:name="URL"><value>org.panacee:corriger</value></prop>
+              <prop oor:name="Title"><value xml:lang="en-US">Correcteur</value></prop>
+              <prop oor:name="Target"><value>_self</value></prop>
+              <prop oor:name="Context"><value>com.sun.star.text.TextDocument,com.sun.star.text.WebDocument,com.sun.star.text.GlobalDocument,com.sun.star.sheet.SpreadsheetDocument,com.sun.star.presentation.PresentationDocument,com.sun.star.drawing.DrawingDocument</value></prop>
+            </node>
+            <node oor:name="M2" oor:op="replace">
+              <prop oor:name="URL"><value>org.panacee:dictionnaires</value></prop>
+              <prop oor:name="Title"><value xml:lang="en-US">Dictionnaires</value></prop>
+              <prop oor:name="Target"><value>_self</value></prop>
+              <prop oor:name="Context"><value>com.sun.star.text.TextDocument,com.sun.star.text.WebDocument,com.sun.star.text.GlobalDocument,com.sun.star.sheet.SpreadsheetDocument,com.sun.star.presentation.PresentationDocument,com.sun.star.drawing.DrawingDocument</value></prop>
+            </node>
+        </node>
+      </node>
+    </node>
+    <node oor:name="OfficeToolBar">
+      <node oor:name="org.panacee.barre" oor:op="replace">
+        <prop oor:name="Title"><value xml:lang="en-US">Panacée</value></prop>
+          <node oor:name="B1" oor:op="replace">
+            <prop oor:name="URL"><value>org.panacee:corriger</value></prop>
+            <prop oor:name="Title"><value xml:lang="en-US">Correcteur</value></prop>
+            <prop oor:name="Target"><value>_self</value></prop>
+            <prop oor:name="Context"><value>com.sun.star.text.TextDocument,com.sun.star.text.WebDocument,com.sun.star.text.GlobalDocument,com.sun.star.sheet.SpreadsheetDocument,com.sun.star.presentation.PresentationDocument,com.sun.star.drawing.DrawingDocument</value></prop>
+          </node>
+          <node oor:name="B2" oor:op="replace">
+            <prop oor:name="URL"><value>org.panacee:dictionnaires</value></prop>
+            <prop oor:name="Title"><value xml:lang="en-US">Dictionnaires</value></prop>
+            <prop oor:name="Target"><value>_self</value></prop>
+            <prop oor:name="Context"><value>com.sun.star.text.TextDocument,com.sun.star.text.WebDocument,com.sun.star.text.GlobalDocument,com.sun.star.sheet.SpreadsheetDocument,com.sun.star.presentation.PresentationDocument,com.sun.star.drawing.DrawingDocument</value></prop>
+          </node>
+      </node>
+    </node>
+    <node oor:name="Images">
+      <node oor:name="org.panacee.corriger" oor:op="replace">
+        <prop oor:name="URL"><value>org.panacee:corriger</value></prop>
+        <node oor:name="UserDefinedImages">
+          <prop oor:name="ImageSmallURL"><value>%origin%/icones/correcteur_16.png</value></prop>
+          <prop oor:name="ImageBigURL"><value>%origin%/icones/correcteur_26.png</value></prop>
+        </node>
+      </node>
+      <node oor:name="org.panacee.dictionnaires" oor:op="replace">
+        <prop oor:name="URL"><value>org.panacee:dictionnaires</value></prop>
+        <node oor:name="UserDefinedImages">
+          <prop oor:name="ImageSmallURL"><value>%origin%/icones/dictionnaires_16.png</value></prop>
+          <prop oor:name="ImageBigURL"><value>%origin%/icones/dictionnaires_26.png</value></prop>
+        </node>
+      </node>
+    </node>
+  </node>
+</oor:component-data>
