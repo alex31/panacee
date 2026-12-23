@@ -21,6 +21,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QProcess>
 #include <QPushButton>
 #include <QSettings>
 #include <QStackedWidget>
@@ -684,6 +685,53 @@ private slots:
         write("[Common]\na=1\n");
         QVERIFY(Settings::setClawsConnector(true, &error));
         QCOMPARE(Settings::clawsConnector(), Settings::Claws::On);
+    }
+    void libreOfficeSettings()
+    {
+        // Un LibreOffice plus récent que tout autre, dont l'installateur d'extensions est factice.
+        QTemporaryDir temporary;
+        const QString home = temporary.path();
+        QHash<const char *, QByteArray> saved;
+        for (const auto &[name, value] : {std::pair("HOME", home), std::pair("XDG_CONFIG_HOME", home + u"/config"_s),
+                                          std::pair("XDG_DATA_HOME", home + u"/donnees"_s), std::pair("PATH", home + u"/lo:/usr/bin:/bin"_s)}) {
+            saved[name] = qgetenv(name);
+            qputenv(name, value.toUtf8());
+        }
+        const auto restore = qScopeGuard([&] {
+            for (auto it = saved.cbegin(); it != saved.cend(); ++it)
+                it->isNull() ? qunsetenv(it.key()) : qputenv(it.key(), *it);
+        });
+        const auto write = [&](const QString &path, const QByteArray &text, bool program = false) {
+            QDir().mkpath(QFileInfo(path).path());
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(text);
+            if (program)
+                f.setPermissions(f.permissions() | QFile::ExeOwner);
+        };
+        const QString list = home + u"/config/libreoffice/4/user/uno_packages/cache/uno_packages.pmap"_s;
+        write(home + u"/lo/bootstraprc"_s, "[Bootstrap]\nProductKey=LibreOffice 99.1\n");
+        write(home + u"/lo/lo"_s, "#!/bin/sh\n", true);
+        write(list, "");
+        write(home + u"/lo/unopkg"_s, "#!/bin/sh\ncase $1 in add) echo connecteur-libreoffice@panacee > \"" + list.toUtf8()
+                  + "\";; remove) : > \"" + list.toUtf8() + "\";; esac\n", true);
+
+        QString error;
+        QVERIFY(Settings::libreOfficeConnector() == Settings::LibreOffice::Off);
+        if (QProcess::execute(u"pgrep"_s, {u"-u"_s, QString::number(getuid()), u"-x"_s, u"soffice.bin"_s}) == 0)
+            QSKIP("LibreOffice est ouvert : l'installation est refusée, comme prévu.");
+        QVERIFY(!Settings::setLibreOfficeConnector(true, &error)); // sans Python
+        QVERIFY(error.contains(u"python3-uno"_s));
+        write(home + u"/lo/pythonloader.py"_s, "");
+        QVERIFY2(Settings::setLibreOfficeConnector(true, &error), qPrintable(error));
+        QVERIFY(Settings::libreOfficeConnector() == Settings::LibreOffice::On);
+        QSettings().setValue(u"libreoffice/extension"_s, u"ancienne"_s);
+        QVERIFY(Settings::libreOfficeConnector() == Settings::LibreOffice::Outdated);
+        write(home + u"/donnees/panacee/programme"_s, "/ailleurs\n"); // l'extension d'une autre Panacée
+        QVERIFY(Settings::libreOfficeConnector() == Settings::LibreOffice::Off);
+        QVERIFY(Settings::setLibreOfficeConnector(false, &error));
+        QVERIFY(Settings::libreOfficeConnector() == Settings::LibreOffice::Off);
+        QVERIFY(!QFile::exists(home + u"/donnees/panacee/programme"_s));
     }
     void extensionManifest()
     {

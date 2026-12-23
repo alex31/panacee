@@ -37,6 +37,11 @@ enum class Claws { Missing, Off, On };
 Claws clawsConnector(QString *currentEditor = nullptr); // éditeur choisi par l'utilisateur, s'il y en a un
 bool setClawsConnector(bool on, QString *error);
 
+// Installe l'extension de LibreOffice pour l'utilisateur courant.
+enum class LibreOffice { Missing, Off, Outdated, On };
+LibreOffice libreOfficeConnector();
+bool setLibreOfficeConnector(bool on, QString *error);
+
 std::shared_ptr<Provider> createProvider(Config::Engine engine, QString *error);
 }
 
@@ -48,8 +53,8 @@ public:
 
 private:
     void updateConnectors();
-    class QLabel *m_extensionState, *m_clawsState;
-    class QPushButton *m_extensionButton, *m_clawsButton;
+    class QLabel *m_extensionState, *m_libreOfficeState, *m_clawsState;
+    class QPushButton *m_extensionButton, *m_libreOfficeButton, *m_clawsButton;
     QLineEdit *m_key;
     QComboBox *m_engine, *m_model, *m_effort;
     QPlainTextEdit *m_words;

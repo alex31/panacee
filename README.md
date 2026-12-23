@@ -3,8 +3,8 @@
 Correcteur et dictionnaires pour Linux, en français et en anglais (C++/Qt 6).
 
 **État : prototype.** La fenêtre de correction et les dictionnaires
-fonctionnent, avec des connecteurs pour Firefox, Thunderbird et Claws Mail ; le moteur
-local est tout jeune. Prévu ensuite : connecteur LibreOffice.
+fonctionnent, avec des connecteurs pour Firefox, Thunderbird, LibreOffice et Claws Mail ; le moteur
+local est tout jeune.
 
 ## Compiler
 
@@ -118,6 +118,23 @@ La version snap d'Ubuntu n'a pas été essayée ; pour la remplacer :
 
     python3 tests/thunderbird/essai.py build/panacee-thunderbird.xpi build/hote-essai
 
+## LibreOffice
+
+Fermez LibreOffice, puis dans Panacée **Édition > Réglages > LibreOffice > Activer**. S'il y a
+plusieurs versions installées, l'extension vaut pour toutes celles qui partagent le même profil.
+
+Dans Writer, Calc, Impress et Draw : menu ou barre d'outils **Panacée**, ou Ctrl+Maj+F7.
+S'il y a une sélection, elle seule est vérifiée ; sinon tout le document, ou la feuille
+active dans Calc. La mise en forme, les liens, les notes et le suivi des modifications sont
+gardés, et un seul Ctrl+Z annule tout. Vous pouvez continuer à écrire ailleurs dans un document
+de Writer pendant la correction ; si un paragraphe à corriger a changé, rien n'est remplacé.
+
+Ne sont pas corrigés : champs automatiques, tables des matières, parties protégées, texte
+caché, commentaires et formules. Essayé avec LibreOffice 26.8 et 26.2 en paquets ; les
+versions snap et Flatpak ne sont pas prises en charge.
+
+    tests/libreoffice/essai.sh build
+
 ## Claws Mail
 
 Fermez Claws Mail, puis dans Panacée **Édition > Réglages > Claws Mail > Activer**. Panacée
@@ -226,7 +243,7 @@ Les règles sont dans `src/style/tables/*.txt`, une par ligne ; leur syntaxe est
 - `outils/dictionnaire/` : fabrication de la base des dictionnaires
 - `src/app/` : application Qt
 - `src/app/connector*` : dialogue avec le navigateur
-- `connecteurs/` : extensions Firefox et Thunderbird (même code, dans `commun/`)
+- `connecteurs/` : extensions Firefox et Thunderbird (même code, dans `commun/`), LibreOffice
 - `src/cli/` : outil en ligne de commande
 
 ## Licence

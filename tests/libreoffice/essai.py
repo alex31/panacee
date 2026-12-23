@@ -271,6 +271,9 @@ def impress():
 
 
 def calc():
+    touche = uno.createUnoStruct("com.sun.star.awt.KeyEvent")
+    touche.KeyCode, touche.Modifiers = 774, 3  # F7, Maj + Ctrl
+    verifier("raccourci Ctrl+Maj+F7", service("com.sun.star.ui.GlobalAcceleratorConfiguration").getCommandByKeyEvent(touche), "org.panacee:corriger")
     d = nouveau("scalc")
     f = d.Sheets[0]
     f.getCellByPosition(1, 0).setString("des prix élevé\nligne deux")
@@ -292,6 +295,16 @@ def calc():
 
 
 def fenetre():
+    with open(faux + "/panacee", "w") as fichier:
+        fichier.write('#!/bin/sh\nprintf \'["%s","%s","%s"]\' "$@" > "$(dirname "$0")/mots.part"\nmv "$(dirname "$0")/mots.part" "$(dirname "$0")/mots.json"\n')
+    os.chmod(faux + "/panacee", 0o755)
+    d = nouveau("swriter")
+    d.Text.setString("Une belle anticonstitutionnalité, non ?")
+    d.CurrentController.ViewCursor.gotoStart(False)
+    d.CurrentController.ViewCursor.goRight(14, False)
+    lanceur.executeDispatch(d.CurrentController.Frame, "org.panacee:dictionnaires", "", 0, ())
+    verifier("dictionnaires, sur le mot du curseur", attendre("mots.json", 5), ["--dictionnaire", "--", "anticonstitutionnalité"])
+    d.close(True)
     with open(os.path.join(base, "donnees/panacee/programme"), "w") as fichier:
         fichier.write(faux + "/vrai\n")
     os.mkdir(faux + "/vrai")

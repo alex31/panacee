@@ -6,13 +6,17 @@
 #include <QGridLayout>
 #include <QSpinBox>
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QDialogButtonBox>
 #include <QFormLayout>
@@ -21,6 +25,8 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QSettings>
+#include <QStandardPaths>
+#include <QVersionNumber>
 #include <unistd.h>
 
 using namespace Qt::StringLiterals;
@@ -129,6 +135,117 @@ void refreshExtensionManifest()
         installExtensionConnector(&error);
 }
 
+static bool running(const QByteArray &program)
+{
+    for (const QString &pid : QDir(u"/proc"_s).entryList({u"[0-9]*"_s}, QDir::Dirs)) {
+        QFile name(u"/proc/"_s + pid + u"/comm"_s);
+        if (QFileInfo(u"/proc/"_s + pid).ownerId() == getuid() && name.open(QIODevice::ReadOnly) && name.readAll().trimmed() == program)
+            return true;
+    }
+    return false;
+}
+
+// --- LibreOffice ------------------------------------------------------------
+
+static const QString kLibreOfficeExtension = u"connecteur-libreoffice@panacee"_s;
+static const QString kLibreOfficeKey = u"libreoffice/extension"_s; // empreinte de l'extension installée
+
+static QByteArray content(const QString &path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// Plusieurs versions cohabitent souvent et partagent le même profil : la plus récente installe pour toutes.
+static QString libreOfficeProgram()
+{
+    QStringList folders{u"/usr/lib/libreoffice/program"_s, u"/usr/lib64/libreoffice/program"_s};
+    for (const QString &version : QDir(u"/opt"_s).entryList({u"libreoffice*"_s}, QDir::Dirs))
+        folders << u"/opt/"_s + version + u"/program"_s;
+    for (const QString &name : {u"lo"_s, u"libreoffice"_s, u"soffice"_s})
+        if (const QString path = QStandardPaths::findExecutable(name); !path.isEmpty())
+            folders << QFileInfo(QFileInfo(path).canonicalFilePath()).path();
+    QString best;
+    QVersionNumber bestVersion;
+    for (const QString &folder : std::as_const(folders)) {
+        static const QRegularExpression key(u"^ProductKey=\\D*([\\d.]+)"_s, QRegularExpression::MultilineOption);
+        const auto version = QVersionNumber::fromString(key.match(QString::fromUtf8(content(folder + u"/bootstraprc"_s))).captured(1));
+        if (version > bestVersion && QFileInfo(folder + u"/unopkg"_s).isExecutable()) {
+            best = folder;
+            bestVersion = version;
+        }
+    }
+    return best;
+}
+
+static QString libreOfficePackage()
+{
+    const QString folder = QCoreApplication::applicationDirPath();
+    const QString built = folder + u"/panacee-libreoffice.oxt"_s;
+    return QFile::exists(built) ? built : folder + u"/../share/panacee/panacee-libreoffice.oxt"_s;
+}
+
+static QString fingerprint(const QString &path)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(content(path), QCryptographicHash::Sha256).toHex());
+}
+
+// L'extension y lit où se trouve Panacée.
+static QString programFilePath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/panacee/programme"_s;
+}
+
+LibreOffice libreOfficeConnector()
+{
+    if (libreOfficeProgram().isEmpty())
+        return LibreOffice::Missing;
+    const QString packages = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
+        + u"/libreoffice/4/user/uno_packages/cache/uno_packages.pmap"_s;
+    if (!content(packages).contains(kLibreOfficeExtension.toUtf8())
+        || QString::fromUtf8(content(programFilePath())).trimmed() != QCoreApplication::applicationDirPath())
+        return LibreOffice::Off;
+    return QSettings().value(kLibreOfficeKey).toString() == fingerprint(libreOfficePackage()) ? LibreOffice::On : LibreOffice::Outdated;
+}
+
+bool setLibreOfficeConnector(bool on, QString *error)
+{
+    if (running("soffice.bin")) {
+        *error = QObject::tr("Fermez d'abord LibreOffice : ses extensions ne changent qu'à l'arrêt.");
+        return false;
+    }
+    const QString folder = libreOfficeProgram();
+    if (on && !QFile::exists(folder + u"/pythonloader.py"_s)) {
+        *error = QObject::tr("Il manque la prise en charge de Python dans LibreOffice. Installez le paquet « python3-uno ».");
+        return false;
+    }
+    if (on) {
+        QDir().mkpath(QFileInfo(programFilePath()).path());
+        QSaveFile file(programFilePath());
+        if (!file.open(QIODevice::WriteOnly) || file.write(QCoreApplication::applicationDirPath().toUtf8() + '\n') < 0 || !file.commit()) {
+            *error = programFilePath() + u" : "_s + file.errorString();
+            return false;
+        }
+    }
+    QProcess process;
+    process.setProcessChannelMode(QProcess::MergedChannels);
+    process.start(folder + u"/unopkg"_s, on ? QStringList{u"add"_s, u"-f"_s, u"--suppress-license"_s, libreOfficePackage()}
+                                          : QStringList{u"remove"_s, kLibreOfficeExtension});
+    const bool finished = process.waitForFinished(60'000);
+    if (!finished || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
+        *error = QObject::tr("LibreOffice a refusé l'extension.") + u"\n\n"_s
+            + (finished ? QString::fromUtf8(process.readAll()).trimmed().right(600) : process.errorString());
+        return false;
+    }
+    if (on) {
+        QSettings().setValue(kLibreOfficeKey, fingerprint(libreOfficePackage()));
+    } else {
+        QSettings().remove(kLibreOfficeKey);
+        QFile::remove(programFilePath());
+    }
+    return true;
+}
+
 // --- Claws Mail -------------------------------------------------------------
 
 static const QByteArray kClawsKey = "ext_editor_command=";
@@ -138,17 +255,6 @@ static QString clawsConfigPath() { return QDir::homePath() + u"/.claws-mail/claw
 static QByteArray clawsCommand()
 {
     return "'" + (QCoreApplication::applicationDirPath() + u"/panacee"_s).toUtf8() + "' --message '%s'";
-}
-
-// Claws Mail réécrit ses réglages en se fermant : les nôtres seraient perdus.
-static bool clawsRunning()
-{
-    for (const QString &pid : QDir(u"/proc"_s).entryList({u"[0-9]*"_s}, QDir::Dirs)) {
-        QFile name(u"/proc/"_s + pid + u"/comm"_s);
-        if (QFileInfo(u"/proc/"_s + pid).ownerId() == getuid() && name.open(QIODevice::ReadOnly) && name.readAll().trimmed() == "claws-mail")
-            return true;
-    }
-    return false;
 }
 
 static QByteArrayList clawsLines()
@@ -182,7 +288,7 @@ Claws clawsConnector(QString *currentEditor)
 
 bool setClawsConnector(bool on, QString *error)
 {
-    if (clawsRunning()) {
+    if (running("claws-mail")) { // il écraserait notre réglage
         *error = QObject::tr("Fermez d'abord Claws Mail : il réécrit ses réglages en se fermant.");
         return false;
     }
@@ -306,6 +412,12 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
         return Settings::extensionConnectorInstalled() ? Settings::removeExtensionConnector(error)
                                                        : Settings::installExtensionConnector(error);
     });
+    connectorRow(tr("LibreOffice :"), m_libreOfficeState, m_libreOfficeButton, [](QString *error) {
+        QGuiApplication::setOverrideCursor(Qt::WaitCursor);
+        const bool done = Settings::setLibreOfficeConnector(Settings::libreOfficeConnector() != Settings::LibreOffice::On, error);
+        QGuiApplication::restoreOverrideCursor();
+        return done;
+    });
     connectorRow(tr("Claws Mail :"), m_clawsState, m_clawsButton, [this](QString *error) {
         QString editor;
         const bool on = Settings::clawsConnector(&editor) != Settings::Claws::On;
@@ -321,7 +433,7 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &SettingsDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &SettingsDialog::reject);
     form->addRow(buttons);
-    resize(600, 560);
+    resize(600, 640);
 }
 
 void SettingsDialog::updateConnectors()
@@ -329,6 +441,16 @@ void SettingsDialog::updateConnectors()
     const bool installed = Settings::extensionConnectorInstalled();
     m_extensionState->setText(installed ? tr("Activé") : tr("Désactivé"));
     m_extensionButton->setText(installed ? tr("Désactiver") : tr("Activer"));
+    using Settings::LibreOffice;
+    const LibreOffice office = Settings::libreOfficeConnector();
+    m_libreOfficeState->setText(office == LibreOffice::On         ? tr("Activé : menu Panacée, ou Ctrl+Maj+F7")
+                                : office == LibreOffice::Outdated ? tr("Une nouvelle version de l'extension est prête")
+                                : office == LibreOffice::Off      ? tr("Désactivé")
+                                                                  : tr("Absent de cet ordinateur"));
+    m_libreOfficeButton->setText(office == LibreOffice::On         ? tr("Désactiver")
+                                 : office == LibreOffice::Outdated ? tr("Mettre à jour")
+                                                                   : tr("Activer"));
+    m_libreOfficeButton->setEnabled(office != LibreOffice::Missing);
     const Settings::Claws claws = Settings::clawsConnector();
     m_clawsState->setText(claws == Settings::Claws::On  ? tr("Activé : Ctrl+Maj+X dans la fenêtre de rédaction")
                           : claws == Settings::Claws::Off ? tr("Désactivé")
