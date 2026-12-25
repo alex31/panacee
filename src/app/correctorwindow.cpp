@@ -8,6 +8,7 @@
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QEventLoopLocker>
 #include <QCompleter>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -21,6 +22,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPainter>
+#include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -54,6 +56,22 @@ qsizetype countMatches(const QString &text, const QRegularExpression &re)
         ++n;
     return n;
 }
+
+// Sous Wayland, le texte copié reste chez le programme qui l'a copié : quitter aussitôt le perdrait.
+// Garde le nôtre en vie, sans fenêtre, jusqu'à ce qu'un autre texte soit copié.
+class CopyKeeper : public QObject {
+public:
+    CopyKeeper() : QObject(qApp)
+    {
+        connect(QApplication::clipboard(), &QClipboard::dataChanged, this, [this] {
+            if (!QApplication::clipboard()->ownsClipboard())
+                deleteLater();
+        });
+    }
+
+private:
+    QEventLoopLocker m_alive;
+};
 
 } // namespace
 
@@ -515,11 +533,19 @@ bool CorrectorWindow::maybeSave()
 void CorrectorWindow::copyAndClose()
 {
     QApplication::clipboard()->setText(text());
+    // Firefox nous oublie dès maintenant ; Claws Mail, lui, attend la fin du programme.
+    const int limit = !m_connector || m_connector->detach() ? 600'000 : 3'000;
     m_connector = nullptr; // l'utilisateur a choisi de coller lui-même
     // Le texte est dans le presse-papiers. Un fichier modifié mérite tout de même la question.
     if (m_path.isEmpty())
         m_edit->document()->setModified(false);
-    close();
+    QPointer<CopyKeeper> keeper; // à créer avant la fermeture, qui décide de la fin du programme
+    if (QGuiApplication::platformName().startsWith(u"wayland")) // ailleurs, Qt s'en charge
+        keeper = new CopyKeeper;
+    if (close() && keeper)
+        QTimer::singleShot(limit, keeper, &QObject::deleteLater);
+    else
+        delete keeper;
 }
 
 void CorrectorWindow::closeEvent(QCloseEvent *event)

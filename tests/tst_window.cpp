@@ -587,6 +587,22 @@ private slots:
         if (!reply.isEmpty()) ::close(in[1]);
         ::close(in[0]); ::close(out[0]); ::close(out[1]);
     }
+    void copyAndCloseFreesTheBrowser()
+    {
+        int in[2], out[2];
+        QVERIFY(!pipe(in) && !pipe(out));
+        ExtensionConnector link(in[0], out[1]);
+        m_w->attach(&link);
+        m_w->receive(u"Une pomme."_s, u"Page"_s);
+        m_w->show();
+        m_w->copyAndClose();
+        QVERIFY(!m_w->isVisible());
+        QCOMPARE(QApplication::clipboard()->text(), u"Une pomme."_s);
+        QVERIFY(!link.connected());
+        char c;
+        QCOMPARE(::read(out[0], &c, 1), 0); // canal fermé : l'extension accepte une nouvelle correction
+        ::close(in[0]); ::close(in[1]); ::close(out[0]); ::close(out[1]);
+    }
     void mailFile_data()
     {
         QTest::addColumn<QString>("mail");

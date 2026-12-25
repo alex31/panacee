@@ -14,6 +14,8 @@ public:
     // Les modifications portent sur le texte reçu. Faux si elles ne peuvent pas partir.
     // Sinon, `replaced` ou `refused` suit.
     virtual bool replace(const QList<Issue> &changes, QString *error) = 0;
+    // Rend la main sans rien remplacer. Faux si l'autre application attend la fin du programme.
+    virtual bool detach() { return false; }
 
 signals:
     void textReceived(const QString &text, const QString &title, int selectionStart, int selectionLength);
@@ -38,6 +40,7 @@ public:
     ExtensionConnector(int input, int output, QObject *parent = nullptr);
     bool connected() const { return m_connected; }
     bool replace(const QList<Issue> &changes, QString *error) override; // faux : trop gros, ou application fermée
+    bool detach() override;
 
 private:
     void readAvailable();

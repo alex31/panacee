@@ -4,6 +4,7 @@
 #include <QJsonDocument>
 #include <cerrno>
 #include <cstring>
+#include <fcntl.h>
 #include <unistd.h>
 
 using namespace Qt::StringLiterals;
@@ -27,6 +28,21 @@ void ExtensionConnector::drop()
     m_connected = false;
     m_notifier.setEnabled(false);
     emit disconnected();
+}
+
+bool ExtensionConnector::detach()
+{
+    if (m_connected) {
+        m_connected = false;
+        m_notifier.setEnabled(false);
+        // Remplacés plutôt que fermés : ce sont l'entrée et la sortie standard. L'extension, elle,
+        // voit la liaison finie et accepte aussitôt une nouvelle correction.
+        const int nowhere = ::open("/dev/null", O_RDWR | O_CLOEXEC);
+        ::dup2(nowhere, m_input);
+        ::dup2(nowhere, m_output);
+        ::close(nowhere);
+    }
+    return true;
 }
 
 void ExtensionConnector::readAvailable()
