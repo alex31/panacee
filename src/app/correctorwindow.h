@@ -12,7 +12,6 @@
 class BusyBanner;
 class Connector;
 class CorrectorEdit;
-class QComboBox;
 class QFrame;
 class QLabel;
 class QLineEdit;
@@ -37,7 +36,8 @@ public:
     void receive(const QString &text, const QString &title, int selectionStart = 0, int selectionLength = 0);
 
 public slots:
-    void run(); // corrige, ou reformule si une directive est saisie
+    void run(); // avec le moteur actif, ou reformule si une directive est saisie
+    void correct(Config::Engine engine); // ce moteur devient l'actif ; arrête une correction en cours
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -71,7 +71,6 @@ private:
     void startCheck();
     QTextCursor selectedWords() const; // la sélection, étendue aux mots entiers
     std::shared_ptr<Provider> provider(Config::Engine engine, const QString &title);
-    Config::Engine engine() const;
     void startRewrite(const QString &directive);
     void stop();
     void onChunkChecked(int index, const CheckResult &result);
@@ -111,6 +110,7 @@ private:
     std::optional<Family> m_filter;
     bool m_checked = false; // une correction complète a eu lieu
     Config::Engine m_checkedWith = Config::Engine::Local;
+    Config::Engine m_active; // celui de Ctrl+K : le dernier utilisé, au départ celui des réglages
     std::shared_ptr<Provider> m_local; // gardé : son démarrage prend du temps
     double m_totalCost = 0;
     QString m_message;
@@ -124,7 +124,6 @@ private:
 
     QString m_original, m_proposal;
     QTextCursor m_checkScope; // partie corrigée ; sans sélection : tout le texte
-    bool m_deepening = false;
     QTextCursor m_scope; // zone à reformuler
 
     std::unique_ptr<DictionaryWindow> m_dictionary; // créée à la première demande
@@ -134,8 +133,7 @@ private:
     IssueList *m_list;
     QListWidget *m_filters;
     QLineEdit *m_directive;
-    QComboBox *m_engine;
-    QPushButton *m_run, *m_done, *m_deepen;
+    QPushButton *m_withLocal, *m_withAi, *m_done;
     QStackedWidget *m_center;
     QTextBrowser *m_proposalView;
     QLabel *m_proposalTitle;
@@ -144,7 +142,7 @@ private:
     QLabel *m_bubbleTitle, *m_bubbleText, *m_bubbleOthers;
     QPushButton *m_bubbleAccept;
     QLabel *m_counts, *m_state, *m_cost;
-    QAction *m_accept, *m_ignore, *m_learn, *m_previous, *m_next, *m_acceptAll;
+    QAction *m_correct, *m_accept, *m_ignore, *m_learn, *m_previous, *m_next, *m_acceptAll;
     QAction *m_style;
     quint64 m_styleRun = 0; // périme les remarques d'une correction précédente
     QAction *m_openAction, *m_saveAction, *m_undo, *m_redo;

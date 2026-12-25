@@ -207,7 +207,7 @@ private slots:
         c.setPosition(19); // au milieu de « Bonjour » : la sélection s'étend au mot
         c.setPosition(17 + int(reply.size()), QTextCursor::KeepAnchor);
         m_w->m_edit->setTextCursor(c);
-        QCOMPARE(m_w->m_run->text(), u"Corriger la sélection"_s);
+        QCOMPARE(m_w->m_state->text(), u"Seule la sélection sera corrigée."_s);
         m_fake->contexts.clear();
         m_fake->texts.clear();
         m_w->run();
@@ -216,16 +216,16 @@ private slots:
         QCOMPARE(m_fake->contexts.join(QString()), QString());
         QCOMPARE(m_w->m_items.size(), 1);
         QVERIFY(m_w->m_state->text().contains(u"élection"_s));
-        // L'approfondissement porte sur la même partie, même si le curseur a bougé.
+        // L'autre moteur reprend la même partie, même si le curseur a bougé.
         m_w->m_edit->moveCursor(QTextCursor::Start);
         m_fake->texts.clear();
-        m_w->m_deepen->click();
+        m_w->m_withAi->click();
         QTRY_VERIFY(!m_w->m_session.running());
         QCOMPARE(m_fake->texts, QStringList{reply});
         m_w->acceptAll();
         QCOMPARE(m_w->text(), u"Une pomme avant. Bonjour. Ma pommes verte."_s + quoted);
         m_w->m_edit->moveCursor(QTextCursor::Start);
-        QCOMPARE(m_w->m_run->text(), u"Corriger"_s);
+        QVERIFY(!m_w->m_state->text().contains(u"sera corrigée"_s));
         m_w->run();
         QTRY_VERIFY(!m_w->m_session.running());
         QVERIFY(m_w->m_items.size() >= 2); // sans sélection : tout le texte
@@ -243,26 +243,47 @@ private slots:
         m_w->receive(u"Une"_s, u"x"_s, 50, 5);
         m_w->m_edit->document()->setModified(false);
     }
-    void engineChoice()
+    void engineChoice() // un bouton par moteur ; Ctrl+K et F7 reprennent le dernier utilisé
     {
-        QCOMPARE(m_w->engine(), Config::Engine::Local); // par défaut, rien ne part sur le réseau
-        QVERIFY(m_w->m_deepen->isHidden());
-        checkText(u"Une pomme."_s);
+        const auto bold = [&] { return QList{m_w->m_withLocal->font().bold(), m_w->m_withAi->font().bold()}; };
+        QCOMPARE(m_w->m_active, Config::Engine::Local); // par défaut, rien ne part sur le réseau
+        QVERIFY(!m_w->m_withLocal->isEnabled());        // pas de texte
+        m_w->setText(u"Une pomme.\nUne pomme."_s);
+        const int width = m_w->m_withLocal->width();
+        m_w->activateWindow();
+        m_w->m_edit->setFocus();
+        QVERIFY(QTest::qWaitForWindowActive(m_w.get())); // sans quoi les raccourcis dorment
+        m_fake->delay = 30;
+        QTest::keyClick(m_w->m_edit, Qt::Key_K, Qt::ControlModifier); // curseur en début de ligne : rien ne doit s'effacer
+        QVERIFY(m_w->m_session.running());
+        QCOMPARE(m_w->text(), u"Une pomme.\nUne pomme."_s);
+        QCOMPARE(m_w->m_withLocal->text(), u"Arrêter"_s);
+        QVERIFY(m_w->m_withLocal->isEnabled() && !m_w->m_withAi->isEnabled());
+        QTRY_VERIFY(!m_w->m_session.running());
         QCOMPARE(m_engines, QList{Config::Engine::Local});
-        QVERIFY(m_w->m_deepen->isVisible());
         QVERIFY(m_w->m_state->text().contains(u"peuvent subsister"_s));
-        m_w->m_deepen->click();
+        m_w->m_withAi->click();
+        QCOMPARE(m_w->m_withAi->text(), u"Arrêter"_s);
         QTRY_VERIFY(!m_w->m_session.running());
         QCOMPARE(m_engines.last(), Config::Engine::Ai);
-        QVERIFY(m_w->m_deepen->isHidden());
-        m_w->m_engine->setCurrentIndex(0);
-        m_w->m_directive->setText(u"plus poli"_s);
+        QVERIFY(m_w->m_withLocal->isVisible() && m_w->m_withLocal->isEnabled() && m_w->m_withAi->isVisible() && m_w->m_withAi->isEnabled());
+        QCOMPARE(bold(), QList({false, true}));
+        QTest::keyClick(m_w->m_edit, Qt::Key_F7);
+        QCOMPARE(m_w->m_checkedWith, Config::Engine::Ai);
+        QTest::keyClick(m_w->m_edit, Qt::Key_K, Qt::ControlModifier); // une seconde fois : arrête
+        QVERIFY(!m_w->m_session.running());
+        m_w->m_withLocal->click();
+        QTRY_VERIFY(!m_w->m_session.running());
+        QCOMPARE(m_w->m_checkedWith, Config::Engine::Local);
+        QCOMPARE(bold(), QList({true, false}));
+        QCOMPARE(m_w->m_withLocal->width(), width);
+        m_w->m_directive->setText(u"plus poli"_s); // une directive passe toujours par l'IA
         m_w->run();
-        QCOMPARE(m_engines.last(), Config::Engine::Ai);
+        QCOMPARE(m_w->m_withAi->text(), u"Arrêter"_s);
         QTRY_COMPARE(m_w->m_center->currentIndex(), 1);
         Config::setDefaultEngine(Config::Engine::Ai);
         CorrectorWindow other([this](Config::Engine, QString *) { return m_fake; });
-        QCOMPARE(other.engine(), Config::Engine::Ai);
+        QCOMPARE(other.m_active, Config::Engine::Ai);
     }
     void alternatives()
     {
@@ -379,7 +400,8 @@ private slots:
         const QString t = u"\nBonjour,\n\nmerci.\n"_s;
         m_w->setText(t);
         m_w->m_directive->setText(u"plus fort"_s);
-        QCOMPARE(m_w->m_run->text(), u"Reformuler (IA)"_s);
+        QCOMPARE(m_w->m_withAi->text(), u"Reformuler avec l'IA"_s);
+        QCOMPARE(m_w->m_withLocal->text(), u"Corriger en local"_s);
         m_w->run();
         QTRY_COMPARE(m_w->m_center->currentIndex(), 1);
         QCOMPARE(m_w->text(), t); // rien ne change avant accord

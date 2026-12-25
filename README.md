@@ -23,14 +23,15 @@ Pour l'ajouter au menu des applications :
     build/panacee lettre.txt                # ouvre un fichier
     build/panacee --presse-papiers --corriger
 
-Deux moteurs, au choix à côté du bouton **Corriger** (choix par défaut dans
-**Édition > Réglages**) :
+Un bouton par moteur :
 
-- **Local**, par défaut : gratuit, immédiat, rien ne quitte l'ordinateur. Français
+- **Corriger en local** : gratuit, immédiat, rien ne quitte l'ordinateur. Français
   seulement, et il laisse passer bien plus de fautes que l'IA. Il est complété par
   Grammalecte s'il est installé (`sudo apt install python3-grammalecte`).
-- **IA** : le texte est envoyé à OpenAI. Le bouton **Approfondir avec l'IA** reprend
-  une correction locale. La réécriture passe toujours par l'IA.
+- **Corriger avec l'IA** : le texte est envoyé à OpenAI. La réécriture passe toujours par l'IA.
+
+Le bouton en gras est celui que reprend Ctrl+K : le dernier utilisé, au départ celui choisi
+dans **Édition > Réglages**.
 
 **Corriger une partie du texte :** sélectionnez-la avant de cliquer. Seule la
 sélection est lue, et envoyée si le moteur est l'IA.
@@ -47,7 +48,7 @@ lisible par vous seul.
 
 | Raccourci | Action |
 |---|---|
-| F7 | corriger ou reformuler |
+| Ctrl+K ou F7 | corriger avec le dernier moteur utilisé, ou reformuler ; arrêter |
 | Ctrl+Entrée | accepter la correction |
 | Ctrl+I | ignorer |
 | Ctrl+D | ajouter au dictionnaire personnel |

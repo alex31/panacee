@@ -7,7 +7,6 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QCloseEvent>
-#include <QComboBox>
 #include <QEventLoopLocker>
 #include <QCompleter>
 #include <QFileDialog>
@@ -55,6 +54,27 @@ qsizetype countMatches(const QString &text, const QRegularExpression &re)
     for (auto it = re.globalMatch(text); it.hasNext(); it.next())
         ++n;
     return n;
+}
+
+void setBold(QPushButton *button, bool bold)
+{
+    QFont font = button->font();
+    if (font.bold() != bold) {
+        font.setBold(bold);
+        button->setFont(font);
+    }
+}
+
+// Largeur du plus long libellé, en gras : les voisins ne bougent pas quand le bouton change.
+void reserve(QPushButton *button, const QStringList &labels)
+{
+    setBold(button, true);
+    int width = 0;
+    for (const QString &label : labels) {
+        button->setText(label);
+        width = std::max(width, button->sizeHint().width());
+    }
+    button->setMinimumWidth(width);
 }
 
 // Sous Wayland, le texte copié reste chez le programme qui l'a copié : quitter aussitôt le perdrait.
@@ -185,32 +205,22 @@ void CorrectorWindow::buildUi()
         if (!m_session.running())
             run();
     });
-    m_run = new QPushButton;
-    m_run->setShortcut(Qt::Key_F7);
-    connect(m_run, &QPushButton::clicked, this, [this] { m_session.running() ? stop() : run(); });
+    // Un bouton par moteur. En gras : celui que reprend Ctrl+K, le dernier utilisé.
+    m_withLocal = new QPushButton(icon("computer"), QString());
+    m_withLocal->setToolTip(tr("Immédiat et gratuit, rien ne quitte l'ordinateur"));
+    reserve(m_withLocal, {tr("Corriger en local"), tr("Arrêter")});
+    connect(m_withLocal, &QPushButton::clicked, this, [this] { correct(Config::Engine::Local); });
+    m_withAi = new QPushButton(icon("internet-services"), QString());
+    m_withAi->setToolTip(tr("Plus complète, le texte est envoyé à OpenAI"));
+    reserve(m_withAi, {tr("Corriger avec l'IA"), tr("Reformuler avec l'IA"), tr("Arrêter")});
+    connect(m_withAi, &QPushButton::clicked, this, [this] { correct(Config::Engine::Ai); });
+    m_active = Config::defaultEngine();
     m_done = new QPushButton(icon("edit-copy"), tr("Copier et fermer"));
     connect(m_done, &QPushButton::clicked, this, [this] { m_connector ? sendBack() : copyAndClose(); });
-    m_engine = new QComboBox;
-    m_engine->addItem(icon("computer"), tr("Local"));
-    m_engine->addItem(icon("internet-services"), tr("IA"));
-    m_engine->setItemData(0, tr("Immédiat et gratuit, rien ne quitte l'ordinateur"), Qt::ToolTipRole);
-    m_engine->setItemData(1, tr("Plus complète, le texte est envoyé à OpenAI"), Qt::ToolTipRole);
-    m_engine->setToolTip(tr("Moteur de correction. Le choix par défaut est dans les réglages."));
-    m_engine->setCurrentIndex(int(Config::defaultEngine()));
-    connect(m_engine, &QComboBox::currentIndexChanged, this, &CorrectorWindow::updateControls);
-    m_deepen = new QPushButton(icon("internet-services"), tr("Approfondir avec l'IA"));
-    m_deepen->setToolTip(tr("Envoie le texte à OpenAI pour une correction plus complète"));
-    connect(m_deepen, &QPushButton::clicked, this, [this] {
-        m_engine->setCurrentIndex(int(Config::Engine::Ai));
-        m_deepening = true; // sur la même partie du texte
-        run();
-        m_deepening = false;
-    });
     auto *band = new QHBoxLayout;
     band->setContentsMargins(8, 6, 8, 6);
-    band->addWidget(m_engine);
-    band->addWidget(m_run);
-    band->addWidget(m_deepen);
+    band->addWidget(m_withLocal);
+    band->addWidget(m_withAi);
     band->addWidget(m_directive, 1);
     band->addWidget(m_done);
 
@@ -307,6 +317,9 @@ void CorrectorWindow::buildActions()
     add(edit, "configure", tr("Ré&glages…"), QKeySequence::Preferences, [this] { openSettings(); });
 
     QMenu *corrector = menuBar()->addMenu(tr("&Correcteur"));
+    m_correct = add(corrector, "tools-check-spelling", tr("Corriger"), Qt::CTRL | Qt::Key_K, [this] { m_session.running() ? stop() : run(); });
+    m_correct->setShortcuts({Qt::CTRL | Qt::Key_K, Qt::Key_F7});
+    corrector->addSeparator();
     m_accept = add(corrector, "dialog-ok-apply", tr("&Corriger la faute"), Qt::CTRL | Qt::Key_Return,
                    [this] { acceptItem(m_currentId); });
     m_ignore = add(corrector, "dialog-cancel", tr("&Ignorer la faute"), Qt::CTRL | Qt::Key_I,
@@ -571,8 +584,11 @@ void CorrectorWindow::changeEvent(QEvent *event)
 void CorrectorWindow::openSettings()
 {
     SettingsDialog dialog(this);
+    const Config::Engine before = Config::defaultEngine();
     if (dialog.exec() != QDialog::Accepted)
         return;
+    if (Config::defaultEngine() != before)
+        m_active = Config::defaultEngine();
     if (m_checked && m_style->isChecked())
         setStyle(true); // les choix ont pu changer
     const QStringList words = Settings::personalWords();
@@ -619,7 +635,18 @@ void CorrectorWindow::run()
     directive.isEmpty() ? startCheck() : startRewrite(directive);
 }
 
-Config::Engine CorrectorWindow::engine() const { return Config::Engine(m_engine->currentIndex()); }
+void CorrectorWindow::correct(Config::Engine engine)
+{
+    if (m_session.running())
+        return stop();
+    m_active = engine;
+    if (text().trimmed().isEmpty())
+        return updateControls();
+    closeProposal();
+    const QString directive = m_directive->text().trimmed();
+    engine == Config::Engine::Ai && !directive.isEmpty() ? startRewrite(directive) : startCheck();
+    updateControls();
+}
 
 std::shared_ptr<Provider> CorrectorWindow::provider(Config::Engine engine, const QString &title)
 {
@@ -657,10 +684,12 @@ QTextCursor CorrectorWindow::selectedWords() const
 
 void CorrectorWindow::startCheck()
 {
-    auto engine = provider(this->engine(), tr("Correction"));
+    auto engine = provider(m_active, tr("Correction"));
     if (!engine)
         return;
-    m_checkedWith = this->engine();
+    // Un autre moteur reprend la même partie du texte ; le même repart de tout le texte.
+    const bool again = m_checked && m_checkedWith != m_active && !m_checkScope.isNull();
+    m_checkedWith = m_active;
     m_items.clear();
     m_currentId = 0;
     m_checked = false;
@@ -669,7 +698,7 @@ void CorrectorWindow::startCheck()
     const QTextCursor selected = selectedWords();
     if (selected.hasSelection())
         m_checkScope = selected;
-    else if (!m_deepening || m_checkScope.isNull())
+    else if (!again)
         m_checkScope = QTextCursor(m_edit->document());
     // Seule la sélection est transmise, sans ce qui l'entoure.
     const bool partial = m_checkScope.hasSelection();
@@ -936,19 +965,21 @@ void CorrectorWindow::updateControls()
     m_list->setEnabled(editing && !rewriting);
 
     const bool directive = !m_directive->text().trimmed().isEmpty();
-    const bool selected = selectedWords().hasSelection();
-    m_run->setIcon(icon(running ? "process-stop" : directive ? "document-edit" : "tools-check-spelling"));
-    m_run->setText(running ? tr("Arrêter")
-                   : !directive ? (selected ? tr("Corriger la sélection") : tr("Corriger"))
-                   : selected ? tr("Reformuler la sélection (IA)")
-                                                         : tr("Reformuler (IA)"));
-    m_run->setShortcut(Qt::Key_F7); // setText() efface le raccourci
-    m_engine->setEnabled(!running && !directive); // une directive passe toujours par l'IA
-    m_deepen->setVisible(!running && editing && !directive && m_checked && engine() == Config::Engine::Local
-                         && m_checkedWith == Config::Engine::Local);
+    const bool byAi = rewriting || m_checkedWith == Config::Engine::Ai, ready = editing && !m_edit->document()->isEmpty();
+    const auto show = [&](QPushButton *button, Config::Engine engine, const char *symbol, const QString &label) {
+        const bool mine = running && byAi == (engine == Config::Engine::Ai);
+        button->setIcon(icon(mine ? "process-stop" : symbol));
+        button->setText(mine ? tr("Arrêter") : label);
+        button->setEnabled(mine || (ready && !running));
+        setBold(button, m_active == engine);
+    };
+    show(m_withLocal, Config::Engine::Local, "computer", tr("Corriger en local"));
+    show(m_withAi, Config::Engine::Ai, "internet-services", directive ? tr("Reformuler avec l'IA") : tr("Corriger avec l'IA"));
+    m_correct->setText(running ? tr("&Arrêter") : directive ? tr("&Reformuler avec l'IA")
+                                                : m_active == Config::Engine::Ai ? tr("Corriger avec l'&IA") : tr("Corriger en &local"));
+    m_correct->setEnabled(running || ready);
     m_directive->setEnabled(!running);
     m_done->setEnabled(editing && !rewriting && !m_replyTimeout.isActive());
-    m_run->setEnabled(running || (editing && !m_edit->document()->isEmpty()));
     if (running && m_busy->isHidden()) {
         m_busy->start(rewriting ? tr("Reformulation en cours…") : tr("Correction en cours…"));
         setCursor(Qt::BusyCursor);
@@ -966,12 +997,14 @@ void CorrectorWindow::updateStatus()
     static const QRegularExpression word(u"[\\p{L}\\p{N}]+(?:[-'’][\\p{L}\\p{N}]+)*"_s);
     static const QRegularExpression sentence(u"[^.!?…\\s][^.!?…]*(?:[.!?…]+|$)"_s);
     const QString t = text();
+    const QTextCursor selected = selectedWords();
     m_counts->setText(tr("%1 phrases   %2 mots   %3 caractères   %4 détections")
                           .arg(countMatches(t, sentence)).arg(countMatches(t, word))
                           .arg(t.size()).arg(m_items.size()));
     m_cost->setText(m_totalCost > 0 ? tr("%1 $").arg(QLocale().toString(m_totalCost, 'f', 4)) : QString());
     m_state->setText(m_session.running() ? QString()
                      : m_center->currentIndex() == 1 ? tr("Proposition à relire avant de l'adopter.")
+                     : selected.hasSelection() && !(m_checked && selected == m_checkScope) ? tr("Seule la sélection sera corrigée.")
                      : !m_message.isEmpty() ? m_message
                      : m_checked && m_checkedWith == Config::Engine::Local
                          ? (m_checkScope.hasSelection() ? tr("Sélection corrigée en local : des fautes peuvent subsister.")
