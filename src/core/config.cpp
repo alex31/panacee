@@ -43,16 +43,6 @@ bool saveApiKey(const QString &key, QString *error)
     return true;
 }
 
-Engine defaultEngine()
-{
-    return QSettings().value(u"moteur/defaut"_s).toString() == u"ia" ? Engine::Ai : Engine::Local;
-}
-
-void setDefaultEngine(Engine engine)
-{
-    QSettings().setValue(u"moteur/defaut"_s, engine == Engine::Ai ? u"ia"_s : u"local"_s);
-}
-
 QString grammalectePath() { return QSettings().value(u"moteur/grammalecte"_s).toString(); }
 
 QString model() { return QSettings().value(u"moteur/modele"_s, u"gpt-6.2-sol"_s).toString(); }

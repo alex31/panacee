@@ -30,8 +30,8 @@ Un bouton par moteur :
   Grammalecte s'il est installé (`sudo apt install python3-grammalecte`).
 - **Corriger avec l'IA** : le texte est envoyé à OpenAI. La réécriture passe toujours par l'IA.
 
-Le bouton en gras est celui que reprend Ctrl+K : le dernier utilisé, au départ celui choisi
-dans **Édition > Réglages**.
+Le bouton en gras est celui que reprend Ctrl+K : le dernier utilisé. À l'ouverture,
+c'est toujours la correction locale.
 
 **Corriger une partie du texte :** sélectionnez-la avant de cliquer. Seule la
 sélection est lue, et envoyée si le moteur est l'IA.
@@ -161,7 +161,7 @@ Il ne transmet pas la sélection : c'est tout le message qui est vérifié.
 ## Ligne de commande
 
     build/panacee-cli check lettre.txt
-    build/panacee-cli check --json -m gpt-6.1-terra lettre.txt
+    build/panacee-cli check --json --moteur ia -m gpt-6.1-terra lettre.txt
 
     build/panacee-cli check --moteur ia lettre.txt      # local, maison, grammalecte ou ia
 
@@ -173,7 +173,7 @@ surveillance des abus jusqu'à 30 jours.
 
 ## Évaluer
 
-    build/panacee-cli bench -n 3 -m gpt-6.2-sol -m gpt-6.1-terra bench/corpus_*.tsv
+    build/panacee-cli bench --moteur ia -n 3 -m gpt-6.2-sol -m gpt-6.1-terra bench/corpus_*.tsv
 
     build/panacee-cli bench --moteur maison bench/corpus_fr.tsv
 

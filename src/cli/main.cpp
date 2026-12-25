@@ -307,7 +307,7 @@ int main(int argc, char *argv[])
     parser.addOption({{u"m"_s, u"model"_s}, u"Modèle, sinon celui des réglages (répétable avec bench)."_s, u"nom"_s});
     parser.addOption({{u"e"_s, u"effort"_s}, u"Effort de raisonnement, sinon celui des réglages."_s, u"niveau"_s});
     parser.addOption({{u"n"_s, u"runs"_s}, u"Nombre de passages (bench)."_s, u"n"_s, u"1"_s});
-    parser.addOption({u"moteur"_s, u"local (= maison + grammalecte), maison, grammalecte ou ia ; sinon le choix des réglages."_s, u"nom"_s});
+    parser.addOption({u"moteur"_s, u"local (= maison + grammalecte), maison, grammalecte ou ia."_s, u"nom"_s, u"local"_s});
     parser.addOption({u"json"_s, u"Sortie JSON (check, style)."_s});
     parser.addOption({u"replay"_s, u"Relevé JSON à évaluer (bench)."_s, u"fichier"_s});
     parser.addOption({{u"o"_s, u"out"_s}, u"Enregistre les réponses en JSON (bench)."_s, u"fichier"_s});
@@ -350,8 +350,7 @@ int main(int argc, char *argv[])
     if (!validRuns || runs < 1)
         return fail(u"--runs attend un entier positif"_s);
 
-    const QString engine = parser.isSet(u"moteur"_s) ? parser.value(u"moteur"_s)
-        : Config::defaultEngine() == Config::Engine::Ai ? u"ia"_s : u"local"_s;
+    const QString engine = parser.value(u"moteur"_s);
     if (engine == u"local" || engine == u"maison" || engine == u"grammalecte") {
         LocalProvider provider(Config::grammalectePath(), engine == u"local" ? LocalProvider::Both
                                     : engine == u"maison" ? LocalProvider::OwnOnly : LocalProvider::GrammalecteOnly);

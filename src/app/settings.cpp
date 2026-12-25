@@ -335,12 +335,6 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
     setWindowTitle(tr("Réglages"));
     auto *form = new QFormLayout(this);
 
-    m_engine = new QComboBox;
-    m_engine->addItem(tr("Local (gratuit, rien ne quitte l'ordinateur)"));
-    m_engine->addItem(tr("IA (OpenAI, plus complète)"));
-    m_engine->setCurrentIndex(int(Config::defaultEngine()));
-    form->addRow(tr("Correction par défaut :"), m_engine);
-
     m_key = new QLineEdit;
     m_key->setEchoMode(QLineEdit::Password);
     auto *hint = new QLabel;
@@ -468,7 +462,6 @@ void SettingsDialog::accept()
             return;
         }
     }
-    Config::setDefaultEngine(Config::Engine(m_engine->currentIndex()));
     Config::setModel(m_model->currentText().trimmed(), m_effort->currentData().toString());
     Style::Options style;
     for (const auto &[box, field] : std::as_const(m_style))

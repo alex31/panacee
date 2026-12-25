@@ -110,7 +110,7 @@ private:
     std::optional<Family> m_filter;
     bool m_checked = false; // une correction complète a eu lieu
     Config::Engine m_checkedWith = Config::Engine::Local;
-    Config::Engine m_active; // celui de Ctrl+K : le dernier utilisé, au départ celui des réglages
+    Config::Engine m_active = Config::Engine::Local; // celui de Ctrl+K : le dernier utilisé
     std::shared_ptr<Provider> m_local; // gardé : son démarrage prend du temps
     double m_totalCost = 0;
     QString m_message;

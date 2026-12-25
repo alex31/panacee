@@ -214,7 +214,6 @@ void CorrectorWindow::buildUi()
     m_withAi->setToolTip(tr("Plus complète, le texte est envoyé à OpenAI"));
     reserve(m_withAi, {tr("Corriger avec l'IA"), tr("Reformuler avec l'IA"), tr("Arrêter")});
     connect(m_withAi, &QPushButton::clicked, this, [this] { correct(Config::Engine::Ai); });
-    m_active = Config::defaultEngine();
     m_done = new QPushButton(icon("edit-copy"), tr("Copier et fermer"));
     connect(m_done, &QPushButton::clicked, this, [this] { m_connector ? sendBack() : copyAndClose(); });
     auto *band = new QHBoxLayout;
@@ -584,11 +583,8 @@ void CorrectorWindow::changeEvent(QEvent *event)
 void CorrectorWindow::openSettings()
 {
     SettingsDialog dialog(this);
-    const Config::Engine before = Config::defaultEngine();
     if (dialog.exec() != QDialog::Accepted)
         return;
-    if (Config::defaultEngine() != before)
-        m_active = Config::defaultEngine();
     if (m_checked && m_style->isChecked())
         setStyle(true); // les choix ont pu changer
     const QStringList words = Settings::personalWords();

@@ -12,8 +12,6 @@ QString apiKey();
 bool saveApiKey(const QString &key, QString *error);
 
 enum class Engine { Local, Ai };
-Engine defaultEngine();
-void setDefaultEngine(Engine engine);
 // Dossier d'une version particulière de Grammalecte ; vide pour celle du système.
 QString grammalectePath();
 

@@ -281,9 +281,8 @@ private slots:
         m_w->run();
         QCOMPARE(m_w->m_withAi->text(), u"Arrêter"_s);
         QTRY_COMPARE(m_w->m_center->currentIndex(), 1);
-        Config::setDefaultEngine(Config::Engine::Ai);
         CorrectorWindow other([this](Config::Engine, QString *) { return m_fake; });
-        QCOMPARE(other.m_active, Config::Engine::Ai);
+        QCOMPARE(other.m_active, Config::Engine::Local); // on ouvre toujours en local
     }
     void alternatives()
     {

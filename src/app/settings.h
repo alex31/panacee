@@ -56,7 +56,7 @@ private:
     class QLabel *m_extensionState, *m_libreOfficeState, *m_clawsState;
     class QPushButton *m_extensionButton, *m_libreOfficeButton, *m_clawsButton;
     QLineEdit *m_key;
-    QComboBox *m_engine, *m_model, *m_effort;
+    QComboBox *m_model, *m_effort;
     QPlainTextEdit *m_words;
     QList<std::pair<class QCheckBox *, bool Style::Options::*>> m_style;
     class QSpinBox *m_longSentence;
