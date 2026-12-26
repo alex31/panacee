@@ -71,9 +71,9 @@ $(installation "Ubuntu 26.04 LTS" "$version_ubuntu")
 ### Après installation
 
 Ouvrez Panacée depuis le menu des applications. Si vous avez aussi une copie locale
-dans `~/.local/bin`, lancez `/usr/bin/panacee` pour utiliser le paquet installé.
-Les extensions Firefox et Thunderbird
-sont dans \`/usr/share/panacee/\`. Elles nécessitent les versions .deb des deux applications.
+dans \`~/.local/bin\`, lancez \`/usr/bin/panacee\` pour utiliser le paquet installé.
+Les extensions Firefox et Thunderbird sont dans \`/usr/share/panacee/\`.
+Elles nécessitent les versions .deb des deux applications.
 Le XPI de Firefox est signé par Mozilla.
 
 [Mode d'emploi et installation des connecteurs](https://github.com/$depot/blob/$tag/README.md#connecteurs)
