@@ -268,11 +268,22 @@ int main(int argc, char *argv[])
         out << lexicon.size() << " formes, " << raw.size() / 1024 << " Kio, " << packed.size() / 1024 << " Kio compressé" << Qt::endl;
         return writeFile(args[2], packed) ? 0 : 1;
     }
-    if (command == u"analyseur" && args.size() >= 5) { // lexique sortie passages dev train...
+    if (command == u"flexions" && args.size() == 2) {
+        Lexicon lexicon;
+        if (!lexicon.load(qUncompress(readFile(args[1])))) return 1;
+        for (int i = 0; i < lexicon.size(); ++i)
+            for (auto a = lexicon.begin(i); a != lexicon.end(i); ++a)
+                if (a->pos == Verb && (a->persons & (4 | 32)) && (a->modes & Finite))
+                    out << QString::fromUtf8(lexicon.text(i).data()) << '\t' << QString::fromUtf8(lexicon.lemma(a->lemma).data())
+                        << '\t' << a->modes << '\t' << int(a->persons) << '\n';
+        return 0;
+    }
+    const Lang language = command.endsWith(u"-en") ? Lang::English : Lang::French;
+    if ((command == u"analyseur" || command == u"analyseur-en") && args.size() >= 6) { // lexique sortie passages dev train...
         Lexicon lexicon;
         if (!lexicon.load(qUncompress(readFile(args[1])))) { out << "lexique illisible" << Qt::endl; return 1; }
-        const Confusions confusions(lexicon);
-        Parser parser(lexicon);
+        const Confusions confusions(lexicon, language);
+        Parser parser(lexicon, language);
         std::vector<Sentence> gold;
         for (const QString &path : args.mid(5))
             for (Sentence &s : readConllu(path, parser, lexicon, true)) gold.push_back(std::move(s));
@@ -283,20 +294,20 @@ int main(int argc, char *argv[])
         parser.train(gold, confusions, args[3].toInt(), 1);
         out << "entraîné en " << t.elapsed() / 1000 << " s" << Qt::endl;
         evaluate("texte juste ", parser, dev, lexicon, confusions, 0);
-        evaluate("texte fautif", parser, dev, lexicon, confusions, 0.2);
+        if (language == Lang::French) evaluate("texte fautif", parser, dev, lexicon, confusions, 0.2);
         QByteArray data;
         parser.save(data);
         const QByteArray packed = qCompress(data, 9);
         out << packed.size() / 1024 << " Kio compressé" << Qt::endl;
         return writeFile(args[2], packed) ? 0 : 1;
     }
-    if (command == u"analyse" && args.size() == 4) { // lexique analyseur texte
+    if ((command == u"analyse" || command == u"analyse-en") && args.size() == 4) { // lexique analyseur texte
         Lexicon lexicon;
         if (!lexicon.load(qUncompress(readFile(args[1])))) return 1;
-        Parser parser(lexicon);
+        Parser parser(lexicon, language);
         qsizetype pos = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
-        for (Sentence &s : tokenize(args[3], lexicon)) {
+        for (Sentence &s : tokenize(args[3], lexicon, language)) {
             parser.parse(s);
             for (size_t i = 0; i < s.size(); ++i)
                 out << i << '\t' << s[i].text << '\t' << parser.tags()[s[i].tag] << '\t' << parser.labels()[s[i].label] << '\t'
@@ -476,19 +487,25 @@ int main(int argc, char *argv[])
         Parser parser(lexicon);
         qsizetype pos = 0, pos2 = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
+        if (command == u"avis" && args.size() > 5 && !parser.loadAgreementModel(qUncompress(readFile(args[5])))) return 1;
         Corrector corrector(lexicon, confusions, parser);
         if (!corrector.load(qUncompress(readFile(args[3])), pos2)) return 1;
         std::mt19937 random(11);
         const double rate = args.value(5, u"0"_s).toDouble();
         for (const QByteArray &line : readFile(args[4]).split('\n')) {
+            if (line.isEmpty()) continue;
             QJsonObject o;
             if (command == u"avis") { // {texte, propositions: [[début, longueur, forme]]} -> {avis}
                 const QJsonObject in = QJsonDocument::fromJson(line).object();
                 std::vector<Corrector::Proposal> list;
                 for (const QJsonValue v : in[u"propositions"].toArray()) list.push_back({v[0].toInteger(), v[1].toInt(), v[2].toString()});
-                QJsonArray answers;
-                for (float x : corrector.opinions(in[u"texte"].toString(), list)) answers << x;
+                QJsonArray answers, gaps;
+                for (const auto &x : corrector.opinions(in[u"texte"].toString(), list)) {
+                    answers << x.support;
+                    gaps << x.gap;
+                }
                 o[u"avis"] = answers;
+                o[u"distances"] = gaps;
             } else { // une phrase juste -> la même abîmée, puis corrigée par notre moteur
                 const QString text = QString::fromUtf8(line);
                 if (text.size() <= 8 || (args.contains(u"gardees"_s) && hashOf(line.toStdString()) % 40)) continue; // jamais vues à l'entraînement
@@ -552,9 +569,10 @@ int main(int argc, char *argv[])
         return 0;
     }
     out << "panacee-entraineur lexique SOURCE SORTIE\n"
-           "panacee-entraineur analyseur LEXIQUE SORTIE PASSAGES DEV TRAIN...\n"
+           "panacee-entraineur flexions LEXIQUE\n"
+           "panacee-entraineur analyseur[-en] LEXIQUE SORTIE PASSAGES DEV TRAIN...\n"
            "panacee-entraineur correcteur LEXIQUE ANALYSEUR SORTIE FILS TEXTE[:PHRASES]...\n"
            "panacee-entraineur seuils LEXIQUE ANALYSEUR CORRECTEUR SORTIE [+]TEXTE...\n"
-           "panacee-entraineur analyse LEXIQUE ANALYSEUR TEXTE" << Qt::endl;
+           "panacee-entraineur analyse[-en] LEXIQUE ANALYSEUR TEXTE" << Qt::endl;
     return 2;
 }

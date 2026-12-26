@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "config.h"
 #include "localprovider.h"
+#include "localtext.h"
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -33,14 +34,58 @@ private slots:
     void oneFixPerDisagreement()
     {
         const auto opinions = [](const QString &, const QList<Fusion::Proposal> &list) {
-            QList<float> out;
-            for (const auto &p : list) out << (p.form == u"leurs" ? 0.9f : p.form == u"clé" ? 0.4f : p.form == u"douteux" ? 0.01f : -1.f);
+            QList<Fusion::Opinion> out;
+            for (const auto &p : list) out << Fusion::Opinion{p.form == u"leurs" ? 0.9f : p.form == u"clé" ? 0.4f : p.form == u"douteux" ? 0.01f : -1.f};
             return out;
         };
         const auto kept = Fusion::arbitrate(u"leur clés vu"_s, {alert(0, u"leur"_s, u"leurs"_s, u"gn"_s, u"g__b2_a1"_s), alert(5, u"clés"_s, u"clé"_s, u"gn"_s, u"g__b2_a2"_s),
                                                                  alert(10, u"vu"_s, u"douteux"_s, u"ppas"_s, u"p__b1"_s)}, opinions);
         QCOMPARE(kept.size(), 1);
         QCOMPARE(kept[0].correction, u"leurs"_s);
+    }
+    void twoReadings()
+    {
+        const QString text = u"Il a montré."_s;
+        const QList<Issue> own = {{3, 1, u"a"_s, u"à"_s, {}, {}}};
+        const QList<Alert> later = {alert(5, u"montré"_s, u"montrer"_s, u"infi"_s)};
+        QVERIFY(Fusion::needsOriginal(own, later));
+        QVERIFY(!Fusion::needsOriginal(own, {}));
+        QVERIFY(!Fusion::needsOriginal({}, later));
+        // Le passage de « a » à « à » a fait inventer un infinitif à la seconde lecture.
+        QVERIFY(Fusion::reconcile(text, own, {}, later, {}).isEmpty());
+        const auto confirmed = Fusion::reconcile(text, own, {alert(3, u"a"_s, u"à"_s)}, later, {});
+        QCOMPARE(confirmed.size(), 2);
+    }
+    void independentMistakes()
+    {
+        const QString text = u"Il ma écrit deux lettre."_s;
+        const QList<Issue> own = {{3, 2, u"ma"_s, u"m'a"_s, {}, {}}};
+        const auto later = alert(18, u"lettre"_s, u"lettres"_s);
+        const auto corrections = Fusion::reconcile(text, own,
+            {alert(3, u"ma"_s, u"m'as"_s), alert(17, u"lettre"_s, u"lettres"_s)}, {later}, {});
+        QCOMPARE(corrections.size(), 2);
+        QCOMPARE(corrections[0].alternatives, QStringList{u"m'as"_s});
+        QCOMPARE(corrections[1].start, text.indexOf(u"lettre"_s));
+        QCOMPARE(TextEdit::apply(text, corrections), u"Il m'a écrit deux lettres."_s);
+    }
+    void repeatedRuleInDifferentSentences()
+    {
+        const QString t = u"Il joue. Il joue."_s;
+        auto a = alert(3, u"joue"_s, u"jouent"_s, u"conj"_s);
+        auto b = a;
+        b.start = 12;
+        QCOMPARE(Fusion::arbitrate(t, {a, b}, {}).size(), 2);
+    }
+    void thresholdsByDistance()
+    {
+        auto check = [](int gap) {
+            const auto opinions = [gap](const QString &, const QList<Fusion::Proposal> &) {
+                return QList<Fusion::Opinion>{{0.05f, gap}};
+            };
+            return Fusion::arbitrate(u"Il ont"_s, {alert(3, u"ont"_s, u"a"_s, u"conj"_s, u"regle"_s)}, opinions).size();
+        };
+        QCOMPARE(check(0), 1);
+        QCOMPARE(check(3), 0);
     }
     void farSuggestionIsNotApplied()
     {
@@ -102,10 +147,84 @@ private slots:
         LocalProvider p;
         CheckResult r;
         bool done = false;
-        p.check(u"This is the end of the story and it is for you."_s, {}, [&](const CheckResult &x) { r = x; done = true; });
+        p.check(u"The files are here. The books on the table is mine."_s, {}, [&](const CheckResult &x) { r = x; done = true; });
         QVERIFY(!done);
         QTRY_VERIFY(done);
-        QVERIFY(r.ok() && !r.notice.isEmpty());
+        QVERIFY(r.ok() && r.notice.isEmpty());
+        QCOMPARE(r.issues.size(), 1);
+        QCOMPARE(r.issues[0].error, u"is"_s);
+        QCOMPARE(r.issues[0].correction, u"are"_s);
+    }
+    void mixedLanguages()
+    {
+        LocalProvider p({}, LocalProvider::OwnOnly);
+        const QString t = u"😀 Les voisins arrive demain. The documents is ready.\nIl dit « The report needs further review. » Les clients attend ici."_s;
+        CheckResult r;
+        bool done = false;
+        p.check(t, {}, [&](const CheckResult &x) { r = x; done = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY(r.ok() && r.notice.isEmpty());
+        QCOMPARE(r.issues.size(), 3);
+        for (const auto &i : r.issues) QCOMPARE(t.mid(i.start, i.length), i.error);
+        QCOMPARE(TextEdit::apply(t, r.issues),
+                 u"😀 Les voisins arrivent demain. The documents are ready.\nIl dit « The report needs further review. » Les clients attendent ici."_s);
+    }
+    void prefixDoesNotChangeAgreement()
+    {
+        LocalProvider p({}, LocalProvider::OwnOnly);
+        const QString t = u"😀 Les enfants joue dehors. 👩‍💻 The files the engineer reviewed is missing."_s;
+        bool done = false;
+        CheckResult r;
+        p.check(t, {}, [&](const CheckResult &result) { r = result; done = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY(r.ok());
+        QCOMPARE(TextEdit::apply(t, r.issues), u"😀 Les enfants jouent dehors. 👩‍💻 The files the engineer reviewed are missing."_s);
+    }
+    void protectedSpans()
+    {
+        const QString t = u"`The files is here.` See https://example.com/teh and mail@example.com. Les enfants joue dehors."_s;
+        LocalProvider p({}, LocalProvider::OwnOnly);
+        bool done = false;
+        CheckResult result;
+        p.check(t, {}, [&](const CheckResult &r) { result = r; done = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY(result.ok());
+        QCOMPARE(result.issues.size(), 1);
+        QCOMPARE(result.issues[0].start, t.indexOf(u"joue"_s));
+        QCOMPARE(result.issues[0].correction, u"jouent"_s);
+    }
+    void grammalecteOnlySkipsEnglish()
+    {
+        LocalProvider p({}, LocalProvider::GrammalecteOnly);
+        bool done = false;
+        CheckResult result;
+        p.check(u"The documents is ready."_s, {}, [&](const CheckResult &r) { result = r; done = true; });
+        QVERIFY(!done);
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY(result.ok() && result.issues.isEmpty() && !result.notice.isEmpty());
+    }
+    void wholeSentences()
+    {
+        LocalProvider p;
+        const QString first = u"Bonjour M. Durand. "_s;
+        const QString longSentence = u"Après les travaux, "_s + QString(295, u'a') + u", les enfants jouent."_s;
+        const QString text = first + longSentence + u" Dernière phrase."_s;
+        const auto parts = p.checkChunks(text, 300);
+        QCOMPARE(parts.size(), 3);
+        QCOMPARE(parts[1].text.trimmed(), longSentence);
+        QCOMPARE(parts[0].text.trimmed(), first.trimmed());
+        const QString massive = QString(11999, u'a') + u"😀"_s + QString(14900, u'x');
+        QString rejoined;
+        for (const auto &part : p.checkChunks(massive, 300)) {
+            QVERIFY(part.text.size() <= 12000 && !part.text.front().isLowSurrogate());
+            QCOMPARE(part.start, rejoined.size());
+            rejoined += part.text;
+        }
+        QCOMPARE(rejoined, massive);
+        const QString wrapped = QString(65, u'a') + u"\r\n"_s + QString(70, u'b');
+        QCOMPARE(p.checkChunks(wrapped, 80).size(), 1);
+        QCOMPARE(LocalText::unwrapped(wrapped).size(), wrapped.size());
+        QCOMPARE(LocalText::unwrapped(u"Alpha\nBeta"_s), u"Alpha\nBeta"_s);
     }
     void grammalecte()
     {

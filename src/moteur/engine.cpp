@@ -10,15 +10,17 @@ using namespace Qt::StringLiterals;
 
 namespace Moteur {
 
-QString Engine::dataDirectory()
+QString Engine::dataDirectory(const QString &language)
 {
     const QString app = QCoreApplication::applicationDirPath();
     QStringList places = {app + u"/moteur"_s, app + u"/../share/panacee/moteur"_s};
     for (const QString &d : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
         places << d + u"/panacee/moteur"_s;
-    for (const QString &p : places)
-        if (QFile::exists(p + u"/lexique.bin"_s))
-            return p;
+    for (const QString &place : places) {
+        const QString path = language.isEmpty() ? place : place + u'/' + language;
+        if (QFile::exists(path + u"/lexique.bin"_s))
+            return path;
+    }
     return {};
 }
 
@@ -31,6 +33,8 @@ bool Engine::read(const QString &directory)
     qsizetype a = 0, b = 0;
     if (!m_lexicon.load(data(u"lexique.bin"_s)) || !m_lexicon.size() || !m_parser.load(data(u"analyseur.bin"_s), a))
         return false;
+    if (const auto extra = data(u"accords.bin"_s); !extra.isEmpty() && !m_parser.loadAgreementModel(extra))
+        qWarning("Panacée : analyseur des accords incompatible, utilisation de l'analyseur général.");
     m_confusions = std::make_unique<Confusions>(m_lexicon);
     m_corrector = std::make_unique<Corrector>(m_lexicon, *m_confusions, m_parser);
     QFile added(directory + u"/mots_ajoutes.txt"_s);
@@ -50,42 +54,7 @@ bool Engine::isCommonWord(const QString &word) const
 
 std::vector<Finding> Engine::check(const QString &text) const
 {
-    std::vector<Finding> found = m_rules.check(text);
-    const auto rest = [&](const QString &t) { // ce que voit le correcteur, hors des tournures justes
-        std::vector<Finding> list = m_corrector->check(t);
-        if (!list.empty())
-            for (const auto &[start, end] : m_rules.correct(t))
-                std::erase_if(list, [&](const Finding &f) { return f.start < end && start < f.start + f.length; });
-        return list;
-    };
-    if (found.empty())
-        return rest(text);
-    QString repaired;
-    struct Piece { int start, end, shift; }; // endroit réparé, et décalage de ce qui le suit
-    std::vector<Piece> pieces;
-    int done = 0;
-    for (const Finding &f : found) {
-        repaired += QStringView(text).mid(done, f.start - done);
-        const int start = int(repaired.size());
-        repaired += f.correction;
-        done = f.start + f.length;
-        pieces.push_back({start, int(repaired.size()), done - int(repaired.size())});
-    }
-    repaired += QStringView(text).mid(done);
-    for (Finding &f : rest(repaired)) {
-        int shift = 0;
-        bool touches = false;
-        for (const Piece &p : pieces) {
-            touches |= f.start < p.end && p.start < f.start + f.length;
-            if (f.start >= p.end) shift = p.shift;
-        }
-        if (touches)
-            continue; // la règle a le dernier mot
-        f.start += shift;
-        found.push_back(std::move(f));
-    }
-    std::sort(found.begin(), found.end(), [](const Finding &a, const Finding &b) { return a.start < b.start; });
-    return found;
+    return m_rules.checkThen(text, [&](const QString &t) { return m_corrector->check(t); });
 }
 
 std::shared_ptr<const Engine> Engine::load(const QString &directory)

@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/local">
+        <file>fiabilite.tsv</file>
+    </qresource>
+</RCC>

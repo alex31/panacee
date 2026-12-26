@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/langues">
+        <file alias="trigrammes">../../data/langues.bin</file>
+    </qresource>
+</RCC>

@@ -36,7 +36,11 @@ public:
     // Avis sur une correction venue d'ailleurs : de 0 (la forme écrite est la bonne) à 1 (c'est
     // la forme proposée) ; -1 si ce n'est pas un mot seul, ou si l'on ne sait pas comparer.
     struct Proposal { qsizetype start; int length; QString form; };
-    std::vector<float> opinions(const QString &text, const std::vector<Proposal> &proposals) const;
+    struct Opinion {
+        float support = -1;
+        int gap = -1; // mots entre la forme et son donneur d'accord, -1 si inconnu
+    };
+    std::vector<Opinion> opinions(const QString &text, const std::vector<Proposal> &proposals) const;
     // Poids de chaque trait, pour comprendre une décision.
     std::vector<float> weights(const Sentence &s, int i, int candidate) const;
     Kind kind(int written, int candidate) const;
@@ -56,6 +60,7 @@ public:
 private:
     struct Links;
     struct Context;
+    struct Readings;
     int imposedMood(const Context &c, int written, const std::vector<std::pair<float, int>> &ranking) const;
     int moodAfter(const Sentence &s, int j) const;
     int moodOfMain(const Sentence &s, int i) const;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "corrector.h"
+#include "clauses.h"
 #include "subject.h"
 #include <QSet>
 #include <QRegularExpression>
@@ -9,6 +10,7 @@
 #include <atomic>
 #include <bit>
 #include <cmath>
+#include <optional>
 #include <thread>
 #include <unordered_set>
 
@@ -105,6 +107,12 @@ const std::unordered_set<std::string_view> kSubjunctiveAdjectives = {
 const std::unordered_set<std::string_view> kIndirectReflexive = {
     "parler", "téléphoner", "succéder", "plaire", "déplaire", "complaire", "rire", "sourire", "nuire", "mentir", "ressembler",
     "suffire", "survivre", "convenir"};
+// En présence d'un COD en « que », un pronom complément de personne
+// peut désigner le destinataire, même si l'arbre lui attribue aussi « obj ».
+const std::unordered_set<std::string_view> kTransfer = {
+    "donner", "envoyer", "demander", "communiquer", "prêter", "proposer", "rendre", "adresser", "montrer",
+    "transmettre", "offrir", "confier", "apporter", "expliquer", "vendre", "fournir", "présenter", "remettre"};
+
 // Participes qui se construisent avec un infinitif : « je les ai vus partir », « la maison qu'il a fait construire ».
 const std::unordered_set<std::string_view> kBeforeInfinitive = {
     "laisser", "voir", "entendre", "regarder", "écouter", "sentir", "pouvoir", "devoir", "vouloir", "falloir"};
@@ -143,6 +151,42 @@ struct Corrector::Links {
     }
 };
 
+// Seul le prédicat qui reprend la phrase après une insertion profite d'une
+// deuxième lecture. Une faute à l'intérieur reste jugée dans sa proposition.
+struct Corrector::Readings {
+    struct View { const Sentence &sentence; const Links &links; int index; };
+    struct Reduced {
+        Insertion insertion;
+        Sentence sentence;
+        Links links;
+        Reduced(Insertion r, const Sentence &s, const Parser &parser)
+            : insertion(r), sentence(r.without(s, parser)), links(sentence) {}
+    };
+
+    const Sentence &original;
+    Links full;
+    std::vector<Reduced> reduced;
+
+    Readings(const Sentence &s, const Lexicon &lexicon, const Parser &parser) : original(s), full(s)
+    {
+        for (const Insertion &r : insertions(s, lexicon, parser, Lang::French))
+            reduced.emplace_back(r, s, parser);
+    }
+
+    View at(int i) const
+    {
+        for (const auto &r : reduced) {
+            const int verb = r.insertion.verb;
+            if (i < verb || i > verb + 3) continue;
+            const int k = r.insertion.position(i), v = r.insertion.position(verb);
+            // Inclure le participe ou l'attribut d'un auxiliaire ou d'une copule.
+            if (i == verb || r.sentence[size_t(v)].head == k || original[size_t(verb)].head == i)
+                return {r.sentence, r.links, k};
+        }
+        return {original, full, i};
+    }
+};
+
 struct Corrector::Context {
     uint64_t grams[18];
     int count = 0;
@@ -153,6 +197,7 @@ struct Corrector::Context {
     uint8_t headGn = 0, headGnDet = 0;                   // nom que ce mot complète
     uint8_t detGn = 0, adjGn = 0;                        // déterminant et adjectif de ce mot
     bool objectAfter = false, undecided = false, objectClitic = false, objectSure = false;
+    bool fronted = false; // COD antéposé confirmé par la forme de la relative
     uint8_t objectNear = 0; // COD d'après l'ordre des mots
     uint8_t objectGn = 0;                                // COD placé avant
     int auxiliary = 0;                                   // 0 aucun, 1 avoir, 2 être, 3 attribut
@@ -290,7 +335,8 @@ int Corrector::moodOfMain(const Sentence &s, int i) const
         if (v >= n || v == i)
             continue;
         uint16_t modes = 0;
-        for (const Analysis *a = m_lexicon.begin(s[size_t(v)].form); s[size_t(v)].form >= 0 && a != m_lexicon.end(s[size_t(v)].form); ++a)
+        if (s[size_t(v)].form < 0) continue;
+        for (const Analysis *a = m_lexicon.begin(s[size_t(v)].form); a != m_lexicon.end(s[size_t(v)].form); ++a)
             if (a->pos == Verb) modes |= a->modes;
         if (hasLemma(m_lexicon, s[size_t(v)].form, {"devoir", "pouvoir"}))
             return modes & (Imperf | Cond) ? 4 : 0; // « si le prix devait monter, nous partirons »
@@ -362,8 +408,23 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
         if (s[size_t(j)].tag == m_ids.punct || m_ids.verbal[size_t(s[size_t(j)].tag)])
             break;
     }
-    if (!c.mood && m_ids.verbal[size_t(t.tag)] && !m_ids.participle[size_t(t.tag)] && t.tag != m_ids.infinitive)
-        c.mood = moodOfMain(s, i);
+    if (!c.mood && m_ids.verbal[size_t(t.tag)] && !m_ids.participle[size_t(t.tag)] && t.tag != m_ids.infinitive) {
+        // Un long groupe nominal peut dépasser la fenêtre de mots. Le
+        // marqueur de la complétive est alors porté par le prédicat.
+        int head = i;
+        if (t.head >= 0 && (t.label == m_ids.cop || t.label == m_ids.auxTense || t.label == m_ids.auxPass || t.label == m_ids.aux))
+            head = t.head;
+        if (const int mark = child(head, m_ids.mark); mark >= 0 && i - mark >= 8) {
+            const auto &w = s[size_t(mark)].lower;
+            if ((w == "que" || w == "qu'") && moodAfter(s, mark) == 1
+                && std::none_of(s.begin() + mark + 1, s.begin() + i, [&](const Token &o) {
+                    return o.tag == m_ids.punct || o.lower == "qui" || o.lower == "dont"
+                        || (m_ids.verbal[size_t(o.tag)] && !m_ids.participle[size_t(o.tag)]);
+                }))
+                c.mood = 1;
+        }
+        if (!c.mood) c.mood = moodOfMain(s, i);
+    }
     gram(opening);
 
     // Genre et nombre d'un nom, d'après sa forme puis d'après son déterminant.
@@ -513,6 +574,9 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
                 uint8_t byDet = 0;
                 nounGn(t.head, c.objectGn, byDet);
                 c.antecedent = t.head;
+            } else if (c.antecedent >= 0 && c.objectGn && (w == "m'" || w == "me" || w == "t'" || w == "te" || w == "nous" || w == "vous")
+                       && hasLemma(m_lexicon, t.form, kTransfer)) {
+                continue;
             } else if (w == "les") {
                 c.objectGn = Plur | Masc | Fem;
             } else if (w == "la") {
@@ -695,10 +759,12 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
             c.undecided = true;
         } else if (cleft) {
             c.objectGn = c.objectNear = 0;
-        } else if (clitic || c.objectGn) {
-            c.anyObject = g;
+        } else if (clitic || c.objectGn || (que > 0 && c.antecedent == que - 1)) {
+            if (clitic || c.objectGn) c.anyObject = g;
             const uint8_t valence = valenceOf(m_lexicon, t.form);
-            const bool objectFollows = c.objectAfter
+            const bool anotherPredicate = after < n && (s[size_t(after)].label == m_ids.cop || s[size_t(after)].label == m_ids.auxTense
+                || s[size_t(after)].label == m_ids.auxPass) && s[size_t(after)].head > after;
+            const bool objectFollows = (!anotherPredicate && c.objectAfter)
                 || (after < n && (gnOf(m_lexicon, s[size_t(after)].form, 1u << Det) || s[size_t(after)].tag == m_ids.noun || s[size_t(after)].text[0].isDigit()
                                   || next == "que" || next == "qu'" || next == "ce" || next == "de" || next == "d'" || next == "rien" || next == "tout"));
             const std::string clause = que > 0 ? s[size_t(que - 1)].lower : std::string();
@@ -706,12 +772,36 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
             while (aux > 0 && s[size_t(aux)].hash != c.auxWord)
                 --aux;
             const std::string before = aux > 0 ? s[size_t(aux - 1)].lower : std::string();
-            const bool otherObject = before == "me" || before == "m'" || before == "te" || before == "t'" || before == "y"
-                || ((before == "nous" || before == "vous") && s[size_t(aux - 1)].label != m_ids.nsubj); // « celui auquel vous nous avez habitués »
+            // Dans « les lettres que vous m'avez envoyées », « m' » est
+            // destinataire. C'est l'antécédent qui reçoit l'accord.
+            const bool recipient = aux > 0 && s[size_t(aux - 1)].head == i && c.objectGn && c.antecedent == que - 1
+                && (m_parser.labels()[s[size_t(aux - 1)].label] == u"iobj" || hasLemma(m_lexicon, t.form, kTransfer));
+            const bool otherObject = !recipient && (before == "me" || before == "m'" || before == "te" || before == "t'" || before == "y"
+                || ((before == "nous" || before == "vous") && s[size_t(aux - 1)].label != m_ids.nsubj)); // « celui auquel vous nous avez habitués »
             const bool oneOf = std::any_of(s.begin() + std::max(0, que - 6), s.begin() + std::max(0, que), [](const Token &o) { return o.lower == "un" || o.lower == "une"; })
                 && std::any_of(s.begin() + std::max(0, que - 6), s.begin() + std::max(0, que), [](const Token &o) { return o.lower == "des"; });
             c.objectSure = (valence & Transitive) && !hasLemma(m_lexicon, t.form, kOftenIntransitive) && !objectFollows && !governs
                 && (clitic || (clause != "ce" && !kNotAnObject.contains(clause) && !otherObject && !oneOf));
+            // « Les lettres que mon père a écrites sont… ». L'analyseur
+            // peut prendre « que » pour une conjonction et lui retirer son
+            // rôle de COD. Exiger un antécédent sans ambiguïté et un sujet
+            // distinct, dans la même proposition que l'auxiliaire.
+            if (c.objectSure && !clitic && !c.reflexive && que > 0 && c.antecedent == que - 1 && g == c.objectNear
+                && aux > que + 1 && hasLemma(m_lexicon, s[size_t(aux)].form, {"avoir"})
+                && m_ids.participle[size_t(t.tag)] && !hasLemma(m_lexicon, t.form, {"falloir", "pleuvoir", "neiger"})) {
+                const auto barrier = [&](const Token &o) {
+                    return o.tag == m_ids.punct || o.lower == "en" || o.lower == "dont" || o.lower == "qui"
+                        || o.lower == "que" || o.lower == "qu'" || (m_ids.verbal[size_t(o.tag)] && !m_ids.participle[size_t(o.tag)]);
+                };
+                const auto subjectHere = [&](const Token &o) {
+                    return (o.label == m_ids.nsubj || o.label == m_ids.nsubjPass) && o.head == i;
+                };
+                if (std::any_of(s.begin() + que + 1, s.begin() + aux, subjectHere)
+                    && std::none_of(s.begin() + que + 1, s.begin() + aux, barrier)) {
+                    c.fronted = true;
+                    c.objectGn = c.anyObject = g;
+                }
+            }
         }
     }
     if (c.auxiliary == 0 && !c.objectNear && t.head >= 0 && t.head < i && i - t.head < 9 && t.tag != m_ids.noun
@@ -951,7 +1041,12 @@ int Corrector::imposedMood(const Context &c, int written, const std::vector<std:
     bool wrong = false;
     for (const Analysis *a = m_lexicon.begin(written); a != m_lexicon.end(written); ++a)
         if (a->pos == Verb && (a->modes & Finite)) {
-            if (c.mood == 1 ? a->modes & (SubjPres | SubjImp) : c.mood == 2 ? a->modes & (Pres | Imperf | Past) : a->modes & ~Fut & Finite)
+            if (c.mood == 1 && (a->modes & (SubjPres | SubjImp))) {
+                if (c.pronounSubject != 2 || !c.persons || (a->persons & c.persons) || (a->modes & SubjImp))
+                    return -1;
+                wrong = true;
+            }
+            if ((c.mood == 2 && (a->modes & (Pres | Imperf | Past))) || (c.mood == 3 && (a->modes & ~Fut & Finite)))
                 return -1;
             wrong |= c.mood == 1 ? (a->modes & (Pres | Fut)) != 0 : c.mood == 2 ? (a->modes & Cond) != 0 : (a->modes & Fut) != 0;
             persons |= a->persons;
@@ -964,13 +1059,29 @@ int Corrector::imposedMood(const Context &c, int written, const std::vector<std:
         for (const Analysis *a = m_lexicon.begin(f); a != m_lexicon.end(f); ++a)
             if (a->pos == Verb && (a->modes & wanted) && (a->persons & persons))
                 return f;
+    // « Il faut que tu fait » change à la fois de personne et de mode.
+    // Les ensembles de confusion ne contiennent pas toujours cette forme.
+    if (c.mood == 1 && c.pronounSubject == 2 && std::has_single_bit(persons)) {
+        int match = -1;
+        for (auto a = m_lexicon.begin(written); a != m_lexicon.end(written); ++a) {
+            if (a->pos != Verb || !(a->modes & Finite)) continue;
+            const auto [first, last] = m_lexicon.lemmaForms(a->lemma);
+            for (auto f = first; f != last; ++f)
+                for (auto b = m_lexicon.begin(*f); b != m_lexicon.end(*f); ++b)
+                    if (b->lemma == a->lemma && (b->modes & wanted) && (b->persons & persons)) {
+                        if (match >= 0 && *f != match) return -1;
+                        match = *f;
+                    }
+        }
+        return match;
+    }
     return -1;
 }
 
 // Personne du pronom sujet qui précède, séparé au plus par des pronoms compléments, et sa place ; {0, -1} sinon.
 static std::pair<uint8_t, int> stuckSubject(const Sentence &s, int i)
 {
-    static const std::unordered_map<std::string_view, uint8_t> subjects = {{"je", 1}, {"j'", 1}, {"tu", 2}, {"il", 4}, {"on", 4}, {"ils", 32}};
+    static const std::unordered_map<std::string_view, uint8_t> subjects = {{"je", 1}, {"j'", 1}, {"tu", 2}, {"il", 4}, {"on", 4}, {"elle", 4}, {"ils", 32}, {"elles", 32}};
     static const std::unordered_set<std::string_view> clitics = {"ne", "n'", "me", "m'", "te", "t'", "se", "s'", "le", "la", "l'", "les",
                                                                  "lui", "leur", "nous", "vous", "y", "en"};
     for (int j = i - 1; j >= 0 && j > i - 5; --j) {
@@ -1007,6 +1118,25 @@ static int stateVerb(const Sentence &s, int i, const Lexicon &lexicon, bool *apa
     return k >= 0 && s[size_t(k)].form >= 0 && hasLemma(lexicon, s[size_t(k)].form, verbs) ? k : -1;
 }
 
+// Changer seulement la personne, en conservant le temps et le lemme.
+// Le passé simple et certaines formes rares ne sont pas dans les confusions.
+static int inflectPerson(const Lexicon &lexicon, int written, uint8_t person, bool indicative)
+{
+    int match = -1;
+    for (auto a = lexicon.begin(written); a != lexicon.end(written); ++a) {
+        const uint16_t modes = a->modes & (indicative ? Pres | Imperf | Past | Fut | Cond : Finite & ~Imper);
+        if (a->pos != Verb || !modes) continue;
+        const auto [first, last] = lexicon.lemmaForms(a->lemma);
+        for (auto f = first; f != last; ++f)
+            for (auto b = lexicon.begin(*f); b != lexicon.end(*f); ++b) {
+                if (a->lemma != b->lemma || !(modes & b->modes) || !(person & b->persons)) continue;
+                if (match >= 0 && match != *f) return -1;
+                match = *f;
+            }
+    }
+    return match;
+}
+
 Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i) const
 {
     const int written = s[size_t(i)].form;
@@ -1028,6 +1158,25 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
         r.form = imposed;
         r.certain = true;
     }
+    if (c.fronted && !r.certain) {
+        // Ne pas substituer un infinitif à un participe déjà bien accordé.
+        if (agreement(m_lexicon, written, c.objectGn, 1u << Verb) == 3)
+            return {};
+        int match = -1;
+        for (const auto &[p, f] : ranking) {
+            if (agreement(m_lexicon, f, c.objectGn, 1u << Verb) != 3 || kind(written, f) != Agreement) continue;
+            if (match >= 0) { match = -1; break; }
+            match = f;
+        }
+        // Une autre erreur de flexion peut être mieux étayée. Le COD
+        // ne doit pas imposer une analyse dont le genre reste ambigu.
+        const bool certainNumber = std::has_single_bit(unsigned(c.objectGn & (Sing | Plur)));
+        const bool certainGender = std::has_single_bit(unsigned(c.objectGn & (Masc | Fem)));
+        if (match >= 0 && certainNumber && certainGender && (r.form == match || r.confidence < 0.9f)) {
+            r.form = match;
+            r.certain = true;
+        }
+    }
     // « les », « l' » ne disent pas le genre : on garde celui qui est écrit, l'autre reste proposé.
     if (c.auxiliary == 1 && c.objectClitic && (c.objectNear & Masc) && (c.objectNear & Fem)) {
         const uint8_t wanted = uint8_t((gnOf(m_lexicon, written, 1u << Verb) & (Masc | Fem)) | (gnOf(m_lexicon, r.form, 1u << Verb) & (Sing | Plur)));
@@ -1041,7 +1190,8 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
     const auto pluralNoun = [&](int k) {
         const Token &o = s[size_t(k)];
         return o.form >= 0 && o.tag == m_ids.noun && gnOf(m_lexicon, o.form, 1u << Noun) && !(gnOf(m_lexicon, o.form, 1u << Noun) & Sing)
-            && std::none_of(m_lexicon.begin(o.form), m_lexicon.end(o.form), [](const Analysis &a) { return a.pos == Verb; });
+            && ((s[size_t(k - 1)].tag == m_parser.findTag(u"DET"_s) && o.label == m_ids.obj)
+                || std::none_of(m_lexicon.begin(o.form), m_lexicon.end(o.form), [](const Analysis &a) { return a.pos == Verb; }));
     };
     if (s[size_t(i)].lower == "leur" && i + 1 < int(s.size()) && pluralNoun(i + 1)) {
         for (const auto &[p, f] : ranking)
@@ -1059,14 +1209,42 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
                            [&](const Analysis &a) { return a.pos == Verb && (a.modes & Finite & ~Imper) && (a.persons & person); });
     };
     const bool agrees = person && conjugated(written);
-    if (person && !agrees && c.mood != 1 && c.mood != 2 && !r.certain
-        && std::any_of(m_lexicon.begin(written), m_lexicon.end(written), [](const Analysis &a) { return a.pos == Verb && (a.modes & Finite); }))
-        for (const auto &[p, f] : ranking)
-            if (conjugated(f) && kind(written, f) == Person) {
-                r.form = f;
-                r.certain = true;
-                break;
+    if (!r.certain && !agrees && c.mood != 1 && c.mood != 2) {
+        const uint8_t wanted = person ? person : c.coordinated || c.inverted ? 0
+            : supportedSubject(s, c.subject, i, m_lexicon, m_parser);
+        if (wanted && personAgreement(m_lexicon, written, wanted) == 2) {
+            // « Ils prennent » peut être un subjonctif ou un indicatif.
+            // Sans subordonnant, préférer « il prend » à « il prenne ».
+            const bool indicative = !c.mood && std::none_of(s.begin(), s.begin() + i, [](const Token &t) {
+                return t.lower == "que" || t.lower == "qu'" || t.lower == "qui";
+            });
+            int candidate = inflectPerson(m_lexicon, written, wanted, indicative);
+            if (candidate < 0 && person)
+                for (const auto &[p, f] : ranking)
+                    if (conjugated(f) && kind(written, f) == Person) {
+                        candidate = f;
+                        break;
+                    }
+            if (candidate >= 0 && candidate != written) {
+                bool confirmed = person != 0;
+                if (!confirmed) {
+                    // L'accord du verbe a pu tromper l'analyseur. Lorsque
+                    // l'arbre est notre seul indice, exiger un lien stable.
+                    Sentence trial = s;
+                    trial[size_t(i)].set(QString::fromUtf8(m_lexicon.text(candidate).data()), m_lexicon);
+                    m_parser.parse(trial);
+                    const Token &head = trial[size_t(c.subject)];
+                    confirmed = (head.label == m_ids.nsubj || head.label == m_ids.nsubjPass)
+                        && (head.head == i || (head.head >= 0 && head.head == trial[size_t(i)].head))
+                        && supportedSubject(trial, c.subject, i, m_lexicon, m_parser) == wanted;
+                }
+                if (confirmed) {
+                    r.form = candidate;
+                    r.certain = true;
+                }
             }
+        }
+    }
     const Kind k = kind(written, r.form);
     const Evidence e = evidence(c, written, r.form);
     r.pattern = uint32_t(k) << 24 | e.code << 8 | uint32_t(std::min(e.repaired, 3)) | (e.broken ? 4u : 0u) | uint32_t(k == Person ? c.pronounSubject : c.auxiliary) << 3
@@ -1293,27 +1471,53 @@ Kind Corrector::kind(int written, int candidate) const
     return OtherKind;
 }
 
-std::vector<float> Corrector::opinions(const QString &text, const std::vector<Proposal> &proposals) const
+std::vector<Corrector::Opinion> Corrector::opinions(const QString &text, const std::vector<Proposal> &proposals) const
 {
-    std::vector<float> out(proposals.size(), -1);
+    std::vector<Opinion> out(proposals.size());
     if (proposals.empty())
         return out;
     for (Sentence &s : tokenize(text, m_lexicon)) {
-        bool parsed = false;
+        std::optional<Readings> readings;
         for (size_t p = 0; p < proposals.size(); ++p) {
             const Proposal &q = proposals[p];
             const auto t = std::find_if(s.begin(), s.end(), [&](const Token &t) { return t.start == q.start && t.text.size() == q.length; });
             if (t == s.end())
                 continue;
-            if (!std::exchange(parsed, true))
+            if (!readings) {
                 m_parser.parse(s);
+                readings.emplace(s, m_lexicon, m_parser);
+            }
             const int i = int(t - s.begin()), form = m_lexicon.find(q.form.toLower().toStdString());
             if (form < 0 || !eligible(s, i))
                 continue;
-            const Choice c = choose(s, i);
+            const auto view = readings->at(i);
+            const Context context = contextOf(view.sentence, view.links, view.index);
+            const Kind k = kind(t->form, form);
+            const int link = k == Person || k == Tense ? context.subject
+                : context.auxiliary == 1 ? context.antecedent : context.auxiliary >= 2 ? context.subject : context.agreesWith;
+            if (link >= 0) {
+                const int start = view.sentence[size_t(link)].start;
+                const auto head = std::find_if(s.begin(), s.end(), [&](const Token &token) { return token.start == start; });
+                if (head != s.end())
+                    out[p].gap = std::abs(int(head - s.begin()) - i) - 1;
+            }
+            if ((context.fronted && agreement(m_lexicon, t->form, context.objectGn, 1u << Verb) == 3)
+                || (context.undecided && k == Agreement && context.auxiliary == 1)) {
+                out[p].support = 0;
+                continue;
+            }
+            if (k == Person) {
+                const auto sub = clearSubject(view.sentence, view.index, m_lexicon, m_parser);
+                if (sub.persons && personAgreement(m_lexicon, t->form, sub.persons) == 1
+                    && personAgreement(m_lexicon, form, sub.persons) == 2) {
+                    out[p].support = 0;
+                    continue;
+                }
+            }
+            const Choice c = choose(view.sentence, view.links, view.index);
             for (const auto &[x, f] : c.ranking)
                 if (f == form)
-                    out[p] = c.certain && c.form == f ? 1 : x / std::max(1e-9f, x + c.written);
+                    out[p].support = c.certain ? float(c.form == f) : x / std::max(1e-9f, x + c.written);
         }
     }
     return out;
@@ -1500,13 +1704,14 @@ std::vector<Finding> Corrector::check(const QString &text) const
         // Puis les accords, le plus sûr d'abord : chaque correction éclaire les suivantes.
         std::vector<bool> revised(s.size(), false); // mot mal écrit déjà accordé
         for (int pass = 0; pass < 6; ++pass) {
-            const Links links(s);
+            const Readings readings(s, m_lexicon, m_parser);
             int best = -1;
             Choice choice;
             for (int i = 0; i < n; ++i) {
                 if (revised[size_t(i)] || !eligible(s, i) || (found[size_t(i)].confidence > 0 && found[size_t(i)].category != u"orthographe"))
                     continue;
-                Choice c = choose(s, links, i);
+                const auto view = readings.at(i);
+                Choice c = choose(view.sentence, view.links, view.index);
                 if (accepts(c) && (best < 0 || c.confidence > choice.confidence))
                     best = i, choice = std::move(c);
             }
@@ -1516,9 +1721,10 @@ std::vector<Finding> Corrector::check(const QString &text) const
             const QStringList known = found[size_t(best)].alternatives;
             Finding note;
             note.correction = cased(utf(choice.form), original[size_t(best)].text);
-            if (!misspelt)
-                explain(s, links, best, choice.form, note);
-            else
+            if (!misspelt) {
+                const auto view = readings.at(best);
+                explain(view.sentence, view.links, view.index, choice.form, note);
+            } else
                 note = found[size_t(best)];
             record(best, choice.form, choice.confidence, choice.ranking, 0.02f);
             Finding &f = found[size_t(best)];
@@ -1677,10 +1883,11 @@ bool Corrector::load(const QByteArray &in, qsizetype &pos)
 {
     const size_t size = size_t(1) << (64 - m_shift);
     uint32_t n;
-    if (in.size() - pos < 8)
+    if (pos < 0 || in.isEmpty() || pos > in.size() - 8)
         return false;
-    memcpy(&m_unit, in.constData() + pos, 4);
-    memcpy(&n, in.constData() + pos + 4, 4);
+    const auto *bytes = in.constData();
+    memcpy(&m_unit, bytes + pos, 4);
+    memcpy(&n, bytes + pos + 4, 4);
     pos += 8;
     if (quint64(in.size() - pos) < quint64(n) * 8 + size)
         return false;
@@ -1688,11 +1895,11 @@ bool Corrector::load(const QByteArray &in, qsizetype &pos)
     for (uint32_t k = 0; k < n; ++k, pos += 8) {
         uint32_t pattern;
         float t;
-        memcpy(&pattern, in.constData() + pos, 4);
-        memcpy(&t, in.constData() + pos + 4, 4);
+        memcpy(&pattern, bytes + pos, 4);
+        memcpy(&t, bytes + pos + 4, 4);
         m_thresholds[pattern] = t;
     }
-    m_packed.assign(in.constData() + pos, in.constData() + pos + size);
+    m_packed.assign(bytes + pos, bytes + pos + size);
     pos += qsizetype(size);
     resolveIds();
     return true;

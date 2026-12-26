@@ -11,7 +11,7 @@ class Engine {
 public:
     // Chargé au premier appel, puis partagé ; nul si les données manquent.
     static std::shared_ptr<const Engine> instance();
-    static QString dataDirectory(); // vide si introuvable
+    static QString dataDirectory(const QString &language = {}); // vide si introuvable
     static std::shared_ptr<const Engine> load(const QString &directory);
     const Lexicon &lexicon() const { return m_lexicon; }
     const Parser &parser() const { return m_parser; }
@@ -20,7 +20,7 @@ public:
     // Tournures que l'on sait justes, à ne pas corriger : [début, fin[.
     std::vector<std::pair<int, int>> correct(const QString &text) const { return m_rules.correct(text); }
     bool isCommonWord(const QString &word) const; // connu, et pas seulement comme nom propre
-    std::vector<float> opinions(const QString &text, const std::vector<Corrector::Proposal> &p) const { return m_corrector->opinions(text, p); }
+    std::vector<Corrector::Opinion> opinions(const QString &text, const std::vector<Corrector::Proposal> &p) const { return m_corrector->opinions(text, p); }
 
 private:
     Engine() = default;

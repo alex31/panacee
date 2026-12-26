@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "engine.h"
+#include "english.h"
+#include "clauses.h"
+#include <QFile>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -8,6 +11,19 @@ using namespace Moteur;
 class TestMoteur : public QObject {
     Q_OBJECT
     std::shared_ptr<const Engine> m_engine;
+    static void verify(const std::vector<Finding> &findings, const QString &text, const QString &expected)
+    {
+        QString corrected;
+        int from = 0;
+        for (const Finding &f : findings) {
+            QVERIFY(f.start >= from && f.length > 0 && !f.explanation.isEmpty());
+            QCOMPARE(text.mid(f.start, f.length), f.error);
+            corrected += text.mid(from, f.start - from) + f.correction;
+            from = f.start + f.length;
+        }
+        QCOMPARE(corrected + text.mid(from), expected);
+        if (expected == text) QVERIFY(findings.empty());
+    }
 private slots:
     void initTestCase()
     {
@@ -160,6 +176,134 @@ private slots:
             out.replace(f->start, f->length, f->correction);
         }
         QCOMPARE(out, expected.isEmpty() ? text : expected);
+    }
+    void clauses_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("expected");
+        const auto row = [](const char *name, const QString &t, const QString &e = {}) {
+            QTest::newRow(name) << t << (e.isEmpty() ? t : e);
+        };
+        row("incise", u"Le dossier, selon les responsables du service, doivent rester ici."_s,
+            u"Le dossier, selon les responsables du service, doit rester ici."_s);
+        row("tirets", u"Les projets — selon la direction — sera financés."_s,
+            u"Les projets — selon la direction — seront financés."_s);
+        row("relative coordonnée", u"Le dossier que les responsables consultent et vérifient chaque mois ont disparu."_s,
+            u"Le dossier que les responsables consultent et vérifient chaque mois a disparu."_s);
+        row("relative dans la relative", u"Les dossiers que la directrice qui travaille ici examine doit rester ici."_s,
+            u"Les dossiers que la directrice qui travaille ici examine doivent rester ici."_s);
+        row("complétive", u"Les rapports que la directrice souhaite que nous examinions doivent rester ici."_s);
+        row("passé simple", u"Il autorisèrent l'installation de pompes."_s, u"Il autorisa l'installation de pompes."_s);
+        row("accord de personne et temps", u"Il prennent le train."_s, u"Il prend le train."_s);
+        row("pronom objet", u"Patricia et Pierre vous feront découvrir les vins."_s);
+        row("sujet après le verbe", u"Quelle erreur avez-vous commise ?"_s);
+        row("COD rapporté", u"Les règles que je crois que vous avez oublié sont pourtant simples."_s,
+            u"Les règles que je crois que vous avez oubliées sont pourtant simples."_s);
+        row("COD et destinataire", u"Voici les documents que vous m'avez demandé hier."_s,
+            u"Voici les documents que vous m'avez demandés hier."_s);
+        row("COD inversé", u"Combien de livres a lus ma sœur ?"_s);
+        row("COD inversé manquant", u"Combien de livres as-tu lu cette année ?"_s, u"Combien de livres as-tu lus cette année ?"_s);
+        row("sujet interrogatif", u"Combien de personnes a répondu à l’enquête ?"_s, u"Combien de personnes ont répondu à l’enquête ?"_s);
+        row("subjonctif distant", u"Il faut que le mécanicien qui a réparé les freins prend le volant."_s,
+            u"Il faut que le mécanicien qui a réparé les freins prenne le volant."_s);
+        row("mode et personne", u"Il faut que tu fait la vaisselle."_s, u"Il faut que tu fasses la vaisselle."_s);
+        row("groupe nominal long", u"Il faut que le responsable des deux services de l'entreprise est disponible."_s,
+            u"Il faut que le responsable des deux services de l'entreprise soit disponible."_s);
+        row("auxiliaire préservé", u"Les photographies que le guide qui nous accompagnait a montrées datent de juin."_s);
+        row("infinitif", u"La procédure que vous avez choisi de suivre reste valable."_s);
+        row("objet ultérieur", u"Les trois lettres que le directeur nous a demandé de lire sont sur la table."_s);
+        row("durée", u"Combien de jours a duré le voyage ?"_s);
+        row("indirecte", u"Je voudrais savoir si les documents que je vous ai envoyés sont arrivés."_s);
+        row("énumération", u"Le rapport, les annexes, les illustrations et le devis sont disponibles."_s);
+    }
+    void clauses()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, expected);
+        verify(m_engine->check(text), text, expected);
+    }
+    void englishLexicon()
+    {
+        const auto english = English::instance();
+        QVERIFY(english);
+        QVERIFY(!English::load(u"/absent"_s));
+        const auto &lexicon = english->lexicon();
+        const int went = lexicon.find("went");
+        QVERIFY(went >= 0);
+        QVERIFY(std::any_of(lexicon.begin(went), lexicon.end(went), [&](const Analysis &a) {
+            return a.pos == Verb && (a.modes & Imperf) && lexicon.lemma(a.lemma) == "go";
+        }));
+        const auto words = tokenize(u"Don't change the manager’s file."_s, lexicon, Lang::English);
+        QCOMPARE(words.size(), 1);
+        QCOMPARE(words[0].size(), 6);
+        QCOMPARE(words[0][0].text, u"Don't"_s);
+        QCOMPARE(words[0][3].text, u"manager’s"_s);
+        Rules rules(lexicon, english->parser(), Lang::English);
+        QFile input(Engine::dataDirectory(u"en"_s) + u"/regles.txt"_s);
+        QVERIFY(input.open(QIODevice::ReadOnly));
+        QString error;
+        QVERIFY2(rules.load(QString::fromUtf8(input.readAll()), &error), qPrintable(error));
+        QVERIFY(rules.size() > 0);
+    }
+    void english_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("expected");
+        const auto row = [](const char *name, const QString &t, const QString &e = {}) {
+            QTest::newRow(name) << t << (e.isEmpty() ? t : e);
+        };
+        row("relative", u"The list of items that were on the table are missing."_s,
+            u"The list of items that were on the table is missing."_s);
+        row("zero relative", u"The files the director reviewed is missing."_s, u"The files the director reviewed are missing."_s);
+        row("two relatives", u"The letter that the assistants who work here sent yesterday were confidential."_s,
+            u"The letter that the assistants who work here sent yesterday was confidential."_s);
+        row("singular", u"The person who manage these accounts is on leave."_s,
+            u"The person who manages these accounts is on leave."_s);
+        row("past participle", u"I have never saw anything like it."_s, u"I have never seen anything like it."_s);
+        row("modal", u"They should have went home before the storm."_s, u"They should have gone home before the storm."_s);
+        row("contraction", u"The files I sent you isn’t on the server."_s, u"The files I sent you aren’t on the server."_s);
+        row("possessive", u"The manager’s assistant have already left."_s, u"The manager’s assistant has already left."_s);
+        row("question", u"When does the next train leaves for London?"_s, u"When does the next train leave for London?"_s);
+        row("preposition", u"Could you explain me the answer?"_s, u"Could you explain to me the answer?"_s);
+        row("gerund", u"I look forward to meet you next week."_s, u"I look forward to meeting you next week."_s);
+        row("age", u"I have 30 years old."_s, u"I am 30 years old."_s);
+        row("coordination", u"My brother and I is here."_s, u"My brother and I are here."_s);
+        row("articles", u"She waited for an hour at a university."_s);
+        row("plural", u"The aircraft are in the hangar."_s);
+        row("subjunctive", u"It is essential that everyone have a ticket."_s);
+        row("do is", u"All you have to do is press the button."_s);
+        row("interrogative", u"How much better does it get?"_s);
+        row("since", u"Since two weeks ago, it has been cold here."_s);
+        row("collective uk", u"The team are playing well."_s);
+        row("collective us", u"The team is ready."_s);
+        row("hypothesis", u"If I were you, I would ask for help."_s);
+        row("possessive noun", u"It's working, but its batteries are nearly empty."_s);
+        row("noun modifier", u"We have an information system."_s);
+        row("names and pronoun", u"My brother and I are already home."_s);
+        row("two names", u"Alice and Bob has already left."_s, u"Alice and Bob have already left."_s);
+        row("age as adjective", u"The five-year-old child is here."_s);
+        row("since ago", u"Since two weeks ago, it has been cold here."_s);
+        row("article sound", u"She had an useful idea."_s, u"She had a useful idea."_s);
+        row("article initialism", u"It requires a MRI scan."_s, u"It requires an MRI scan."_s);
+        row("countable", u"We need some informations."_s, u"We need some information."_s);
+        row("contracted subject", u"I've never saw anything like that."_s, u"I've never seen anything like that."_s);
+        row("possessive noun phrase", u"The company changed it's name."_s, u"The company changed its name."_s);
+        row("french transfer", u"We discussed about the report."_s, u"We discussed the report."_s);
+        row("partitive", u"One in five children is affected."_s);
+        row("subject and modal", u"It'll take you to all the major sites."_s);
+        row("not a verb", u"Thanks for fixing my garage door."_s);
+        row("title", u"The price of the books on the shelves is too high."_s);
+        row("plural article", u"The charts is in the report."_s, u"The charts are in the report."_s);
+        row("two corrections", u"Could you explain me the answer? The files is missing."_s,
+            u"Could you explain to me the answer? The files are missing."_s);
+    }
+    void english()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, expected);
+        const auto english = English::instance();
+        QVERIFY(english);
+        verify(english->check(text), text, expected);
     }
     void badRulesAreReported()
     {

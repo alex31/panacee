@@ -1,0 +1,98 @@
+v00-f	incise	Les fichiers, selon notre prestataire, {contient=>contiennent} une erreur.
+v00-j	incise	Les fichiers, selon notre prestataire, contiennent une erreur.
+v01-f	incise	Le remplacement des serveurs, selon nos techniciens, {prendront=>prendra} trois heures.
+v01-j	incise	Le remplacement des serveurs, selon nos techniciens, prendra trois heures.
+v02-f	incise	La route, malgré les travaux, {restent=>reste} ouverte.
+v02-j	incise	La route, malgré les travaux, reste ouverte.
+v03-f	incise	Les trains, après une courte interruption, {circule=>circulent} à nouveau.
+v03-j	incise	Les trains, après une courte interruption, circulent à nouveau.
+v04-f	incise	Les équipes, d’après le directeur, {aura=>auront} davantage de moyens.
+v04-j	incise	Les équipes, d’après le directeur, auront davantage de moyens.
+v05-f	incise	Le manuel, contrairement aux fiches, {précisent=>précise} les critères de choix.
+v05-j	incise	Le manuel, contrairement aux fiches, précise les critères de choix.
+v06-f	incise	Les résultats, à mon avis, {mérite=>méritent} un examen plus attentif.
+v06-j	incise	Les résultats, à mon avis, méritent un examen plus attentif.
+v07-f	incise	Les compteurs, que le technicien vient de remplacer, {indique=>indiquent} une valeur surprenante.
+v07-j	incise	Les compteurs, que le technicien vient de remplacer, indiquent une valeur surprenante.
+v08-f	incise	Le patient, dont les enfants viennent tous les jours, {vont=>va} mieux.
+v08-j	incise	Le patient, dont les enfants viennent tous les jours, va mieux.
+v09-f	incise	Les personnes, qui attendent depuis ce matin, {peut=>peuvent} enfin entrer.
+v09-j	incise	Les personnes, qui attendent depuis ce matin, peuvent enfin entrer.
+v10-f	incise	Les élèves, comme le précise la circulaire, {devra=>devront} apporter un justificatif.
+v10-j	incise	Les élèves, comme le précise la circulaire, devront apporter un justificatif.
+v11-f	incise	Les projets — selon la direction — {sera=>seront} financés.
+v11-j	incise	Les projets — selon la direction — seront financés.
+v12-j	mode	Il faut que le colis qui vient de partir arrive à temps.
+v13-f	mode	Il faut que le médecin qui reçoit ces patients {est=>soit} informé.
+v13-j	mode	Il faut que le médecin qui reçoit ces patients soit informé.
+v14-j	mode	Il faut que les techniciens qui ont installé la machine reviennent demain.
+v15-f	mode	Je souhaite que les voisins qui habitent au premier étage {font=>fassent} moins de bruit.
+v15-j	mode	Je souhaite que les voisins qui habitent au premier étage fassent moins de bruit.
+v16-f	mode	Il est important que les personnes que vous avez choisies {sont=>soient} disponibles.
+v16-j	mode	Il est important que les personnes que vous avez choisies soient disponibles.
+v17-f	mode	Bien que la facture, selon le client, {est=>soit} réglée, elle figure encore ici.
+v17-j	mode	Bien que la facture, selon le client, soit réglée, elle figure encore ici.
+v18-f	mode	Il faut que les moteurs, même à faible régime, {peuvent=>puissent} fonctionner.
+v18-j	mode	Il faut que les moteurs, même à faible régime, puissent fonctionner.
+v19-f	mode	Il faut que le mécanicien qui a réparé les freins {prend=>prenne} le volant.
+v19-j	mode	Il faut que le mécanicien qui a réparé les freins prenne le volant.
+v20-f	mode	Il faut que les pilotes, malgré la météo, {ont=>aient} une bonne visibilité.
+v20-j	mode	Il faut que les pilotes, malgré la météo, aient une bonne visibilité.
+v21-f	mode	Je veux que les documents qui sont sur le bureau {sont=>soient} rangés.
+v21-j	mode	Je veux que les documents qui sont sur le bureau soient rangés.
+v22-f	relative	La solution que les ingénieurs proposent {réduisent=>réduit} les pertes.
+v22-j	relative	La solution que les ingénieurs proposent réduit les pertes.
+v23-f	relative	Les solutions que le comité recommande {reste=>restent} coûteuses.
+v23-j	relative	Les solutions que le comité recommande restent coûteuses.
+v24-f	relative	Les machines que le technicien qui vient demain doit réparer {coûte=>coûtent} très cher.
+v24-j	relative	Les machines que le technicien qui vient demain doit réparer coûtent très cher.
+v25-f	relative	Le bâtiment que les visiteurs qui arrivent ici photographient {datent=>date} du siècle dernier.
+v25-j	relative	Le bâtiment que les visiteurs qui arrivent ici photographient date du siècle dernier.
+v26-f	relative	Les journaux que lit ma sœur {paraît=>paraissent} le samedi.
+v26-j	relative	Les journaux que lit ma sœur paraissent le samedi.
+v27-f	relative	Le serveur que nos clients utilisent et que tu connais bien {redémarrent=>redémarre} souvent.
+v27-j	relative	Le serveur que nos clients utilisent et que tu connais bien redémarre souvent.
+v28-f	relative	Les indications que le médecin nous a données {semble=>semblent} utiles.
+v28-j	relative	Les indications que le médecin nous a données semblent utiles.
+v29-f	relative	La réunion dont les délégués parlent {auront=>aura} lieu lundi.
+v29-j	relative	La réunion dont les délégués parlent aura lieu lundi.
+v30-f	relative	Les voitures que mon frère pense que le garage doit reprendre {est=>sont} dans la cour.
+v30-j	relative	Les voitures que mon frère pense que le garage doit reprendre sont dans la cour.
+v31-f	relative	Les livres que Paul m’a dit que tu aimais {se trouve=>se trouvent} ici.
+v31-j	relative	Les livres que Paul m’a dit que tu aimais se trouvent ici.
+v32-f	cod	Les lettres que mon père a {écrit=>écrites} sont dans ce tiroir.
+v32-j	cod	Les lettres que mon père a écrites sont dans ce tiroir.
+v33-f	cod	Les décisions que le conseil, après deux heures de débat, a {pris=>prises} seront publiées.
+v33-j	cod	Les décisions que le conseil, après deux heures de débat, a prises seront publiées.
+v34-f	cod	La panne que les pilotes ont {signalé=>signalée} a disparu.
+v34-j	cod	La panne que les pilotes ont signalée a disparu.
+v35-f	cod	Les photographies que le guide qui nous accompagnait a {montré=>montrées} datent de juin.
+v35-j	cod	Les photographies que le guide qui nous accompagnait a montrées datent de juin.
+v36-f	cod	Voici les mesures que la commission a {adopté=>adoptées} à l’unanimité.
+v36-j	cod	Voici les mesures que la commission a adoptées à l’unanimité.
+v37-f	cod	La lettre que mes voisines, malgré mes avertissements, ont {envoyé=>envoyée} a été publiée.
+v37-j	cod	La lettre que mes voisines, malgré mes avertissements, ont envoyée a été publiée.
+v38-j	juste	Nous avons écrit aux clients qui souhaitent que leurs factures soient regroupées.
+v39-j	juste	La direction a confirmé que les décisions qui viennent de tomber seront appliquées.
+v40-j	juste	Les règles que je crois que vous avez oubliées sont pourtant simples.
+v41-j	juste	Les chanteuses que j’ai entendues chanter étaient émues.
+v42-j	juste	Les chansons que j’ai entendu chanter sont connues.
+v43-j	juste	Les erreurs que je vous ai demandé de corriger se trouvent dans le premier paragraphe.
+v44-j	juste	Les pièces que nous avons fait fabriquer sont arrivées.
+v45-j	juste	Je me demande si celui qui nous a écrit reviendra.
+v46-j	juste	Si les techniciens qui ont vu la machine avaient eu le temps, ils auraient remplacé la pièce.
+v47-j	juste	Le rapport, les annexes, les illustrations et le devis sont disponibles.
+v48-j	juste	Le médecin, les infirmières et les patients veulent une réponse.
+v49-j	juste	Un groupe de visiteurs, selon la mairie, attend dans la cour.
+v50-j	juste	La plupart des passagers qui ont raté le train rentrent chez eux.
+v51-j	juste	Les clients, selon que leur contrat le prévoit ou non, ont droit à un remboursement.
+v52-j	juste	Le premier qui arrive ouvre la porte et allume la lumière.
+v53-j	juste	Il faut que les gens qui veulent partir puissent le faire.
+v54-j	juste	Je sais que les personnes qui ont téléphoné sont encore là.
+v55-j	juste	Les trains qui arrivent à la gare et repartent aussitôt ne prennent pas de passagers.
+v56-j	juste	Les personnes qui se sont parlé hier reviendront.
+v57-j	juste	Les personnes qui se sont lavé les mains peuvent passer à table.
+v58-j	juste	Le patient à qui les médecins ont parlé se porte bien.
+v59-j	juste	Est-ce que les personnes qui ont signé le registre sont déjà parties ?
+v60-j	juste	Je crois que le dossier, que les juristes ont examiné, est complet.
+v61-j	juste	Ce que les élèves qui étudient ici apprécient, c’est le calme.

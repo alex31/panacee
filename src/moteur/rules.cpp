@@ -217,6 +217,8 @@ bool Rules::trait(const QByteArray &name, const Sentence &s, int i) const
         return number.match(QString::fromStdString(t.lower)).hasMatch();
     }
     if (name == "nombre") {
+        if (m_language == Lang::English)
+            return m_parser.tags()[t.tag] == u"NUM" || t.text[0].isDigit();
         static const QRegularExpression number(u"^(quatre-vingt|(soixante|cinquante|quarante|trente|vingt|dix)-)"_s);
         return number.match(QString::fromStdString(t.lower)).hasMatch();
     }
@@ -396,7 +398,8 @@ QString Rules::inflect(const Sentence &s, int i, const QString &how, const Match
                     if (b.pos != Verb) return false;
                     if (person != kPersons.end()) return (b.modes & a->modes & Finite) && (b.persons & *person);
                     if (to == "inf") return (b.modes & Inf) != 0;
-                    if (to == "part") return (b.modes & PastPart) && (b.gn & Masc) && (b.gn & Sing);
+                    if (to == "part") return (b.modes & PastPart) && (m_language == Lang::English || ((b.gn & Masc) && (b.gn & Sing)));
+                    if (to == "ppres") return (b.modes & PresPart) != 0;
                     return (b.modes & kModes.value(to)) && (b.persons & a->persons);
                 }); !w.isEmpty())
                 return w;
@@ -458,7 +461,7 @@ std::vector<std::pair<int, int>> Rules::correct(const QString &text) const
     std::vector<std::pair<int, int>> zones;
     if (m_exceptions.empty())
         return zones;
-    for (Sentence &s : tokenize(text, m_lexicon)) {
+    for (Sentence &s : tokenize(text, m_lexicon, m_language)) {
         m_parser.parse(s);
         scan(s, m_exceptions, [&](const Pattern &, const Match &m) {
             const Token &last = s[size_t(m.last - 1)];
@@ -502,7 +505,7 @@ std::vector<Finding> Rules::check(const QString &text, QStringList *names) const
     }
     if (m_patterns.empty() && m_phrases.isEmpty())
         return {};
-    for (Sentence &s : tokenize(text, m_lexicon)) {
+    for (Sentence &s : tokenize(text, m_lexicon, m_language)) {
         m_parser.parse(s);
         scan(s, m_patterns, [&](const Pattern &p, const Match &m) {
             QStringList corrections;
@@ -521,6 +524,46 @@ std::vector<Finding> Rules::check(const QString &text, QStringList *names) const
         if (names) *names << id;
     }
     return out;
+}
+
+std::vector<Finding> Rules::checkThen(const QString &text, const std::function<std::vector<Finding>(const QString &)> &second) const
+{
+    std::vector<Finding> found = check(text);
+    const auto rest = [&](const QString &t) { // ce que voit le correcteur, hors des tournures justes
+        std::vector<Finding> list = second(t);
+        if (!list.empty())
+            for (const auto &[start, end] : correct(t))
+                std::erase_if(list, [&](const Finding &f) { return f.start < end && start < f.start + f.length; });
+        return list;
+    };
+    if (found.empty())
+        return rest(text);
+    QString repaired;
+    struct Piece { int start, end, shift; }; // endroit réparé, et décalage de ce qui le suit
+    std::vector<Piece> pieces;
+    int done = 0;
+    for (const Finding &f : found) {
+        repaired += QStringView(text).mid(done, f.start - done);
+        const int start = int(repaired.size());
+        repaired += f.correction;
+        done = f.start + f.length;
+        pieces.push_back({start, int(repaired.size()), done - int(repaired.size())});
+    }
+    repaired += QStringView(text).mid(done);
+    for (Finding &f : rest(repaired)) {
+        int shift = 0;
+        bool touches = false;
+        for (const Piece &p : pieces) {
+            touches |= f.start < p.end && p.start < f.start + f.length;
+            if (f.start >= p.end) shift = p.shift;
+        }
+        if (touches)
+            continue; // la règle a le dernier mot
+        f.start += shift;
+        found.push_back(std::move(f));
+    }
+    std::sort(found.begin(), found.end(), [](const Finding &a, const Finding &b) { return a.start < b.start; });
+    return found;
 }
 
 } // namespace Moteur

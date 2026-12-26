@@ -3,6 +3,7 @@
 #include "sentence.h"
 #include <QStringList>
 #include <random>
+#include <memory>
 
 namespace Moteur {
 
@@ -35,8 +36,11 @@ struct GoldSentence { Sentence tokens; }; // tag, head et label sont ceux du cor
 // l'oracle dynamique de Goldberg et Nivre (COLING 2012).
 class Parser {
 public:
-    explicit Parser(const Lexicon &lexicon) : m_lexicon(lexicon) {}
+    explicit Parser(const Lexicon &lexicon, Lang language = Lang::French) : m_lexicon(lexicon), m_language(language) {}
     void parse(Sentence &s) const;
+    // Modèle entraîné aussi sur des accords à distance. Le jeu d'étiquettes
+    // doit être strictement identique à celui du correcteur.
+    bool loadAgreementModel(const QByteArray &data);
     void train(const std::vector<Sentence> &gold, const Confusions &confusions, int epochs, unsigned seed);
 
     int tagId(const QString &t);     // crée au besoin, pendant l'entraînement
@@ -54,8 +58,10 @@ private:
     void tag(Sentence &s) const;
     void restoreMainClause(Sentence &s) const;
     const Lexicon &m_lexicon;
+    Lang m_language;
     QStringList m_tags, m_labels;
     LinearModel m_tagger, m_parser;
+    std::unique_ptr<Parser> m_agreements;
 };
 
 // Remplace quelques mots par une forme que l'on confond avec eux.

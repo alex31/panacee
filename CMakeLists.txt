@@ -14,7 +14,10 @@ add_compile_options(-Wall -Wextra)
 include(GNUInstallDirs)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Core Network Sql Widgets Test)
 
+qt_add_resources(LANGUAGES src/core/languages.qrc)
 add_library(panacee_core STATIC
+  ${LANGUAGES}
+  src/core/language.cpp
   src/core/textedit.cpp
   src/core/openaiprovider.cpp
   src/core/config.cpp
@@ -28,7 +31,7 @@ target_link_libraries(panacee_core PUBLIC Qt6::Core Qt6::Network)
 # Moteur local : optimisé même en débogage, l'entraînement serait trop lent sinon.
 add_library(panacee_moteur STATIC
   src/moteur/lexicon.cpp src/moteur/sentence.cpp src/moteur/parser.cpp src/moteur/corrector.cpp src/moteur/subject.cpp src/moteur/rules.cpp src/moteur/words.cpp
-  src/moteur/engine.cpp)
+  src/moteur/clauses.cpp src/moteur/english.cpp src/moteur/engine.cpp)
 file(COPY data/moteur DESTINATION ${CMAKE_BINARY_DIR})
 install(DIRECTORY data/moteur DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
 target_include_directories(panacee_moteur PUBLIC src/moteur)
@@ -37,9 +40,12 @@ target_compile_options(panacee_moteur PRIVATE -O3)
 add_executable(panacee-entraineur src/moteur/entraineur.cpp)
 target_link_libraries(panacee-entraineur PRIVATE panacee_moteur)
 
+qt_add_resources(RELIABILITY src/local/fiabilite.qrc)
 add_library(panacee_local STATIC
+  ${RELIABILITY}
   src/local/fusion.cpp src/local/fusion.h
   src/local/grammalecte.cpp src/local/grammalecte.h
+  src/local/localtext.cpp src/local/localtext.h
   src/local/localprovider.cpp src/local/localprovider.h)
 target_include_directories(panacee_local PUBLIC src/local)
 target_link_libraries(panacee_local PUBLIC panacee_core PRIVATE panacee_moteur Qt6::Concurrent)
@@ -112,7 +118,22 @@ add_custom_target(extension-libreoffice ALL DEPENDS panacee-libreoffice.oxt)
 
 install(TARGETS panacee panacee-cli panacee-connecteur)
 install(FILES ${CMAKE_BINARY_DIR}/panacee-libreoffice.oxt DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
-install(FILES data/panacee.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+# Le portail du bureau ne partage pas forcément le PATH du terminal.
+# Résoudre le chemin à l'installation pour respecter « cmake --install --prefix ».
+string(CONFIGURE [=[
+  set(executable "@CMAKE_INSTALL_BINDIR@/panacee")
+  cmake_path(ABSOLUTE_PATH executable BASE_DIRECTORY "${CMAKE_INSTALL_PREFIX}" NORMALIZE)
+  # Exec est décodé deux fois : valeur du fichier .desktop, puis argument entre guillemets.
+  foreach(char IN ITEMS "\\" "\"" "`" "$")
+    string(REPLACE "${char}" "\\${char}" executable "${executable}")
+  endforeach()
+  string(REPLACE "\\" "\\\\" executable "${executable}")
+  string(REPLACE "%" "%%" executable "${executable}")
+  configure_file("@CMAKE_CURRENT_SOURCE_DIR@/data/panacee.desktop.in"
+                 "@CMAKE_CURRENT_BINARY_DIR@/panacee.desktop" @ONLY)
+]=] installer_lanceur @ONLY)
+install(CODE "${installer_lanceur}" COMPONENT Lanceur)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/panacee.desktop" DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT Lanceur)
 install(FILES data/panacee.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
 
 enable_testing()

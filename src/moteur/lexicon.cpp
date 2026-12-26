@@ -29,7 +29,8 @@ std::vector<Analysis> parseTags(const QByteArray &tags, uint32_t lemma)
             kinds.push_back(p);
     };
     for (const QByteArray &t : tags.split(' ')) {
-        if (t.size() > 3 && t[0] == 'v' && t[1] >= '0' && t[1] <= '3') {
+        if (t == "verb") kind(Verb); // verbe sans code de valence, notamment anglais
+        else if (t.size() > 3 && t[0] == 'v' && t[1] >= '0' && t[1] <= '3') {
             kind(Verb);
             // Par exemple « v1_itnq__a » : chaque lettre a sa place.
             a.valence = uint8_t((t.size() > 8 && t[8] == 'e' ? WithEtre : 0) | (t.contains('t') ? Transitive : 0) | (t.contains('i') ? Intransitive : 0)

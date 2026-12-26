@@ -1,0 +1,80 @@
+g01	relative_sans_pronom	The files the director reviewed {is=>are} missing.
+g02	relative_sans_pronom	The files the director reviewed are missing.
+g03	relative_pronom	The list of items that were on the table {are=>is} missing.
+g04	relative_pronom	The list of items that were on the table is missing.
+g05	incise	The files, according to the director, {is=>are} missing.
+g06	incise	The files, according to the director, are missing.
+g07	collectif	The team are ready to play.
+g08	collectif	The team is ready to play.
+g09	condition	If she were here, we might win.
+g10	coordination	The boy and the girl have gone to the park.
+g11	agreement	The list of students in the two classes {are=>is} on my desk.
+g12	agreement	The list of students in the two classes is on my desk.
+g13	agreement	The books that the librarian ordered last week {has=>have} arrived.
+g14	agreement	The books that the librarian ordered last week have arrived.
+g15	agreement	The number of applications {have=>has} increased since May.
+g16	agreement	A number of applications have arrived.
+g17	agreement	The results of the latest experiment {shows=>show} a clear trend.
+g18	agreement	The results of the latest experiment show a clear trend.
+g19	agreement	One of the people who work here {live=>lives} nearby.
+g20	agreement	One of the people who work here lives nearby.
+g21	agreement	The letter that the assistants who work here sent yesterday {were=>was} confidential.
+g22	agreement	The letter that the assistants who work here sent yesterday was confidential.
+g23	agreement	The invoices the manager approved {needs=>need} a signature.
+g24	agreement	The invoices the manager approved need a signature.
+g25	agreement	Neither the director nor the engineers are available.
+g26	agreement	The weather, despite the storms we had last week, {seem=>seems} better today.
+g27	agreement	The weather, despite the storms we had last week, seems better today.
+g28	agreement	Everyone who lives in these apartments {have=>has} a key.
+g29	agreement	Everyone who lives in these apartments has a key.
+g30	agreement	They said that the proposals we discussed last week {was=>were} too expensive.
+g31	agreement	They said that the proposals we discussed last week were too expensive.
+g32	agreement	The person who {manage=>manages} these accounts is on leave.
+g33	agreement	The person who manages these accounts is on leave.
+g34	agreement	The staff were meeting when we arrived.
+g35	agreement	The staff was meeting when we arrived.
+g36	agreement	They are waiting for someone who knows the answer.
+g37	auxiliary	She did not {knew=>know} what we had decided.
+g38	auxiliary	She did not know what we had decided.
+g39	auxiliary	When does the next train {leaves=>leave} for London?
+g40	auxiliary	When does the next train leave for London?
+g41	auxiliary	I have never {saw=>seen} anything like it.
+g42	auxiliary	I have never seen anything like it.
+g43	auxiliary	They should have {went=>gone} home before the storm.
+g44	auxiliary	They should have gone home before the storm.
+g45	auxiliary	We could {of=>have} finished earlier if the parts had arrived.
+g46	auxiliary	We could have finished earlier if the parts had arrived.
+g47	auxiliary	The two candidates can {speaks=>speak} three languages.
+g48	auxiliary	The two candidates can speak three languages.
+g49	auxiliary	It is important that she be informed.
+g50	auxiliary	I suggest that he leave early.
+g51	auxiliary	It might be better if he were here.
+g52	contraction	She {don't=>doesn't} remember where the keys are.
+g53	contraction	She doesn't remember where the keys are.
+g54	contraction	The files I sent you {isn’t=>aren’t} on the server.
+g55	contraction	The files I sent you aren’t on the server.
+g56	contraction	The manager’s assistant {have=>has} already left.
+g57	contraction	The manager’s assistant has already left.
+g58	contraction	It's working, but its batteries are nearly empty.
+g59	contraction	They’re waiting for their friends over there.
+g60	contraction	You're sure that your friends are coming.
+g61	homophone	{Your=>You're} going to need a larger bag.
+g62	homophone	{Its=>It's} a good idea to call first.
+g63	homophone	The company has changed {it's=>its} name twice.
+g64	homophone	{Their=>They're} going to be late again.
+g65	homophone	The system lost its connection during the test.
+g66	determiner	This is {a=>an} interesting question.
+g67	determiner	This is an interesting question.
+g68	determiner	We need {an=>a} useful example for the course.
+g69	determiner	She waited for an hour at a university.
+g70	determiner	{This=>These} documents are still valid.
+g71	determiner	These documents are still valid.
+g72	determiner	A series of tests is necessary.
+g73	agreement	The people who work on this project {is=>are} very helpful.
+g74	agreement	The people who work on this project are very helpful.
+g75	agreement	During the meeting, the director of the two companies {were=>was} very quiet.
+g76	agreement	During the meeting, the director of the two companies was very quiet.
+g77	agreement	She {go=>goes} to school every day.
+g78	agreement	She goes to school every day.
+g79	auxiliary	We haven't {wrote=>written} to them yet.
+g80	auxiliary	We haven't written to them yet.

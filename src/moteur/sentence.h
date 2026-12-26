@@ -17,6 +17,8 @@ inline uint64_t mix(uint64_t a, uint64_t b)
     return h ^ (h >> 32);
 }
 
+enum class Lang { French, English };
+
 struct Token {
     QString text;
     int start = 0;      // position dans le texte d'origine
@@ -34,13 +36,13 @@ using Sentence = std::vector<Token>;
 
 // Découpe un texte en phrases, puis en mots à la façon d'Universal Dependencies
 // (« l' | arbre », « donne | -t-il »).
-std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon);
+std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon, Lang language = Lang::French);
 
 // Formes que l'on confond avec celle-ci : autres accords, autres terminaisons,
 // homophones. La forme elle-même vient en premier.
 class Confusions {
 public:
-    explicit Confusions(const Lexicon &lexicon);
+    explicit Confusions(const Lexicon &lexicon, Lang language = Lang::French);
     const std::vector<int> &of(int form) const;
     void prepare(); // calcule tout d'avance, pour un usage à plusieurs fils
     // Poids d'une faute « on voulait `right`, on a écrit `wrong` », pour en fabriquer.

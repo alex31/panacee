@@ -25,9 +25,10 @@ Pour l'ajouter au menu des applications :
 
 Un bouton par moteur :
 
-- **Corriger en local** : gratuit, immédiat, rien ne quitte l'ordinateur. Français
-  seulement, et il laisse passer bien plus de fautes que l'IA. Il est complété par
-  Grammalecte s'il est installé (`sudo apt install python3-grammalecte`).
+- **Corriger en local** vérifie le français et l’anglais sur l’ordinateur, sans clé ni abonnement.
+  La langue est détectée par phrase. Les deux moteurs sont fournis avec Panacée.
+  En français, Grammalecte complète les suggestions s’il est installé
+  (`sudo apt install python3-grammalecte`). En anglais, la couverture reste partielle.
 - **Corriger avec l'IA** : le texte est envoyé à OpenAI. La réécriture passe toujours par l'IA.
 
 Le bouton en gras est celui que reprend Ctrl+K : le dernier utilisé. À l'ouverture,
@@ -161,6 +162,8 @@ Il ne transmet pas la sélection : c'est tout le message qui est vérifié.
 ## Ligne de commande
 
     build/panacee-cli check lettre.txt
+    build/panacee-cli check --json --moteur local message-bilingue.txt
+    build/panacee-cli check --moteur maison message-bilingue.txt
     build/panacee-cli check --json --moteur ia -m gpt-6.1-terra lettre.txt
 
     build/panacee-cli check --moteur ia lettre.txt      # local, maison, grammalecte ou ia
@@ -175,7 +178,12 @@ surveillance des abus jusqu'à 30 jours.
 
     build/panacee-cli bench --moteur ia -n 3 -m gpt-6.2-sol -m gpt-6.1-terra bench/corpus_*.tsv
 
-    build/panacee-cli bench --moteur maison bench/corpus_fr.tsv
+    build/panacee-cli bench --moteur local bench/complexes_fr.tsv bench/complexes_en.tsv
+    build/panacee-cli bench --moteur maison bench/mise_au_point_fr.tsv
+
+Voir le [plan et la procédure de mesure](docs/correction-locale.md) et le
+[comparatif avant/après](docs/comparaison-locale.md). Les jeux `complexes_fr`,
+`complexes_en` et `decoupage` servent aux essais de développement.
 
 `bench/mise_au_point_fr.tsv` sert à régler le moteur local ; `corpus_fr.tsv` et
 `controle_fr.tsv` ne servent qu'à le contrôler, sans jamais regarder leurs phrases.
@@ -184,33 +192,47 @@ Format d'un corpus : `id<TAB>thème<TAB>texte`, où une faute s'écrit
 `{fautif=>juste|autre forme juste}`. Une phrase sans accolades est correcte :
 toute correction y compte comme fausse alerte.
 
-Aucune donnée d'un autre correcteur n'est utilisée par le programme.
-
 ## Moteur local
 
-Écrit en C++, sans réseau de neurones. Pour chaque phrase :
+La correction s’exécute en C++ sans réseau de neurones. Les modèles et les lexiques sont livrés
+avec le programme. Aucun téléchargement ni entraînement n’est nécessaire à l’usage.
 
-1. découpage en mots et recherche dans un lexique de 475 000 formes ;
-2. analyse en dépendances (sujet, COD, auxiliaire...) par transitions gloutonnes ;
-3. règles sur plusieurs mots (« quel que soit », « dont », homophones), lues dans
-   `data/moteur/regles.txt` ; leur syntaxe est expliquée en tête du fichier ;
-4. sur le texte ainsi réparé, comparaison de chaque mot aux formes que l'on confond avec lui, d'après le
-   contexte et les accords. Une correction n'est proposée qu'au-delà d'un seuil
-   propre à chaque situation (faute, accords réparés ou rompus, auxiliaire), réglé sur
-   des phrases absentes de l'entraînement.
+1. Le découpage conserve les phrases entières, dans la limite de 12 000 caractères par bloc.
+   La détection utilise les mots fréquents et les suites de trois lettres. Elle tient compte des
+   citations et écarte notamment les URL, les adresses et les extraits de code reconnus.
+2. Chaque langue a son propre lexique et son analyseur de dépendances. Les deux partagent
+   la détection des incises, relatives et complétives. Une seconde lecture permet de retrouver
+   le sujet et le verbe de la principale sans perdre les accords de la proposition insérée.
+3. En français, le moteur compare les formes que l’on confond d’après le contexte, les accords
+   et le mode verbal. Il dispose d’un analyseur spécialisé pour les propositions imbriquées.
+   Grammalecte peut ensuite proposer des compléments. Si deux corrections voisines se
+   contredisent, le texte initial est aussi examiné.
+4. En anglais, Panacée traite notamment le nombre du sujet, les auxiliaires, les participes,
+   les verbes ordinaires au présent, les articles, certains possessifs et les prépositions.
+   Les noms collectifs ambigus et plusieurs constructions admettant des variantes sont laissés en paix.
+
+Les règles se trouvent dans `data/moteur/regles.txt` et `data/moteur/en/regles.txt`.
+La syntaxe commune est expliquée en tête du fichier français. La commande `--moteur maison`
+utilise les deux moteurs de Panacée seuls. `--moteur local` ajoute Grammalecte pour le français,
+et `--moteur grammalecte` ne traite que les passages français.
 
 Les règles se modifient sans recompiler. Avant d'en ajouter une, regardez ce qu'elle
 relève dans des textes réels, une phrase par ligne :
 
     build/panacee-entraineur motifs data/moteur/{lexique,analyseur}.bin data/moteur/regles.txt phrases.txt
 
-Les données entraînées sont dans `data/moteur`. Pour les reconstruire :
+Pour reconstruire les données françaises de base, exécutez cette commande depuis le dépôt.
 
     outils/entrainer.sh /un/dossier/de/travail build
 
-Si Grammalecte est installé, il relit ensuite le texte déjà corrigé (`src/local/fusion.*`).
-Ses alertes les moins fiables sont écartées, et notre moteur donne son avis sur les autres.
-La fiabilité de chaque règle se mesure ainsi, sur une phrase par ligne :
+Les [outils de fabrication bilingues](docs/correction-locale.md) reconstruisent le lexique
+et l’analyseur anglais, l’analyseur des accords français, la détection de langue et les
+seuils de fusion. Les résultats sont écrits dans le dossier de travail.
+
+    outils/local/entrainer.sh /un/dossier/de/travail build
+
+Pour étudier séparément la fiabilité des règles de Grammalecte sur du texte français
+supplémentaire, fournissez une phrase par ligne.
 
     build/panacee-entraineur abimer data/moteur/{lexique,analyseur,correcteur}.bin phrases.txt 0.1 > abimees.jsonl
     outils/fiabilite_grammalecte.py abimees.jsonl > alertes.jsonl
@@ -265,9 +287,14 @@ Données dont le moteur local est tiré :
 | Lexique Grammalecte / Dicollecte 7.7 | MPL 2.0 |
 | UD French GSD, ParisStories, Rhapsodie | CC BY-SA 4.0 |
 | UD French Sequoia | LGPL-LR |
+| [UD English EWT](https://universaldependencies.org/treebanks/en_ewt/index.html) | CC BY-SA 4.0 |
+| [UniMorph English](https://github.com/unimorph/eng) | CC BY-SA 3.0 |
 | Wiktionnaire (liste de mots) | CC BY-SA 4.0 |
 | Tatoeba | CC BY 2.0 |
 | Europarl v10 | voir statmt.org/europarl |
+
+Consulter les [origines des données et les transformations](data/moteur/ORIGINES.md)
+pour les références et les conditions associées à chaque ressource.
 
 Données des dictionnaires (base séparée du programme) :
 

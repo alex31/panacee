@@ -1,0 +1,74 @@
+# Même syntaxe que ../regles.txt. Les contractions anglaises forment un seul mot.
+%person = me you him her us them
+%article = a an the this that my your his her our their
+
+== motifs ; syntaxe ; Construction du verbe anglais.
+discuss : [ v:<discuss>&@VERB|VERB-Part|VERB-Inf about ] %article => {v} ## « Discuss » prend un complément direct.
+depend : <depend> [ of ] => on ## La préposition habituelle après « depend » est « on ».
+responsible : responsible [ of ] => for ## On dit « responsible for ».
+consist : <consist> [ from ] => of ## Pour énumérer les éléments, on dit « consist of ».
+interested : interested [ on ] => in ## On dit « interested in ».
+explain : v:<explain> [ p:%person ] the|this|that|why|how|what|these|those => to {p} ## Le destinataire de « explain » est introduit par « to ».
+reply : <reply> [ p:%person ] $ => to {p} ## On répond à quelqu’un avec « reply to ».
+listen : <listen> [ music ] => to music ## On dit « listen to music ».
+enter : [ v:<enter> into ] the room|building|house => {v} ## « Enter » suivi d'un lieu prend un complément direct.
+home : <go|come> [ to home ] $ => home ## On dit « go home » ou « come home ».
+wait : <wait> [ p:%person ] $ => for {p} ## Pour attendre quelqu’un, on dit « wait for ».
+since : [ since ] #nombre&!one&!1 days|weeks|months|years|hours|minutes !ago => for ## Une durée est introduite par « for ».
+age : i [ have ] #nombre years old => am ## L'âge s'exprime avec le verbe « be ».
+age_s : he|she [ has ] #nombre years old => is ## L'âge s'exprime avec le verbe « be ».
+age_p : we|you|they [ have ] #nombre years old => are ## L'âge s'exprime avec le verbe « be ».
+agree : [ i am agree ] => I agree ## « Agree » est un verbe.
+agree_p : [ p:we|you|they are agree ] => {p} agree ## « Agree » est un verbe.
+agree_s : [ p:he|she is agree ] => {p} agrees ## « Agree » est un verbe.
+years : <be> #nombre&!1&!one [ year ] old $/and|today|now|when => years ## Après un nombre supérieur à un, « year » est au pluriel.
+comparative : better|worse|more|less|fewer|larger|smaller|bigger|faster|slower|higher|lower [ then ] %article/i|you|he|she|we|they => than ## « Than » introduit le deuxième terme de la comparaison.
+double : [ more a:better|worse|easier|faster|cheaper ] => {a} ## Ce comparatif suffit.
+look_forward : <look> forward to [ v:#inf ] you|him|her|them|us|it => {v.ppres} ## La préposition « to » de « look forward to » est suivie d’une forme en -ing.
+too : is|are|has|have|had|was|were|spent|spend|bought|ate [ to ] much|many @NOUN => too ## « Too much » ou « too many » expriment un excès.
+
+== motifs ; accord ; Nombre du nom.
+advice : [ an advice ] !@NOUN/yesterday|today|tomorrow => some advice | a piece of advice ## « Advice » est indénombrable.
+information : [ an information ] !@NOUN/yesterday|today|tomorrow => some information | a piece of information ## « Information » est indénombrable.
+many : [ many w:information|advice|furniture|equipment|luggage ] !@NOUN => much {w} ## Devant un indénombrable, employer « much ».
+these : these|those [ n:@NOUN&#sing&!#plur ] are|were|have => {n.plur} ## Le démonstratif et le verbe indiquent le pluriel.
+
+== locutions ; accord ; En anglais, ce nom est normalement indénombrable.
+many informations => much information
+many advices => much advice
+informations => information
+advices => advice
+equipments => equipment
+furnitures => furniture
+luggages => luggage
+homeworks => homework
+
+== locutions ; orthographe ; Forme usuelle du mot anglais.
+recieve => receive
+recieved => received
+recieving => receiving
+seperate => separate
+seperately => separately
+definately => definitely
+definatly => definitely
+occured => occurred
+occuring => occurring
+tommorow => tomorrow
+tommorrow => tomorrow
+writting => writing
+beleive => believe
+thier => their
+freind => friend
+langauge => language
+enviroment => environment
+teh => the
+alot => a lot
+untill => until
+wich => which
+becuase => because
+begining => beginning
+goverment => government
+succesful => successful
+successfull => successful
+childs => children
+childrens => children

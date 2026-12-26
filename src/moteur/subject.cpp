@@ -258,7 +258,7 @@ private:
         int verbs = 0;
         for (int k = i + 1; k < v; ++k) {
             if (anyWord(k, {",", "et", "ou", "que", "qu'", "qui", "dont", "où", "quand", "comme", "ni", "mais", "ce", "à", "si", "quel", "quelle", "quels", "quelles"}) || tag(k) == u"PUNCT" || tag(k) == u"SCONJ") return false;
-            if (finite(k) && !(verbs && tag(k - 1).startsWith(u"AUX") && k == i)) ++verbs;
+            if (finite(k)) ++verbs;
         }
         const QString &last = tag(v - 1);
         // Le verbe ne doit pas appartenir à la relative : ce qui précède la clôt.
@@ -322,6 +322,54 @@ ClearSubject clearSubject(const Sentence &s, int verb, const Lexicon &lexicon, c
     if (r.persons == 4 && verb + 1 < int(s.size()) && attributes.contains(s[size_t(verb + 1)].lower) && (s[size_t(verb)].lower == "sont" || s[size_t(verb)].lower == "étaient"))
         return {};
     return r;
+}
+
+uint8_t supportedSubject(const Sentence &s, int subject, int verb, const Lexicon &lexicon, const Parser &parser)
+{
+    if (subject < 0 || subject >= verb) return 0;
+    const auto tag = [&](int i) -> const QString & { return parser.tags()[s[size_t(i)].tag]; };
+    const auto word = [&](int i) -> const std::string & { return s[size_t(i)].lower; };
+    if (tag(verb) != u"VERB" && tag(verb) != u"AUX") return 0;
+    if (verb + 1 < int(s.size()) && word(verb + 1).starts_with("-")) return 0;
+    if (subject == verb - 1 && tag(subject) == u"PRON" && s[size_t(subject)].head == verb
+        && (subject == 0 || tag(subject - 1) == u"PUNCT" || tag(subject - 1) == u"SCONJ")) {
+        if (word(subject) == "nous") return 8;
+        if (word(subject) == "vous") return 16;
+    }
+    if (subject == 0 || (tag(subject) != u"NOUN" && tag(subject) != u"PROPN")) return 0;
+    if (kCollectives.contains(word(subject)) || kFractions.contains(word(subject)) || kTimes.contains(word(subject))) return 0;
+    const auto number = [&](int i, unsigned allowed) {
+        const int f = s[size_t(i)].form;
+        int result = 0;
+        if (f >= 0)
+            for (auto a = lexicon.begin(f); a != lexicon.end(f); ++a)
+                if (allowed & (1u << a->pos)) result |= a->gn & (Sing | Plur);
+        return result;
+    };
+    int d = subject - 1;
+    while (d > 0 && (tag(d) == u"ADJ" || tag(d) == u"NUM")) --d;
+    if (tag(d) != u"DET" || (d > 0 && (tag(d - 1) == u"ADP" || tag(d - 1) == u"CCONJ"))) return 0;
+    if (word(d) == "des" || word(d) == "du" || word(d) == "de" || word(d) == "d'") return 0;
+    const int det = number(d, 1u << Det);
+    int own = number(subject, tag(subject) == u"PROPN" ? 1u << Name : 1u << Noun);
+    if (!own && s[size_t(subject)].text[0].isUpper()) own = det;
+    const int wanted = own & det;
+    if (wanted != Sing && wanted != Plur) return 0;
+    if (tag(verb) != u"AUX") {
+        const int f = s[size_t(verb)].form;
+        if (f < 0 || std::any_of(lexicon.begin(f), lexicon.end(f), [&](const Analysis &a) {
+            return (a.pos == Noun || a.pos == Adj || (a.pos == Verb && (a.modes & PastPart))) && (a.gn & wanted);
+        })) return 0;
+    }
+    for (int j = subject + 1; j < verb; ++j) {
+        const auto &t = tag(j);
+        if (t == u"VERB" || t == u"AUX" || t == u"CCONJ" || t == u"SCONJ" || t == u"PUNCT" || t == u"VERB-Inf"
+            || word(j) == "qui" || word(j) == "que" || word(j) == "qu'" || word(j) == "dont"
+            || (t == u"PRON" && !kClitics.contains(word(j)))) return 0;
+    }
+    if (word(verb) == "soit" || word(verb) == "soient") return 0;
+    if (verb + 1 < int(s.size()) && tag(verb + 1) == u"DET" && (word(verb) == "sont" || word(verb) == "étaient")) return 0;
+    return wanted == Sing ? 4 : 32;
 }
 
 } // namespace Moteur

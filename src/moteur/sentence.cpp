@@ -19,7 +19,7 @@ void Token::set(const QString &t, const Lexicon &lexicon)
             form = lexicon.find(lower.substr(0, oe) + "œ" + lower.substr(oe + 2));
 }
 
-std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
+std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon, Lang language)
 {
     static const QRegularExpression piece(
         u"(?:https?://|www\\.)\\S+|[\\w.+-]+@[\\w-]+\\.[\\w.-]+"           // adresses
@@ -29,6 +29,9 @@ std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
         "|(?:[cdjlmnst]|qu|jusqu|lorsqu|puisqu|quoiqu)['’]"                 // élisions
         "|\\p{L}[\\p{L}\\p{M}\\d]*(?:[-‑][\\p{L}\\p{M}\\d]+)*"              // mots
         "|\\.\\.\\.|\\S"_s,
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    static const QRegularExpression english(
+        uR"re((?:https?://|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.-]+|(?-i:Mr|Mrs|Ms|Dr|Prof|St)\.(?=\s*\p{Lu})|(?:[A-Z]\.){2,}|\d+(?:[.,:]\d+)*|\p{L}[\p{L}\p{M}\d]*(?:[-‑'’][\p{L}\p{M}\d]+)*|\.\.\.|\S)re"_s,
         QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
     static const QRegularExpression clitic(
         u"((?:-t)?-(?:ils?|elles?|on)|-(?:je|tu|nous|vous|ce|moi|toi|lui|leur|les?|la|en|y))$"_s,
@@ -43,7 +46,7 @@ std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
     };
     qsizetype last = 0;
     bool closed = false; // la phrase est finie, sauf guillemet ou parenthèse fermante
-    for (auto it = piece.globalMatch(text); it.hasNext();) {
+    for (auto it = (language == Lang::English ? english : piece).globalMatch(text); it.hasNext();) {
         const auto m = it.next();
         QString w = m.captured();
         const qsizetype start = m.capturedStart();
@@ -56,6 +59,12 @@ std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
             closed = false;
         }
         last = m.capturedEnd();
+        // Une puce ou un pictogramme avant le premier mot n'est pas le
+        // prédicat de la phrase. Les positions des mots restent inchangées.
+        const char32_t cp = w.size() >= 2 && w[0].isHighSurrogate() && w[1].isLowSurrogate()
+            ? QChar::surrogateToUcs4(w[0], w[1]) : w[0].unicode();
+        if (cp == 0x200B || (out.back().empty() && (QChar::category(cp) == QChar::Symbol_Other
+            || cp == 0x2022 || cp == 0xFE0F || cp == 0x200D || (cp >= 0x1F3FB && cp <= 0x1F3FF)))) continue;
         const auto &words = out.back();
         const bool initial = w == u"." && !words.empty() && words.back().text.size() == 1 && words.back().text[0].isUpper()
             && (words.size() == 1 || words[words.size() - 2].text[0].isUpper()); // « Jean F. Durand »
@@ -65,6 +74,10 @@ std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
             closed = true;
         else if (!closing)
             closed = false;
+        if (language == Lang::English) {
+            push(w, start);
+            continue;
+        }
         // « donne-t-il », mais pas « rendez-vous » s'il est au dictionnaire.
         std::vector<QString> tail;
         while (w.contains(u'-') && lexicon.find(w.toLower().toStdString()) < 0) {
@@ -86,8 +99,9 @@ std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon)
     return out;
 }
 
-Confusions::Confusions(const Lexicon &lexicon) : m_lexicon(lexicon), m_cache(size_t(lexicon.size()))
+Confusions::Confusions(const Lexicon &lexicon, Lang language) : m_lexicon(lexicon), m_cache(size_t(lexicon.size()))
 {
+    if (language == Lang::English) return;
     static const char *const groups[] = {
         "a à as", "et est es ait aie", "ou où", "ce se", "ces ses", "sa ça", "son sont", "on ont", "la là", "leur leurs",
         "quand quant", "peu peut peux", "mes mais met mets", "dont donc", "que dont", "ni nie", "si ci", "du dû due",

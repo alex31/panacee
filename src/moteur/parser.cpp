@@ -280,6 +280,29 @@ void Parser::tag(Sentence &s) const
     for (size_t i = 0; i < s.size(); ++i) {
         m_tagger.score(f, tagFeatures(s, int(i), f), scores.data());
         s[i].tag = int(std::max_element(scores.begin(), scores.end()) - scores.begin());
+        // Après une relative, « a reçu » est souvent étiqueté préposition
+        // + participe. La lecture auxiliaire se vérifie dans le lexique.
+        if (m_language == Lang::French && s[i].lower == "a" && m_tags[s[i].tag] == u"ADP" && i + 1 < s.size()
+            && std::any_of(s.begin(), s.begin() + i, [](const Token &t) {
+                return t.lower == "qui" || t.lower == "que" || t.lower == "qu'" || t.lower == "dont" || t.lower == "où";
+            })) {
+            const int next = s[i + 1].form;
+            if (next >= 0 && std::any_of(m_lexicon.begin(next), m_lexicon.end(next),
+                                        [](const Analysis &a) { return a.pos == Verb && (a.modes & PastPart); }))
+                if (const int aux = findTag(u"AUX"_s); aux >= 0) s[i].tag = aux;
+        }
+        // Au voisinage d'une autre proposition, « examinent » était parfois
+        // classé comme adverbe. Ne trancher que si toutes les lectures concordent.
+        const int form = s[i].form;
+        if (m_language == Lang::French && form >= 0 && s[i].text[0].isLower()
+            && m_tags[s[i].tag] != u"VERB" && m_tags[s[i].tag] != u"AUX"
+            && std::all_of(m_lexicon.begin(form), m_lexicon.end(form), [](const Analysis &a) {
+                return a.pos == Verb && (a.modes & Finite) && !(a.modes & (PastPart | PresPart | Inf));
+            })) {
+            const int verb = findTag(u"VERB"_s), aux = findTag(u"AUX"_s);
+            if (verb >= 0 && aux >= 0)
+                s[i].tag = scores[size_t(aux)] > scores[size_t(verb)] ? aux : verb;
+        }
     }
 }
 
@@ -487,11 +510,51 @@ void Parser::restoreMainClause(Sentence &s) const
     }
 }
 
+bool Parser::loadAgreementModel(const QByteArray &data)
+{
+    auto other = std::make_unique<Parser>(m_lexicon, m_language);
+    qsizetype pos = 0;
+    if (!other->load(data, pos) || other->tags() != m_tags || other->labels() != m_labels)
+        return false;
+    m_agreements = std::move(other);
+    return true;
+}
+
+// Le modèle spécialisé est utile quand deux propositions s'imbriquent.
+// Un « que » isolé après un verbe (« je sais que… ») ne suffit pas.
+static bool complexSentence(const Sentence &s, const QStringList &tags)
+{
+    if (s.size() < 7) return false;
+    int comma = -1, relative = -1, predicate = -1;
+    for (size_t i = 1; i < s.size(); ++i) {
+        const auto &w = s[i].lower;
+        const auto &previous = tags[s[i - 1].tag];
+        const auto &tag = tags[s[i].tag];
+        if (w == "(" || w == "—" || w == "–") return true;
+        if (w == ",") {
+            if (comma >= 0 && i + 1 < s.size() && (tags[s[i + 1].tag] == u"VERB" || tags[s[i + 1].tag] == u"AUX"))
+                return true;
+            comma = int(i);
+        }
+        if (w == "qui" || w == "que" || w == "qu'" || w == "dont" || w == "où") {
+            if (relative >= 0) return true;
+            if (previous == u"NOUN" || previous == u"ADJ" || previous == u"PROPN")
+                relative = int(i);
+        }
+        if (relative < 0 || (tag != u"AUX" && tag != u"VERB" && w != "a" && w != "est")) continue;
+        if (predicate < 0) predicate = int(i);
+        else if (predicate > relative + 1 && int(i) - relative >= 4) return true;
+    }
+    return false;
+}
+
 void Parser::parse(Sentence &s) const
 {
     if (s.empty())
         return;
     tag(s);
+    if (m_agreements && complexSentence(s, m_tags))
+        return m_agreements->parse(s);
     State st(s, m_lexicon);
     const int L = int(m_labels.size());
     uint64_t f[kMaxFeatures];
@@ -509,7 +572,7 @@ void Parser::parse(Sentence &s) const
         if (st.head[i + 1] < 0) s[i].head = -1;
         s[i].label = std::max(0, st.label[i + 1]);
     }
-    restoreMainClause(s);
+    if (m_language == Lang::French) restoreMainClause(s);
 }
 
 void Parser::train(const std::vector<Sentence> &gold, const Confusions &confusions, int epochs, unsigned seed)
@@ -527,7 +590,7 @@ void Parser::train(const std::vector<Sentence> &gold, const Confusions &confusio
         std::shuffle(order.begin(), order.end(), random);
         for (size_t k : order) {
             Sentence s = gold[k];
-            if (unit(random) < 0.5)
+            if (m_language == Lang::French && unit(random) < 0.5)
                 corrupt(s, m_lexicon, confusions, 0.06, random);
             // Étiqueteur : on poursuit avec ses propres prédictions.
             for (size_t i = 0; i < s.size(); ++i) {

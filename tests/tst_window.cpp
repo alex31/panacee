@@ -124,6 +124,27 @@ private slots:
         QVERIFY(Config::saveApiKey({}, &error));
         QVERIFY(!QFile::exists(Config::apiKeyPath()));
     }
+    void bilingualSelectionOffline()
+    {
+        QString error;
+        m_w->m_local = Settings::createProvider(Config::Engine::Local, &error);
+        QVERIFY2(m_w->m_local, qPrintable(error));
+        const QString outside = u"Les enfants joue ici. "_s;
+        const QString selected = u"😀 Les documents que le guide a signé sont ici. The files on the table is ready."_s;
+        m_w->setText(outside + selected);
+        QTextCursor c(m_w->m_edit->document());
+        c.setPosition(outside.size());
+        c.movePosition(QTextCursor::End, QTextCursor::KeepAnchor);
+        m_w->m_edit->setTextCursor(c);
+        m_w->m_withLocal->click();
+        QTRY_VERIFY_WITH_TIMEOUT(!m_w->m_session.running(), 15000);
+        QVERIFY(m_engines.isEmpty());
+        QCOMPARE(m_w->m_items.size(), 2);
+        m_w->acceptAll();
+        QCOMPARE(m_w->text(), outside + u"😀 Les documents que le guide a signés sont ici. The files on the table are ready."_s);
+        m_w->m_edit->undo();
+        QCOMPARE(m_w->text(), outside + selected);
+    }
     void checkAcceptUndo()
     {
         const QString t = u"Les enfants a mangé les pomme.\nRoutes sèches !"_s;

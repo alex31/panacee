@@ -12,4 +12,8 @@ struct ClearSubject {
 };
 ClearSubject clearSubject(const Sentence &s, int verb, const Lexicon &lexicon, const Parser &parser);
 
+// En dernier recours, un sujet de l’arbre dont le nombre est confirmé
+// par le groupe nominal. Les collectifs et les coordinations restent ambigus.
+uint8_t supportedSubject(const Sentence &s, int subject, int verb, const Lexicon &lexicon, const Parser &parser);
+
 } // namespace Moteur

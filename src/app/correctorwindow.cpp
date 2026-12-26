@@ -207,7 +207,7 @@ void CorrectorWindow::buildUi()
     });
     // Un bouton par moteur. En gras : celui que reprend Ctrl+K, le dernier utilisé.
     m_withLocal = new QPushButton(icon("computer"), QString());
-    m_withLocal->setToolTip(tr("Immédiat et gratuit, rien ne quitte l'ordinateur"));
+    m_withLocal->setToolTip(tr("Grammaire française et anglaise hors ligne. Gratuit, sans envoi du texte."));
     reserve(m_withLocal, {tr("Corriger en local"), tr("Arrêter")});
     connect(m_withLocal, &QPushButton::clicked, this, [this] { correct(Config::Engine::Local); });
     m_withAi = new QPushButton(icon("internet-services"), QString());

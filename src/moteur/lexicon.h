@@ -7,8 +7,7 @@
 #include <string_view>
 #include <vector>
 
-// Lexique des formes fléchies du français, en mémoire compacte.
-// Source : lexique Grammalecte / Dicollecte (MPL 2.0).
+// Une instance par langue. L’origine des données figure dans le README.
 namespace Moteur {
 
 enum Pos : uint8_t { Noun, Adj, Verb, Adv, Det, Pron, Prep, Conj, Name, OtherPos };
@@ -32,6 +31,7 @@ struct Analysis {
     uint8_t gn;
     uint8_t persons; // bits 0 à 5 : 1sg 2sg 3sg 1pl 2pl 3pl
     uint8_t valence; // pour un verbe, voir Valence
+    uint16_t reserved = 0; // remplir aussi les deux octets d’alignement dans les fichiers
 };
 
 struct Form {
@@ -40,7 +40,10 @@ struct Form {
     uint32_t analyses; // première analyse
     uint8_t count;
     uint8_t frequency; // indice de 0 à 9
+    uint16_t reserved = 0;
 };
+
+static_assert(sizeof(Analysis) == 12 && sizeof(Form) == 16);
 
 class Lexicon {
 public:

@@ -89,7 +89,7 @@ int runCheck(Provider &provider, const QString &path, bool json)
             return fail(path + u" : "_s + file.errorString());
     }
     const QString text = QString::fromUtf8(file.readAll());
-    const auto chunks = TextEdit::split(text, kMaxChunk);
+    const auto chunks = provider.checkChunks(text, kMaxChunk);
     QStringList texts;
     for (const auto &c : chunks)
         texts << c.text;
@@ -103,6 +103,7 @@ int runCheck(Provider &provider, const QString &path, bool json)
             i.start += chunks[k].start;
             all.issues << i;
         }
+        if (all.notice.isEmpty()) all.notice = results[k].notice;
         all.unlocated += results[k].unlocated;
         all.usage += results[k].usage;
         all.elapsedMs = std::max(all.elapsedMs, results[k].elapsedMs);
@@ -112,12 +113,14 @@ int runCheck(Provider &provider, const QString &path, bool json)
         QJsonArray issues, unlocated;
         for (const Issue &i : std::as_const(all.issues)) issues << toJson(i);
         for (const Issue &i : std::as_const(all.unlocated)) unlocated << toJson(i);
-        out << QJsonDocument(QJsonObject{{u"engine"_s, provider.name()}, {u"issues"_s, issues},
-                                         {u"unlocated"_s, unlocated}, {u"cost_usd"_s, usd},
-                                         {u"corrected"_s, TextEdit::apply(text, all.issues)}})
-                   .toJson();
+        QJsonObject report{{u"engine"_s, provider.name()}, {u"issues"_s, issues},
+                           {u"unlocated"_s, unlocated}, {u"cost_usd"_s, usd},
+                           {u"corrected"_s, TextEdit::apply(text, all.issues)}};
+        if (!all.notice.isEmpty()) report.insert(u"notice"_s, all.notice);
+        out << QJsonDocument(report).toJson();
         return 0;
     }
+    if (!all.notice.isEmpty()) err << all.notice << Qt::endl;
     for (const Issue &i : std::as_const(all.issues)) {
         const QStringView before = QStringView(text).left(i.start);
         out << before.count(u'\n') + 1 << ':' << i.start - before.lastIndexOf(u'\n') << "  ["
@@ -210,7 +213,7 @@ int replaySaved(const QList<TestCase> &cases, const QJsonArray &saved)
     return 0;
 }
 
-// Rejoue des corrections relevées ailleurs (Antidote...) :
+// Rejoue des corrections relevées ailleurs :
 // {"engine": "...", "cases": {"f01": [{"error": "a", "correction": "ont"}]}}
 int runReplay(const QList<TestCase> &cases, const QString &path)
 {
@@ -299,7 +302,7 @@ int main(int argc, char *argv[])
         "  panacee-cli check FICHIER            corrige un texte (- pour l'entrée standard)\n"
         "  panacee-cli style FICHIER            typographie et style, en français\n"
         "  panacee-cli bench CORPUS...          évalue un ou plusieurs modèles\n"
-        "  panacee-cli bench --replay R CORPUS  évalue un relevé (Antidote...)\n"
+        "  panacee-cli bench --replay R CORPUS  évalue un relevé\n"
         "  panacee-cli texte CORPUS...          affiche les phrases sans balisage\n\n"
         "La clé d'API et le modèle par défaut viennent des réglages de Panacée."_s);
     parser.addHelpOption();
@@ -307,7 +310,7 @@ int main(int argc, char *argv[])
     parser.addOption({{u"m"_s, u"model"_s}, u"Modèle, sinon celui des réglages (répétable avec bench)."_s, u"nom"_s});
     parser.addOption({{u"e"_s, u"effort"_s}, u"Effort de raisonnement, sinon celui des réglages."_s, u"niveau"_s});
     parser.addOption({{u"n"_s, u"runs"_s}, u"Nombre de passages (bench)."_s, u"n"_s, u"1"_s});
-    parser.addOption({u"moteur"_s, u"local (= maison + grammalecte), maison, grammalecte ou ia."_s, u"nom"_s, u"local"_s});
+    parser.addOption({u"moteur"_s, u"local (français et anglais, avec Grammalecte pour le français), maison, grammalecte ou ia."_s, u"nom"_s, u"local"_s});
     parser.addOption({u"json"_s, u"Sortie JSON (check, style)."_s});
     parser.addOption({u"replay"_s, u"Relevé JSON à évaluer (bench)."_s, u"fichier"_s});
     parser.addOption({{u"o"_s, u"out"_s}, u"Enregistre les réponses en JSON (bench)."_s, u"fichier"_s});
@@ -350,13 +353,22 @@ int main(int argc, char *argv[])
     if (!validRuns || runs < 1)
         return fail(u"--runs attend un entier positif"_s);
 
+    const auto save = [&](const QJsonArray &saved, int status) {
+        if (parser.isSet(u"out"_s)) {
+            QFile file(parser.value(u"out"_s));
+            if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(saved).toJson()) < 0)
+                return fail(file.fileName() + u" : "_s + file.errorString());
+        }
+        return status;
+    };
     const QString engine = parser.value(u"moteur"_s);
     if (engine == u"local" || engine == u"maison" || engine == u"grammalecte") {
         LocalProvider provider(Config::grammalectePath(), engine == u"local" ? LocalProvider::Both
                                     : engine == u"maison" ? LocalProvider::OwnOnly : LocalProvider::GrammalecteOnly);
+        if (command == u"check") return runCheck(provider, args.first(), parser.isSet(u"json"_s));
         QJsonArray saved;
-        return command == u"check" ? runCheck(provider, args.first(), parser.isSet(u"json"_s))
-                                   : runBench(provider, cases, 1, &saved);
+        const int status = runBench(provider, cases, runs, &saved);
+        return save(saved, status);
     }
     if (engine != u"ia")
         return fail(u"moteur inconnu : "_s + engine);
@@ -380,10 +392,5 @@ int main(int argc, char *argv[])
         OpenAiProvider provider(config);
         status |= runBench(provider, cases, runs, &saved);
     }
-    if (parser.isSet(u"out"_s)) {
-        QFile file(parser.value(u"out"_s));
-        if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(saved).toJson()) < 0)
-            return fail(file.fileName() + u" : "_s + file.errorString());
-    }
-    return status;
+    return save(saved, status);
 }

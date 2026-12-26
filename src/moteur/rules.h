@@ -11,10 +11,13 @@ namespace Moteur {
 // locutions figées, et motifs sur les mots, leurs lemmes et leurs natures.
 class Rules {
 public:
-    Rules(const Lexicon &lexicon, const Parser &parser) : m_lexicon(lexicon), m_parser(parser) {}
+    Rules(const Lexicon &lexicon, const Parser &parser, Lang language = Lang::French)
+        : m_lexicon(lexicon), m_parser(parser), m_language(language) {}
     bool load(const QString &text, QString *error);
     // Fautes trouvées, triées et sans chevauchement. `names` reçoit l'identifiant de chaque règle.
     std::vector<Finding> check(const QString &text, QStringList *names = nullptr) const;
+    // Remet les suggestions de la seconde passe aux positions du texte initial.
+    std::vector<Finding> checkThen(const QString &text, const std::function<std::vector<Finding>(const QString &)> &second) const;
     // Tournures justes, à laisser telles quelles : [début, fin[ de chacune.
     std::vector<std::pair<int, int>> correct(const QString &text) const;
     int size() const { return int(m_patterns.size() + m_phrases.size()); }
@@ -50,6 +53,7 @@ private:
 
     const Lexicon &m_lexicon;
     const Parser &m_parser;
+    Lang m_language;
     std::vector<Pattern> m_patterns, m_exceptions;
     QHash<QString, QSet<QByteArray>> m_sets;
     QHash<QString, Phrase> m_phrases;

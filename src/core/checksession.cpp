@@ -28,7 +28,8 @@ void CheckSession::check(std::shared_ptr<Provider> provider, const QString &text
 {
     m_text = text;
     m_directive.clear();
-    begin(std::move(provider), TextEdit::split(text, kCheckChunk));
+    const auto chunks = provider->checkChunks(text, kCheckChunk);
+    begin(std::move(provider), chunks);
 }
 
 void CheckSession::rewrite(std::shared_ptr<Provider> provider, const QString &text,
