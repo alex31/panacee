@@ -46,7 +46,7 @@ Untel <u@exemple.invalid> a écrit :
 
 Les fleurs était belles." > "$base/message.txt"
 env -u DISPLAY -u WAYLAND_DISPLAY -u SESSION_MANAGER HOME="$base" XDG_RUNTIME_DIR="$base/run" XDG_CONFIG_HOME="$base/config" \
-  XDG_CACHE_HOME="$base/cache" GDK_BACKEND=wayland QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 \
+  XDG_CACHE_HOME="$base/cache" GDK_BACKEND=wayland QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1 PANACEE_ESSAI="$panacee" \
   timeout 55 dbus-run-session -- kwin_wayland --virtual --no-lockscreen --no-global-shortcuts --socket wayland-essai \
   --exit-with-session "python3 $ici/pilote.py $base" > "$base/journal" 2>&1 || true
 grep -E '^(ok|ÉCHEC|   |[0-9]+ réussis)' "$base/journal" || tail -40 "$base/journal"

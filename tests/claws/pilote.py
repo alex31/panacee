@@ -71,13 +71,16 @@ try:
     verifier("commande « éditeur externe »", editer)
     Atspi.Action.do_action(editer, 0)
 
-    tout = chercher("panac", bouton("Tout corriger"))
+    accepter = bouton("Tout accepter (")
+    tout = chercher("panac", lambda n: accepter(n)
+                    and n.get_state_set().contains(Atspi.StateType.SHOWING)
+                    and n.get_state_set().contains(Atspi.StateType.ENABLED))
     if not tout:
         arbre()
-    verifier("Panacée s'ouvre", tout)
+    verifier("l’aperçu permet de tout accepter", tout)
+    verifier("la relecture est disponible", chercher("panac", bouton("Passer en revue")))
     verifier("Claws Mail garde le texte pendant la correction", lire(corps) == avant, lire(corps))
     verifier("Claws Mail bloque la saisie", not corps.get_state_set().contains(Atspi.StateType.SENSITIVE))
-    time.sleep(3)
     Atspi.Action.do_action(tout, 0)
     time.sleep(0.5)
     retour = chercher("panac", bouton("Remplacer dans Claws Mail"))
@@ -95,8 +98,12 @@ try:
 
     # Panacée s'arrête brutalement : le message doit rester entier.
     Atspi.Action.do_action(editer, 0)
-    tout = chercher("panac", bouton("Tout corriger"))
-    os.kill(tout.get_process_id(), 9)
+    # Le message déjà corrigé peut n'avoir aucune suggestion à afficher.
+    retour = chercher("panac", bouton("Remplacer dans Claws Mail"))
+    pid = retour.get_process_id()
+    if not os.path.samefile(f"/proc/{pid}/exe", os.environ["PANACEE_ESSAI"]):
+        raise RuntimeError("Le processus trouvé ne correspond pas au binaire de test.")
+    os.kill(pid, 9)
     fermer = chercher("claws", lambda n: n.get_role_name() in ("push button", "button") and n.get_name() in ("Fermer", "Close", "OK", "Valider", "_Fermer"), 5)
     if fermer:
         Atspi.Action.do_action(fermer, 0)
