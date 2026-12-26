@@ -83,6 +83,7 @@ add_library(panacee_ui STATIC
   src/app/connector.cpp src/app/connector.h
   src/app/issuelist.cpp src/app/issuelist.h
   src/app/mailfile.cpp src/app/mailfile.h
+  src/app/wordcraft.cpp src/app/wordcraft.h
   src/app/helpdialog.cpp src/app/helpdialog.h
   src/app/dictionarywindow.cpp src/app/dictionarywindow.h
   src/app/correctorwindow.cpp src/app/correctorwindow.h)
@@ -164,6 +165,10 @@ add_executable(hote-essai tests/firefox/hote_essai.cpp)
 target_link_libraries(hote-essai PRIVATE panacee_ui)
 add_test(NAME window COMMAND tst_window)
 set_tests_properties(window PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
+add_executable(tst_wordcraft tests/tst_wordcraft.cpp)
+target_link_libraries(tst_wordcraft PRIVATE panacee_ui Qt6::Test)
+add_test(NAME wordcraft COMMAND tst_wordcraft)
+set_tests_properties(wordcraft PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 add_executable(tst_local tests/tst_local.cpp)
 target_link_libraries(tst_local PRIVATE panacee_local Qt6::Test)
 add_test(NAME local COMMAND tst_local)

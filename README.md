@@ -164,6 +164,7 @@ aux mots précédents ou suivants, **Ctrl+L** pour la recherche et **Échap** po
 | [Firefox](#firefox) | Ctrl+Maj+F7 | Sélection ou champ de texte de la page |
 | [Thunderbird](#thunderbird) | Ctrl+Maj+F7 | Message en cours de rédaction, hors citations et signature |
 | [LibreOffice](#libreoffice) | Ctrl+Maj+F7 | Sélection, document ou feuille active selon l’application |
+| [WordCraft](#wordcraft) | Meta+K sous KDE | Sélection ou document ouvert |
 | [Claws Mail](#claws-mail) | Ctrl+Maj+X | Message confié à l’éditeur externe |
 
 > [!IMPORTANT]
@@ -238,6 +239,32 @@ caché, commentaires et formules. Essayé avec LibreOffice 26.8 et 26.2 en paque
 versions snap et Flatpak ne sont pas prises en charge.
 
     tests/libreoffice/essai.sh build
+
+### WordCraft
+
+[WordCraft](https://github.com/storytold/wordcraft) n'accepte pas encore d'extension, mais sa
+fenêtre se laisse piloter par les programmes de l'ordinateur, si vous le permettez :
+
+1. Dans WordCraft, **Fichier › Options › Agents**, cochez **Let AI agents use this window** (le
+   libellé n'est pas traduit). Malgré son nom, cette case n'envoie rien à une IA : elle ouvre un
+   accès local, protégé par un jeton que seuls les programmes lancés sous votre compte peuvent lire.
+2. Dans Panacée, **Édition > Réglages > WordCraft > Activer**.
+
+Appuyez ensuite sur **Meta+K** (touche Windows + K) ; le raccourci se change dans les réglages de
+KDE. Avec un autre bureau, choisissez **Corriger dans WordCraft** dans le menu des applications.
+
+Panacée relit le corps du document, les tableaux, les notes, les zones de texte, les en-têtes et les
+pieds de page. Seules les lettres qui changent sont remplacées : mise en forme, liens, images et
+appels de note restent en place. Si le suivi des modifications est actif dans WordCraft, les
+corrections y apparaissent. Si le passage corrigé a changé entre-temps, rien n'est écrit. Ctrl+Z
+annule les corrections une par une.
+
+Ne sont pas corrigés : champs automatiques, formules, tables des matières, commentaires et tableaux
+imbriqués. Au-delà de 2 000 paragraphes, sélectionnez la partie à corriger, 500 paragraphes au plus ;
+les tableaux ne sont lus que dans les 2 000 premiers. WordCraft évolue vite : essayé avec la
+version 0.22.0.
+
+    tests/wordcraft/essai.py build
 
 ### Claws Mail
 

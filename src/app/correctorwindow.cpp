@@ -480,6 +480,10 @@ void CorrectorWindow::attach(Connector *connector)
     connect(connector, &Connector::refused, this, [this](const QString &message) {
         leaveConnector(tr("%1 Votre texte est toujours ici : copiez-le pour le récupérer.").arg(message));
     });
+    connect(connector, &Connector::progressed, this, [this] {
+        if (m_replyTimeout.isActive())
+            m_replyTimeout.start();
+    });
     m_replyTimeout.setSingleShot(true);
     m_replyTimeout.setInterval(20'000);
     connect(&m_replyTimeout, &QTimer::timeout, connector, [this, connector] {

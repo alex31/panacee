@@ -98,6 +98,7 @@ const QList<Chapter> &guide()
             {u"Firefox · Ctrl+Maj+F7"_s, u"Placez le curseur dans un champ ou sélectionnez un passage. Vous pouvez aussi cliquer sur l’icône Panacée."_s},
             {u"Thunderbird · Ctrl+Maj+F7"_s, u"Dans la fenêtre de rédaction, utilisez le raccourci ou le bouton Panacée. Les citations et la signature sont préservées."_s},
             {u"LibreOffice · Ctrl+Maj+F7"_s, u"Fermez LibreOffice avant l’activation. Dans Writer, Calc, Impress ou Draw, utilisez le menu Panacée ou le raccourci pour vérifier la sélection, le document ou la feuille active."_s},
+            {u"WordCraft · Meta+K"_s, u"Dans WordCraft, ouvrez Fichier → Options → Agents et cochez « Let AI agents use this window ». Le raccourci fonctionne sous KDE. Ailleurs, choisissez « Corriger dans WordCraft » dans le menu des applications. Panacée relit le document ouvert, ou la sélection. Les notes, les images et la mise en forme sont préservées."_s},
             {u"Claws Mail · Ctrl+Maj+X"_s, u"Fermez Claws Mail avant l’activation. En rédaction, ouvrez l’éditeur externe pour relire le message. Les citations et la signature sont préservées."_s},
             {u"Renvoyer le texte"_s, u"Après relecture, cliquez sur « Remplacer dans… » pour transmettre les changements. Si le retour échoue, utilisez « Copier et fermer », puis collez le texte dans l’application d’origine."_s},
         }},

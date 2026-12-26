@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "settings.h"
 #include "localprovider.h"
+#include "wordcraft.h"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QGridLayout>
@@ -246,6 +247,49 @@ bool setLibreOfficeConnector(bool on, QString *error)
     return true;
 }
 
+// --- WordCraft --------------------------------------------------------------
+
+static QString wordCraftLauncherPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/applications/panacee-wordcraft.desktop"_s;
+}
+
+static QByteArray wordCraftLauncher()
+{
+    // Exec est décodé deux fois : valeur du fichier .desktop, puis argument entre guillemets.
+    QString program = QCoreApplication::applicationDirPath() + u"/panacee"_s;
+    for (const QChar c : u"\\\"`$"_s)
+        program.replace(c, u'\\' + QString(c));
+    program.replace(u'\\', u"\\\\"_s).replace(u'%', u"%%"_s);
+    return u"[Desktop Entry]\nType=Application\nName=Corriger dans WordCraft\nComment=Corrige avec Panacée le document ouvert dans WordCraft\n"
+           "Exec=\"%1\" --wordcraft\nIcon=panacee\nCategories=Office;Qt;\nStartupWMClass=panacee\nX-KDE-Shortcuts=Meta+K\n"_s.arg(program).toUtf8();
+}
+
+WordCraft wordCraftConnector()
+{
+    if (content(wordCraftLauncherPath()) == wordCraftLauncher())
+        return WordCraft::On;
+    return QStandardPaths::findExecutable(u"wordcraft"_s).isEmpty() ? WordCraft::Missing : WordCraft::Off;
+}
+
+bool setWordCraftConnector(bool on, QString *error)
+{
+    const QString path = wordCraftLauncherPath();
+    if (!on) {
+        if (QFile::remove(path))
+            return true;
+        *error = QObject::tr("Impossible de supprimer %1").arg(path);
+        return false;
+    }
+    QDir().mkpath(QFileInfo(path).path());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(wordCraftLauncher()) < 0 || !file.commit()) {
+        *error = path + u" : "_s + file.errorString();
+        return false;
+    }
+    return true;
+}
+
 // --- Claws Mail -------------------------------------------------------------
 
 static const QByteArray kClawsKey = "ext_editor_command=";
@@ -412,6 +456,9 @@ SettingsDialog::SettingsDialog(QWidget *parent) : QDialog(parent)
         QGuiApplication::restoreOverrideCursor();
         return done;
     });
+    connectorRow(tr("WordCraft :"), m_wordCraftState, m_wordCraftButton, [](QString *error) {
+        return Settings::setWordCraftConnector(Settings::wordCraftConnector() != Settings::WordCraft::On, error);
+    });
     connectorRow(tr("Claws Mail :"), m_clawsState, m_clawsButton, [this](QString *error) {
         QString editor;
         const bool on = Settings::clawsConnector(&editor) != Settings::Claws::On;
@@ -445,6 +492,13 @@ void SettingsDialog::updateConnectors()
                                  : office == LibreOffice::Outdated ? tr("Mettre à jour")
                                                                    : tr("Activer"));
     m_libreOfficeButton->setEnabled(office != LibreOffice::Missing);
+    const Settings::WordCraft word = Settings::wordCraftConnector();
+    m_wordCraftState->setText(word == Settings::WordCraft::Missing ? tr("Absent de cet ordinateur")
+                              : word == Settings::WordCraft::Off   ? tr("Désactivé")
+                              : WordCraftConnector::allowed()      ? tr("Activé : Meta+K sous KDE, ou « Corriger dans WordCraft » dans le menu des applications")
+                                                                   : tr("Activé. Cochez aussi dans WordCraft « Let AI agents use this window » (Fichier › Options › Agents)"));
+    m_wordCraftButton->setText(word == Settings::WordCraft::On ? tr("Désactiver") : tr("Activer"));
+    m_wordCraftButton->setEnabled(word != Settings::WordCraft::Missing);
     const Settings::Claws claws = Settings::clawsConnector();
     m_clawsState->setText(claws == Settings::Claws::On  ? tr("Activé : Ctrl+Maj+X dans la fenêtre de rédaction")
                           : claws == Settings::Claws::Off ? tr("Désactivé")

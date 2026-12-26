@@ -42,6 +42,12 @@ enum class LibreOffice { Missing, Off, Outdated, On };
 LibreOffice libreOfficeConnector();
 bool setLibreOfficeConnector(bool on, QString *error);
 
+// Ajoute « Corriger dans WordCraft » au menu des applications, avec un raccourci clavier sous KDE :
+// WordCraft n'accepte pas encore d'extension.
+enum class WordCraft { Missing, Off, On };
+WordCraft wordCraftConnector();
+bool setWordCraftConnector(bool on, QString *error);
+
 std::shared_ptr<Provider> createProvider(Config::Engine engine, QString *error);
 }
 
@@ -53,8 +59,8 @@ public:
 
 private:
     void updateConnectors();
-    class QLabel *m_extensionState, *m_libreOfficeState, *m_clawsState;
-    class QPushButton *m_extensionButton, *m_libreOfficeButton, *m_clawsButton;
+    class QLabel *m_extensionState, *m_libreOfficeState, *m_wordCraftState, *m_clawsState;
+    class QPushButton *m_extensionButton, *m_libreOfficeButton, *m_wordCraftButton, *m_clawsButton;
     QLineEdit *m_key;
     QComboBox *m_model, *m_effort;
     QPlainTextEdit *m_words;

@@ -3,6 +3,7 @@
 #include "dictionarywindow.h"
 #include "mailfile.h"
 #include "settings.h"
+#include "wordcraft.h"
 #include <QApplication>
 #include <QClipboard>
 #include <QCommandLineParser>
@@ -39,7 +40,8 @@ int main(int argc, char *argv[])
                                    QObject::tr("Lance la correction dès l'ouverture (envoie le texte au moteur)."));
     const QCommandLineOption dictionary(u"dictionnaire"_s, QObject::tr("Ouvre les dictionnaires, au besoin sur le mot donné."));
     const QCommandLineOption message(u"message"_s, QObject::tr("Corrige un message de Claws Mail, puis lui rend la main."));
-    parser.addOptions({clipboard, check, dictionary, message});
+    const QCommandLineOption wordCraft(u"wordcraft"_s, QObject::tr("Corrige le document ouvert dans WordCraft."));
+    parser.addOptions({clipboard, check, dictionary, message, wordCraft});
     parser.addPositionalArgument(u"fichier"_s, QObject::tr("Texte à ouvrir"), u"[fichier]"_s);
     parser.process(app);
 
@@ -66,6 +68,19 @@ int main(int argc, char *argv[])
             return app.exec();
         }
         return 0; // le message n'a pas changé
+    }
+    if (parser.isSet(wordCraft)) {
+        WordCraftConnector document;
+        QString error;
+        if (!document.open(&error)) {
+            QMessageBox::information(nullptr, u"WordCraft"_s, error);
+            return 0;
+        }
+        window.attach(&document);
+        window.receive(document.text(), document.title(), document.selectionStart(), document.selectionLength());
+        window.show();
+        window.run();
+        return app.exec();
     }
     Settings::refreshExtensionManifest();
     window.show();

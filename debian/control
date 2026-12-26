@@ -41,7 +41,8 @@ Description: offline French and English grammar checker for Linux
  conjugation tables and typography checks.
  .
  Includes a Qt desktop application, a command line interface and
- connectors for Firefox, Thunderbird, LibreOffice and Claws Mail.
+ connectors for Firefox, Thunderbird, LibreOffice, WordCraft and
+ Claws Mail.
 
 Package: panacee-data
 Architecture: all

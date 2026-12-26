@@ -19,6 +19,7 @@ public:
 
 signals:
     void textReceived(const QString &text, const QString &title, int selectionStart, int selectionLength);
+    void progressed(); // le retour avance : un long document prend du temps
     void replaced();
     void refused(const QString &message);
     void disconnected();
