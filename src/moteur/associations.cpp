@@ -11,13 +11,16 @@ void Associations::load(const QByteArray &data)
     m_people.clear();
     m_objects.clear();
     m_modifiers.clear();
+    const auto hashField = [](const QByteArray &field) {
+        return hashOf(std::string_view(field.constData(), size_t(field.size())));
+    };
     for (const auto &line : data.split('\n')) {
         const auto fields = line.split('\t');
         if (fields.size() == 2 && fields[0] == "personne") {
-            m_people.push_back(hashOf(fields[1]));
+            m_people.push_back(hashField(fields[1]));
         } else if (fields.size() == 3 && (fields[0] == "objet" || fields[0] == "adj")) {
             auto &values = fields[0] == "objet" ? m_objects : m_modifiers;
-            values.push_back(mix(hashOf(fields[1]), hashOf(fields[2])));
+            values.push_back(mix(hashField(fields[1]), hashField(fields[2])));
         }
     }
     for (auto *values : {&m_people, &m_objects, &m_modifiers})

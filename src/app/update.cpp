@@ -31,6 +31,14 @@ static QString message(const char *text)
     return QCoreApplication::translate("Update", text);
 }
 
+Distribution distribution(const QString &os, const QString &version)
+{
+    if (os == u"ubuntu" && version == u"26.04") return Distribution::Ubuntu2604;
+    static const QRegularExpression trixie(uR"(^13(?:\.[0-9]+)?$)"_s);
+    if (os == u"debian" && trixie.match(version).hasMatch()) return Distribution::Debian13;
+    return Distribution::Unsupported;
+}
+
 QString architecture()
 {
     const auto cpu = QSysInfo::currentCpuArchitecture();
@@ -46,7 +54,7 @@ qint64 Release::size() const
     return total;
 }
 
-Release parse(const QByteArray &json, const QString &installed, const QString &arch, QString *error)
+Release parse(const QByteArray &json, const QString &installed, const QString &arch, Distribution system, QString *error)
 {
     error->clear();
     const auto object = QJsonDocument::fromJson(json).object();
@@ -60,6 +68,10 @@ Release parse(const QByteArray &json, const QString &installed, const QString &a
     }
     Release result{match.captured(1), {}};
     if (QVersionNumber::fromString(result.version) <= QVersionNumber::fromString(installed)) return result;
+    if (system == Distribution::Unsupported) {
+        *error = message("La version %1 est disponible. L’installation intégrée prend en charge Ubuntu 26.04 et Debian 13.").arg(result.version);
+        return {};
+    }
     if (arch != u"amd64" && arch != u"arm64") {
         *error = message("L'architecture de cet ordinateur n'est pas prise en charge.");
         return {};
@@ -68,7 +80,10 @@ Release parse(const QByteArray &json, const QString &installed, const QString &a
     // Les noms des deux paquets et leur révision doivent correspondre à
     // l'étiquette. Refuser les URL étrangères, les doublons et les fichiers
     // sans empreinte publiée par GitHub.
-    static const QRegularExpression name(uR"(^(panacee(?:-data)?)_([0-9]+\.[0-9]+\.[0-9]+-[0-9]+ubuntu[0-9]+(?:\.[0-9]+)*)_(amd64|arm64|all)\.deb$)"_s);
+    // Même le paquet de données « all » porte la révision de sa distribution.
+    static const QRegularExpression ubuntu(uR"(^(panacee(?:-data)?)_([0-9]+\.[0-9]+\.[0-9]+-[0-9]+ubuntu[0-9]+(?:\.[0-9]+)*)_(amd64|arm64|all)\.deb$)"_s);
+    static const QRegularExpression debian(uR"(^(panacee(?:-data)?)_([0-9]+\.[0-9]+\.[0-9]+-[0-9]+\.debian13)_(amd64|arm64|all)\.deb$)"_s);
+    const auto &name = system == Distribution::Debian13 ? debian : ubuntu;
     static const QRegularExpression digest(uR"(^sha256:([a-fA-F0-9]{64})$)"_s);
     for (const QString &expected : {u"panacee-data"_s, u"panacee"_s}) {
         const auto target = expected == u"panacee"_s ? arch : u"all"_s;
@@ -141,11 +156,12 @@ void Session::fail(const QString &text)
     emit failed(text);
 }
 
-void Session::check(const QString &installed, const QString &arch)
+void Session::check(const QString &installed, const QString &arch, Distribution system)
 {
     if (m_reply || m_directory) return;
     m_installed = installed;
     m_arch = arch;
+    m_system = system;
     m_index = -1;
     m_completed = 0;
     m_files.clear();
@@ -192,7 +208,7 @@ void Session::request(const QUrl &url, int redirects)
         m_reply.clear();
         if (m_index < 0) {
             QString error;
-            m_release = parse(m_json, m_installed, m_arch, &error);
+            m_release = parse(m_json, m_installed, m_arch, m_system, &error);
             if (!error.isEmpty()) return fail(error);
             return emit checked();
         }
@@ -273,12 +289,11 @@ public:
         connect(&session, &Session::checked, this, [this] {
             const auto &r = session.release();
             if (r.packages.isEmpty()) return finish(tr("Panacée est à jour."));
-            if (QSysInfo::productType() != u"ubuntu" || QSysInfo::productVersion() != u"26.04")
-                return finish(tr("La version %1 est disponible. L'installation intégrée est prévue pour Ubuntu 26.04.").arg(r.version));
             if (!QFileInfo(u"/usr/bin/sudo"_s).isExecutable() || !QFileInfo(u"/usr/bin/ssh-askpass"_s).isExecutable())
                 return finish(tr("La version %1 est disponible. Installez sudo et un assistant graphique ssh-askpass, ou utilisez la page GitHub.").arg(r.version));
             bar->hide();
-            status->setText(tr("Panacée %1 est disponible.\n\nLes paquets panacee et panacee-data (%2) seront téléchargés depuis GitHub et vérifiés. Ubuntu vous demandera votre mot de passe administrateur pour les installer.").arg(r.version, QLocale().formattedDataSize(r.size())));
+            status->setText(tr("Panacée %1 est disponible pour %2.\n\nLes paquets panacee et panacee-data (%3) seront téléchargés depuis GitHub et vérifiés. Le système vous demandera votre mot de passe administrateur pour les installer.")
+                                .arg(r.version, QSysInfo::prettyProductName(), QLocale().formattedDataSize(r.size())));
             install->show();
             cancel->setDefault(true);
             adjustSize();
@@ -313,7 +328,7 @@ public:
                 finish(tr("Installation annulée ou refusée par le système. Vérifiez vos droits et la disponibilité d'APT.\n%1")
                            .arg(QString::fromLocal8Bit(sudo.readAllStandardError().right(600)).trimmed()));
         });
-        session.check(QCoreApplication::applicationVersion(), architecture());
+        session.check(QCoreApplication::applicationVersion(), architecture(), distribution(QSysInfo::productType(), QSysInfo::productVersion()));
     }
 
     void reject() override

@@ -2,7 +2,7 @@
 
 **Correcteur de français et d’anglais pour Linux, avec dictionnaires français hors ligne.**
 
-[Télécharger pour Ubuntu 26.04](https://github.com/alex31/panacee/releases/latest) · [Connecteurs](#connecteurs) · [Performances](#performances) · [Compiler](#compiler)
+[Télécharger pour Debian 13 ou Ubuntu 26.04](https://github.com/alex31/panacee/releases/latest) · [Connecteurs](#connecteurs) · [Performances](#performances) · [Compiler](#compiler)
 
 ## Pourquoi Panacée ?
 
@@ -23,26 +23,35 @@ les suggestions méritent une relecture.
 
 ![Panacée propose deux accords en français et un accord en anglais dans le même texte](docs/panacee.png)
 
-## Installer sur Ubuntu 26.04 LTS
+## Installer sur Debian 13 stable ou Ubuntu 26.04 LTS
 
-Sur un PC Intel ou AMD 64 bits (`amd64`), téléchargez **les deux fichiers `.deb` de la
-[même version](https://github.com/alex31/panacee/releases/latest)** et placez-les ensemble
-dans un dossier vide.
+Sur un PC Intel ou AMD 64 bits (`amd64`), ouvrez la [dernière version](https://github.com/alex31/panacee/releases/latest).
+Elle contient quatre fichiers `.deb`. Téléchargez **les deux fichiers de votre
+distribution** et placez-les ensemble dans un dossier vide.
 
-| Fichier | Contenu |
-|---|---|
-| `panacee_…_amd64.deb` | Fenêtre de correction, outil en ligne de commande et connecteurs |
-| `panacee-data_…_all.deb` | Lexiques, modèles, règles et base de plus de 515 000 articles français |
+| Distribution | Application et connecteurs | Données linguistiques |
+|---|---|---|
+| Debian 13 « Trixie » | `panacee_…debian13_amd64.deb` | `panacee-data_…debian13_all.deb` |
+| Ubuntu 26.04 LTS | `panacee_…ubuntu1_amd64.deb` | `panacee-data_…ubuntu1_all.deb` |
 
-Ouvrez un terminal dans ce dossier puis exécutez les commandes suivantes.
+Le paquet `panacee-data` contient les lexiques, les modèles, les règles et plus de
+515 000 articles français. Même avec le suffixe `all`, prenez la même révision que
+pour l’application. Ouvrez un terminal dans ce dossier et lancez la commande adaptée.
+
+**Debian 13**
 
 ```bash
-sudo apt install ./panacee-data_*_all.deb ./panacee_*_amd64.deb
-panacee
+sudo apt install ./panacee-data_*debian13_all.deb ./panacee_*debian13_amd64.deb
+```
+
+**Ubuntu 26.04**
+
+```bash
+sudo apt install ./panacee-data_*ubuntu*_all.deb ./panacee_*ubuntu*_amd64.deb
 ```
 
 APT installe aussi les dépendances, dont Grammalecte et le pilote SQLite de Qt.
-Le menu des applications propose alors Panacée. Pour désinstaller le logiciel et les
+Lancez `panacee` ou ouvrez le menu des applications. Pour désinstaller le logiciel et les
 données, utilisez `sudo apt remove panacee panacee-data`.
 
 Si une ancienne installation dans `~/.local` est toujours présente, `type -a panacee`
@@ -53,12 +62,14 @@ du paquet et réactivez les connecteurs si le chemin a changé.
 
 1. Cliquez sur **Mettre à jour…** en bas à droite. Panacée consulte la dernière version
    stable sur GitHub uniquement à votre demande. Aucun texte du document n’est envoyé.
-2. Si une version plus récente est disponible pour votre architecture, vérifiez son
-   numéro et la taille du téléchargement puis cliquez sur **Télécharger et installer**.
+2. Panacée identifie la distribution et l’architecture de l’ordinateur. Si une version
+   plus récente est disponible, vérifiez son numéro et la taille du téléchargement
+   puis cliquez sur **Télécharger et installer**.
 3. Panacée contrôle les deux paquets et leurs empreintes SHA-256 publiées sur GitHub.
    `sudo` demande votre mot de passe administrateur via l’assistant graphique du système
    et lance APT. Panacée ne reçoit et ne conserve pas le mot de passe.
-4. Après l’installation, enregistrez le travail en cours et relancez Panacée.
+4. Après l’installation, enregistrez le travail en cours et relancez `/usr/bin/panacee`.
+   Les copies présentes dans `~/.local/bin` ou dans un dossier de compilation restent inchangées.
 
 Vous pouvez toujours installer une mise à jour avec la même commande APT que pour
 la première installation. Les extensions déjà ajoutées dans Firefox et Thunderbird
@@ -164,7 +175,7 @@ de chemin, ouvrez la nouvelle version de Panacée et choisissez **Édition → R
 Firefox et Thunderbird → Activer**. Cette seule opération met à jour le chemin des deux
 extensions dans `~/.mozilla/native-messaging-hosts/panacee.json`.
 
-Les paquets Ubuntu placent les extensions dans `/usr/share/panacee/`.
+Les paquets Debian et Ubuntu placent les extensions dans `/usr/share/panacee/`.
 Pour une compilation depuis les sources, elles se trouvent dans `build/`.
 
 ### Firefox
@@ -173,7 +184,7 @@ Pour une compilation depuis les sources, elles se trouvent dans `build/`.
 2. Dans Firefox installé en paquet `.deb`, ouvrez `about:addons`. Dans le menu de la
    roue dentée, choisissez **Installer un module depuis un fichier…**.
 3. Sélectionnez **`/usr/share/panacee/panacee-firefox.xpi`** et confirmez les autorisations.
-   Le fichier fourni dans le paquet Ubuntu est signé par Mozilla et reste installé
+   Le fichier fourni dans le paquet `panacee` est signé par Mozilla et reste installé
    après la fermeture du navigateur.
 
 Placez le curseur dans un champ, puis cliquez sur l’icône de Panacée ou pressez
@@ -292,16 +303,17 @@ passe de **47,0 % à 77,9 % en français** et de **34,0 % à 67,9 % en anglais**
 
 ## Compiler
 
-Pour une utilisation courante sous Ubuntu 26.04, les deux paquets contiennent déjà
-les données. Pour travailler sur les sources, utilisez C++23, CMake 3.28 ou plus récent
-et Qt 6.8 ou plus récent.
+Les dépôts standards de Debian 13 et d’Ubuntu 26.04 fournissent le compilateur C++23,
+CMake 3.28 ou plus récent et Qt 6.8 ou plus récent. La compilation sur Debian 13.8
+a été vérifiée avec G++ 14.2, CMake 3.31.6 et Qt 6.8.2.
 
 ```bash
-sudo apt install g++ cmake ninja-build qt6-base-dev qt6-qpa-plugins libqt6sql6-sqlite python3-grammalecte
+sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-qpa-plugins libqt6sql6-sqlite python3-grammalecte
 cmake -S . -B build -G Ninja
 cmake --build build --parallel 6
 ctest --test-dir build --output-on-failure
-build/panacee
+cmake --install build --prefix ~/.local
+~/.local/bin/panacee
 ```
 
 Le dépôt contient les lexiques, les modèles et les règles. La conjugaison fonctionne
@@ -317,7 +329,7 @@ cmake --install build --prefix ~/.local
 
 La base se trouve dans `data/dico/dictionnaire.sqlite`. Relancez la configuration avant
 l’installation si vous venez de la créer. Le [guide de publication](docs/publication.md)
-décrit la fabrication des deux paquets Ubuntu et leur publication ensemble sur GitHub.
+décrit la fabrication des deux paquets sur chaque distribution et leur publication commune sur GitHub.
 
 ## Évaluer
 
@@ -411,7 +423,7 @@ Les règles sont dans `src/style/tables/*.txt`, une par ligne ; leur syntaxe est
 
 ## Organisation
 
-- `debian/` et `outils/release/` — fabrication et publication des deux paquets Ubuntu
+- `debian/` et `outils/release/` — fabrication et publication des paquets Debian et Ubuntu
 - `src/moteur/` : moteur local et son entraînement
 - `src/local/` : moteur local et Grammalecte réunis derrière `provider.h`
 - `src/style/` : typographie et style

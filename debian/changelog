@@ -1,3 +1,12 @@
+panacee (0.1.1-0ubuntu1) resolute; urgency=medium
+
+  * Ajouter Debian 13 aux distributions prises en charge avec Ubuntu 26.04.
+  * Sélectionner la mise à jour adaptée à la distribution et à l’architecture.
+  * Ajouter l’aide hors ligne et améliorer le classement des corrections
+    orthographiques en français.
+
+ -- Alexandre Bustico <1742527+alex31@users.noreply.github.com>  Sat, 26 Dec 2026 10:40:00 +0100
+
 panacee (0.1.0-0ubuntu1) resolute; urgency=medium
 
   * Première distribution pour Ubuntu 26.04.

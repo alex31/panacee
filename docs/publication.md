@@ -1,17 +1,22 @@
-# Publier Panacée pour Ubuntu 26.04
+# Publier Panacée pour Debian 13 et Ubuntu 26.04
 
-La [release GitHub](https://github.com/alex31/panacee/releases/latest) regroupe deux paquets Debian. Le paquet `panacee` contient les trois exécutables, le lanceur, l’icône, les manuels et les connecteurs. `panacee-data` contient les modèles, les lexiques, les règles et la base SQLite française. APT impose que les deux paquets aient exactement la même version.
+La [release GitHub](https://github.com/alex31/panacee/releases/latest) regroupe quatre fichiers, deux par distribution. Le paquet `panacee` contient les exécutables, le lanceur, l’icône, les manuels et les connecteurs. `panacee-data` contient les modèles, les lexiques, les règles et la base SQLite française. APT impose que les deux paquets aient exactement la même version.
+
+| Système de compilation et d’installation | Révision de la version 0.1.1 | Dossier produit |
+|---|---|---|
+| Debian 13 stable (Trixie) | `0.1.1-1.debian13` | `dist/0.1.1-1.debian13/` |
+| Ubuntu 26.04 LTS (Resolute) | `0.1.1-0ubuntu1` | `dist/0.1.1-0ubuntu1/` |
 
 Les noms suivent la [convention Debian](https://www.debian.org/doc/debian-policy/ch-controlfields.html#source) et la même séparation que [Stellarium sur Ubuntu](https://packages.ubuntu.com/resolute/stellarium). Le tiret appartient au nom du paquet. Dans les noms des fichiers, le souligné sépare le nom, la version et l’architecture. Le suffixe `all` désigne des données communes aux architectures prises en charge.
 
 ## Préparer le poste de publication
 
-La première version est construite et testée sur Ubuntu 26.04 LTS amd64. Utiliser une machine ou un environnement de compilation Ubuntu 26.04 pour que les dépendances générées correspondent à cette distribution.
+Préparer un environnement amd64 pour chaque distribution, sur machine, en conteneur ou en machine virtuelle. Les compilateurs, les bibliothèques Qt et les dépendances calculées par `dpkg-shlibdeps` proviennent de la distribution cible. Les deux environnements doivent utiliser le même commit de `main`, la même base de dictionnaires et le même XPI Firefox signé. Les commandes suivantes s’exécutent dans chacun d’eux.
 
 ```bash
 sudo apt install build-essential cmake ninja-build qt6-base-dev qt6-qpa-plugins \
     libqt6sql6-sqlite python3-grammalecte debhelper dpkg-dev fakeroot lintian \
-    desktop-file-utils git gh curl unzip bzip2 ssh-askpass-gnome
+    desktop-file-utils git curl unzip bzip2 ssh-askpass-gnome sudo fonts-dejavu-core
 cmake -S . -B build -G Ninja
 cmake --build build --parallel 6
 ```
@@ -51,9 +56,9 @@ cp "$extraction/usr/share/panacee/panacee-firefox.xpi" dist/signatures/
 
 ## Préparer une version
 
-- Mettre à jour la version `X.Y.Z` dans [CMakeLists.txt](../CMakeLists.txt) et la première entrée de [debian/changelog](../debian/changelog), par exemple `0.1.0-0ubuntu1`. Une nouvelle publication utilise une nouvelle version amont et une étiquette Git `vX.Y.Z`.
+- Mettre à jour la version `X.Y.Z` dans [CMakeLists.txt](../CMakeLists.txt) et la première entrée de [debian/changelog](../debian/changelog), au format `X.Y.Z-0ubuntuN`. Le [calcul des versions](../outils/release/versions.sh) produit aussi `X.Y.Z-N.debian13`. Une nouvelle publication utilise une nouvelle version amont et une étiquette Git `vX.Y.Z`.
 - Mettre à jour le README, commiter les changements et vérifier que `main` contient uniquement ce qui doit être public.
-- Exécuter le [script de construction](../outils/release/construire.sh) en tant qu’utilisateur ordinaire.
+- Exécuter le [script de construction](../outils/release/construire.sh) en tant qu’utilisateur ordinaire une fois sous Debian 13 et une fois sous Ubuntu 26.04.
 
 ```bash
 outils/release/construire.sh
@@ -61,13 +66,19 @@ outils/release/construire.sh
 
 Le script extrait le commit courant dans un répertoire temporaire, ajoute la base et passe le XPI signé à debhelper. Il appelle `dpkg-buildpackage`, exécute les tests CTest et [vérifie les deux paquets](../tests/paquets/essai.sh). Lintian et la simulation APT sont suivis d’une installation et d’une désinstallation dans une racine dpkg temporaire avec fakeroot. Les dépendances du poste sont reprises dans ce registre privé. Un contrôle bilingue vérifie la correction locale sans clé d’API. Les paquets du poste ne sont pas modifiés.
 
-Les deux `.deb`, `COMMIT` et `SHA256SUMS` se trouvent dans `dist/<version Debian>/`. Par défaut, la compilation utilise six tâches parallèles. Pour changer ce nombre, définir `PANACEE_JOBS`.
+Le script lit `/etc/os-release`. Sous Debian, il adapte la version et la distribution du changelog dans la copie temporaire. Par défaut, la compilation utilise six tâches parallèles. Pour changer ce nombre, définir `PANACEE_JOBS`.
+
+Réunir les deux dossiers produits dans le répertoire `dist/` du dépôt qui servira à la publication. Chacun doit contenir les deux `.deb`, `COMMIT` et `SHA256SUMS`. Conserver les noms d’origine. La commande suivante copie le lot Debian sur le poste Ubuntu lorsque le dépôt Debian y est monté sous `/mnt/trixie/panacee/`.
+
+```bash
+cp -a /mnt/trixie/panacee/dist/0.1.1-1.debian13 dist/
+```
 
 Pour tester les XPI réellement livrés, décompresser le paquet applicatif dans un dossier vide puis lancer les essais dans des profils jetables. Ils utilisent les versions en paquets de Firefox et Thunderbird.
 
 ```bash
 extraction=$(mktemp -d)
-dpkg-deb -x dist/0.1.0-0ubuntu1/panacee_0.1.0-0ubuntu1_amd64.deb "$extraction"
+dpkg-deb -x dist/0.1.1-0ubuntu1/panacee_0.1.1-0ubuntu1_amd64.deb "$extraction"
 python3 tests/firefox/essai.py "$extraction/usr/share/panacee/panacee-firefox.xpi" build/hote-essai --permanent
 python3 tests/thunderbird/essai.py "$extraction/usr/share/panacee/panacee-thunderbird.xpi" build/hote-essai --permanent
 ```
@@ -80,19 +91,19 @@ Lancer d’abord la vérification locale. La commande affiche les notes et les e
 outils/release/publier.sh
 ```
 
-Pour publier, il faut un accès en écriture à `alex31/panacee` et une session GitHub CLI authentifiée. La commande suivante envoie la branche `main` et l’étiquette de version vers `origin`.
+Pour publier, il faut un accès en écriture à `alex31/panacee` et une session GitHub CLI (`gh`) authentifiée. La commande suivante envoie la branche `main` et l’étiquette de version vers `origin`.
 
 ```bash
 outils/release/publier.sh --publier
 ```
 
-Le script refuse un paquet d’un autre commit, une empreinte modifiée et le remplacement d’une release existante. Il crée un brouillon, envoie seulement les deux paquets, les télécharge de nouveau et vérifie les empreintes avant publication. GitHub ajoute ses archives de sources. Si l’envoi s’interrompt, inspecter le brouillon avant toute nouvelle tentative.
+Le script vérifie les commits des deux lots, les noms, les métadonnées Debian, les dépendances exactes et les empreintes. Il écrit les notes et les empreintes réunies dans `dist/vX.Y.Z/`. Il refuse de remplacer une release existante. Il crée un brouillon, envoie les quatre paquets, les télécharge de nouveau et vérifie leurs empreintes avant publication. GitHub ajoute ses archives de sources. Si l’envoi s’interrompt, inspecter le brouillon avant toute nouvelle tentative.
 
 La [visibilité GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-repository-visibility) s’applique au dépôt entier. Le script ne pousse aucune autre branche. Tout commit intégré à `main` fait partie de son historique public.
 
 ## Mise à jour depuis l’application
 
-Le bouton **Mettre à jour…** interroge [la dernière release stable](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) à la demande. Les fichiers doivent suivre le schéma `panacee_X.Y.Z-0ubuntu1_amd64.deb` et `panacee-data_X.Y.Z-0ubuntu1_all.deb`. Une version future peut aussi fournir le binaire arm64.
+Le bouton **Mettre à jour…** interroge [la dernière release stable](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) à la demande. Il sélectionne la paire de fichiers de la distribution et de l’architecture courantes, y compris pour le paquet `all`. Un système non pris en charge, une révision différente ou un paquet manquant empêche l’installation. La version 0.1.0 déjà distribuée reconnaît les noms Ubuntu et ignore les noms Debian.
 
 Après confirmation, Panacée télécharge les deux paquets dans un répertoire temporaire privé. Il contrôle leur taille, leur [empreinte SHA-256 fournie par GitHub](https://docs.github.com/en/rest/releases/assets#get-a-release-asset), leur nom, leur architecture et leur version Debian. Ces contrôles reposent sur la confiance accordée au dépôt GitHub et à HTTPS. Ils ne constituent pas une signature indépendante du mainteneur.
 

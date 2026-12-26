@@ -107,7 +107,7 @@ const QList<Chapter> &guide()
             {u"Reformulation"_s, u"Sélectionnez un passage ou gardez tout le texte. Saisissez une directive, par exemple « Raccourcis ce message », puis cliquez sur « Reformuler avec l’IA ». Comparez les versions avec « Voir les différences » avant de choisir « Adopter » ou « Garder l’original »."_s},
             {u"Dictionnaire personnel"_s, u"Dans Édition → Réglages, ajoutez ou retirez les mots à ignorer, à raison d’un mot par ligne."_s},
             {u"Typographie et style"_s, u"Dans les réglages, choisissez les remarques à afficher et le seuil de longueur des phrases. Ctrl+T active ou désactive ces vérifications."_s},
-            {u"Mettre à jour…"_s, u"Le bouton en bas à droite consulte GitHub à votre demande. Si une mise à jour est proposée, confirmez le téléchargement des deux paquets. Ubuntu demande le mot de passe administrateur pour les installer."_s},
+            {u"Mettre à jour…"_s, u"Le bouton en bas à droite consulte GitHub à votre demande. Panacée sélectionne les deux paquets adaptés à Debian 13 ou Ubuntu 26.04. Après confirmation, le système demande le mot de passe administrateur pour les installer."_s},
         }},
     };
     return chapters;

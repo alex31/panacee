@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(panacee VERSION 0.1.0 LANGUAGES CXX)
+project(panacee VERSION 0.1.1 LANGUAGES CXX)
 if(DEFINED PANACEE_PACKAGE_VERSION AND NOT PANACEE_PACKAGE_VERSION STREQUAL PROJECT_VERSION)
   message(FATAL_ERROR "Versions différentes dans debian/changelog (${PANACEE_PACKAGE_VERSION}) et CMake (${PROJECT_VERSION})")
 endif()

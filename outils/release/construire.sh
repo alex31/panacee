@@ -5,13 +5,13 @@ set -euo pipefail
 export LC_ALL=C.UTF-8 TZ=UTC
 racine=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$racine"
+source outils/release/versions.sh
 source /etc/os-release
-if [[ $ID != ubuntu || $VERSION_ID != 26.04 ]]; then
-    echo "Construire cette release dans Ubuntu 26.04 pour résoudre les dépendances de la cible." >&2
-    exit 1
-fi
-version=$(dpkg-parsechangelog --show-field Version)
-arch=$(dpkg --print-architecture)
+case "$ID/${VERSION_ID:-}" in
+    ubuntu/26.04) version=$version_ubuntu ;;
+    debian/13)    version=$version_debian ;;
+    *) echo "Compiler sur Debian 13 ou Ubuntu 26.04 pour résoudre les dépendances natives." >&2; exit 1 ;;
+esac
 commit=$(git rev-parse HEAD)
 sortie="$racine/dist/$version"
 dico="$racine/data/dico/dictionnaire.sqlite"
@@ -35,6 +35,10 @@ cp -- "$dico" "$travail/source/data/dico/"
 (
     cd "$travail/source"
     export HOME="$travail/home"
+    if [[ $version == "$version_debian" ]]; then
+        sed -i "1c\\panacee ($version) trixie; urgency=medium" debian/changelog
+    fi
+    [[ $(dpkg-parsechangelog --show-field Version) == "$version" ]]
     dpkg-buildpackage --build=binary --no-sign --jobs-try="${PANACEE_JOBS:-6}"
 )
 "$travail/source/tests/paquets/essai.sh" "$travail"

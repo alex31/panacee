@@ -24,8 +24,10 @@ struct Release {
     qint64 size() const;
 };
 
+enum class Distribution { Ubuntu2604, Debian13, Unsupported };
+Distribution distribution(const QString &os, const QString &version);
 QString architecture();
-Release parse(const QByteArray &json, const QString &installed, const QString &arch, QString *error);
+Release parse(const QByteArray &json, const QString &installed, const QString &arch, Distribution system, QString *error);
 bool packageMatches(const Package &package, const QString &path);
 QStringList installArguments(const QStringList &files);
 
@@ -36,7 +38,7 @@ class Session final : public QObject {
 public:
     explicit Session(QNetworkAccessManager &network);
     ~Session() override;
-    void check(const QString &installed, const QString &arch);
+    void check(const QString &installed, const QString &arch, Distribution system);
     void download();
     const Release &release() const { return m_release; }
 
@@ -56,6 +58,7 @@ private:
     QNetworkAccessManager &m_network;
     QPointer<QNetworkReply> m_reply;
     QString m_installed, m_arch;
+    Distribution m_system = Distribution::Unsupported;
     QByteArray m_json;
     Release m_release;
     std::unique_ptr<QTemporaryDir> m_directory;

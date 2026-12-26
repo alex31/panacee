@@ -10,18 +10,24 @@ erreur() { echo "Publication interrompue — $*" >&2; exit 1; }
 [[ $# == 0 || ( $# == 1 && $1 == --publier ) ]] || erreur "Usage : $0 [--publier]"
 [[ $(git branch --show-current) == main ]] || erreur "Seule la branche main est publiée."
 [[ -z $(git status --porcelain) ]] || erreur "Vérifier les modifications non commitées."
-version=$(dpkg-parsechangelog --show-field Version)
-arch=$(dpkg --print-architecture)
-amont=${version%-*}
+source outils/release/versions.sh
 tag="v$amont"
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+ubuntu[0-9]+(\.[0-9]+)*$ ]] || erreur "Version incompatible avec la mise à jour intégrée."
-dossier="$racine/dist/$version"
-app="panacee_${version}_${arch}.deb"
-data="panacee-data_${version}_all.deb"
+dossier="$racine/dist/$tag"
 commit=$(git rev-parse HEAD)
-[[ -r "$dossier/COMMIT" && $(cat "$dossier/COMMIT") == "$commit" ]] || erreur "Reconstruire les paquets pour le commit courant."
-[[ -f "$dossier/$app" && -f "$dossier/$data" ]] || erreur "Les deux paquets sont nécessaires."
-(cd "$dossier" && sha256sum "$data" "$app" | cmp - SHA256SUMS) || erreur "Empreintes des paquets incorrectes."
+fichiers=()
+for version in "$version_debian" "$version_ubuntu"; do
+    lot="$racine/dist/$version"
+    [[ -r "$lot/COMMIT" && $(cat "$lot/COMMIT") == "$commit" ]] || erreur "Construire $version au commit $commit."
+    app="panacee_${version}_${arch}.deb"
+    data="panacee-data_${version}_all.deb"
+    for nom in "$data" "$app"; do
+        [[ -f "$lot/$nom" ]] || erreur "Paquet manquant — $nom"
+        [[ $(dpkg-deb --showformat='${Package}_${Version}_${Architecture}.deb' --show "$lot/$nom") == "$nom" ]] || erreur "Métadonnées incompatibles — $nom"
+        fichiers+=("$lot/$nom")
+    done
+    [[ $(dpkg-deb -f "$lot/$app" Depends) == *"panacee-data (= $version)"* ]] || erreur "Dépendance incorrecte — $app"
+    (cd "$lot" && sha256sum "$data" "$app" | cmp - SHA256SUMS) || erreur "Empreintes incorrectes pour $version."
+done
 if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
     [[ $(git rev-parse "$tag^{commit}") == "$commit" ]] || erreur "Cette étiquette désigne déjà un autre commit."
 fi
@@ -30,22 +36,43 @@ case $(git remote get-url --push origin) in
     https://github.com/"$depot" | https://github.com/"$depot".git | git@github.com:"$depot".git) ;;
     *) erreur "La destination origin n'est pas $depot." ;;
 esac
-cat > "$dossier/NOTES.md" <<EOF
-**Panacée $amont pour Ubuntu 26.04 LTS ($arch)**
+mkdir -p "$dossier"
+cat "dist/$version_debian/SHA256SUMS" "dist/$version_ubuntu/SHA256SUMS" > "$dossier/SHA256SUMS"
+telechargement="https://github.com/$depot/releases/download/$tag"
+installation() {
+    local systeme=$1 version=$2
+    local application="panacee_${version}_${arch}.deb" donnees="panacee-data_${version}_all.deb"
+    cat <<EOF
+### $systeme
 
-Correction locale du français et de l’anglais, dictionnaires et connecteurs.
-Le premier clic affiche les fautes soulignées et les corrections encadrées.
-Vous pouvez ensuite tout accepter, examiner les propositions une par une
-ou corriger ensemble les occurrences identiques.
-
-Les deux paquets fonctionnent ensemble. Téléchargez les deux fichiers .deb ci-dessous,
-puis lancez cette commande depuis leur dossier.
+[Télécharger panacee]($telechargement/$application) · [Télécharger panacee-data]($telechargement/$donnees)
 
 \`\`\`bash
-sudo apt install ./$data ./$app
+sudo apt install ./$donnees ./$application
 \`\`\`
+EOF
+}
+cat > "$dossier/NOTES.md" <<EOF
+**Panacée $amont pour Debian 13 et Ubuntu 26.04 LTS ($arch)**
 
-Ouvrez Panacée depuis le menu des applications. Les extensions Firefox et Thunderbird
+Correction locale du français et de l’anglais, dictionnaires et connecteurs.
+La touche **F1** ouvre l’aide hors ligne. Le bouton **Mettre à jour…**
+choisit les paquets correspondant à votre système.
+Le correcteur français reconnaît mieux les graphies phonétiques, par exemple
+« un essay pour vouar » devient « un essai pour voir ».
+
+Pour une première installation, téléchargez uniquement les deux fichiers de votre
+distribution et lancez la commande correspondante dans leur dossier.
+
+$(installation "Debian 13 stable (Trixie)" "$version_debian")
+
+$(installation "Ubuntu 26.04 LTS" "$version_ubuntu")
+
+### Après installation
+
+Ouvrez Panacée depuis le menu des applications. Si vous avez aussi une copie locale
+dans `~/.local/bin`, lancez `/usr/bin/panacee` pour utiliser le paquet installé.
+Les extensions Firefox et Thunderbird
 sont dans \`/usr/share/panacee/\`. Elles nécessitent les versions .deb des deux applications.
 Le XPI de Firefox est signé par Mozilla.
 
@@ -72,16 +99,17 @@ if gh release view "$tag" --repo "$depot" >/dev/null 2>&1; then
     erreur "La release $tag existe déjà. Vérifier également les brouillons."
 fi
 if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-    git tag -a "$tag" "$commit" -m "Panacée $amont pour Ubuntu 26.04 LTS"
+    git tag -a "$tag" "$commit" -m "Panacée $amont pour Debian 13 et Ubuntu 26.04 LTS"
 fi
 git push --atomic --no-follow-tags --set-upstream origin refs/heads/main:refs/heads/main "refs/tags/$tag:refs/tags/$tag"
 gh release create "$tag" --repo "$depot" --verify-tag --draft \
-    --title "Panacée $amont · Ubuntu 26.04 LTS" --notes-file "$dossier/NOTES.md" \
-    "$dossier/$app" "$dossier/$data"
+    --title "Panacée $amont · Debian 13 et Ubuntu 26.04 LTS" --notes-file "$dossier/NOTES.md" \
+    "${fichiers[@]}"
 # Vérifier les octets stockés avant de rendre la release publique.
 controle=$(mktemp -d)
 trap 'rm -rf -- "$controle"' EXIT
 gh release download "$tag" --repo "$depot" --dir "$controle" --pattern '*.deb'
+[[ $(find "$controle" -type f -name '*.deb' | wc -l) == 4 ]] || erreur "Quatre fichiers .deb attendus dans le brouillon."
 (cd "$controle" && sha256sum --check --strict "$dossier/SHA256SUMS")
 gh release edit "$tag" --repo "$depot" --draft=false --latest
 gh release view "$tag" --repo "$depot" --json url --jq .url
