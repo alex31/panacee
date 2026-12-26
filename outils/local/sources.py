@@ -10,11 +10,21 @@ import shutil
 
 UD = {
     "fr_gsd": "French-GSD", "fr_sequoia": "French-Sequoia", "fr_parisstories": "French-ParisStories",
+    "fr_fqb": "French-FQB", "fr_partut": "French-ParTUT", "en_gum": "English-GUM",
     "fr_rhapsodie": "French-Rhapsodie", "fr_pud": "French-PUD", "en_pud": "English-PUD", "en_ewt": "English-EWT",
 }
 
 
 def url(name):
+    if name.startswith("cmudict."):
+        source = "LICENSE" if name.endswith(".LICENSE") else name
+        return f"https://raw.githubusercontent.com/cmusphinx/cmudict/master/{source}"
+    if name.startswith("europarl-"):
+        language = name.removesuffix(".gz").removeprefix("europarl-")
+        return f"https://www.statmt.org/europarl/v10/training-monolingual/europarl-v10.{language}.tsv.gz"
+    if name.startswith("tatoeba-"):
+        language = name.removesuffix(".bz2").removeprefix("tatoeba-")
+        return f"https://downloads.tatoeba.org/exports/per_language/{language}/{language}_sentences.tsv.bz2"
     if name == "unimorph_eng":
         return "https://raw.githubusercontent.com/unimorph/eng/master/eng"
     treebank = UD[name.partition("-ud-")[0]]
@@ -32,12 +42,14 @@ def verify(path, expected):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("lot", choices=["entrainement", "test"])
+    parser.add_argument("lot", choices=["entrainement", "test", "duel"])
     parser.add_argument("--hors-ligne", action="store_true")
     args = parser.parse_args()
-    for line in Path(__file__).with_name("sources.sha256").read_text().splitlines():
+    # Le lot de comparaison à l'aveugle reste séparé des sources du moteur.
+    manifest = "duel.sha256" if args.lot == "duel" else "sources.sha256"
+    for line in Path(__file__).with_name(manifest).read_text().splitlines():
         digest, name = line.split()
-        if ("-test." in name) != (args.lot == "test"):
+        if args.lot != "duel" and ("-test." in name) != (args.lot == "test"):
             continue
         path = Path(name)
         if path.exists():

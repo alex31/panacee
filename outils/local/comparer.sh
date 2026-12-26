@@ -9,7 +9,7 @@ racine=$(cd "$outils/../.." && pwd)
 sources=${1:?Indiquer un dossier de données}
 mkdir -p "$sources"
 sources=$(realpath "$sources")
-reference=eb60ee70120c8a6929c54d2da60d315eae98ae5f
+reference=33789e31988c77b8484ef0c3b91a3834983c7342
 travail=$(mktemp -d "$sources/comparaison.XXXXXXXX")
 echo "Dossier de comparaison $travail"
 python3 -I -c 'import grammalecte; print("Grammalecte", grammalecte.GrammarChecker("fr").gce.version)'
@@ -34,13 +34,16 @@ done
 apres/panacee-entraineur flexions "$travail/base/data/moteur/lexique.bin" > formes.tsv
 python3 "$outils/accords_ud.py"
 python3 "$outils/patrons.py"
-corpus=("$racine"/bench/{corpus_fr,controle_fr,corpus_en,complexes_fr,complexes_en,decoupage}.tsv
+corpus=("$racine"/bench/{corpus_fr,controle_fr,corpus_en,mise_au_point_fr,complexes_fr,complexes_en,syntaxe_fr,syntaxe_en,groupes_en,decoupage}.tsv
         patrons_{fr,en}.tsv validation_{pud_fr,gsd_fr,sequoia_fr,pud_en,ewt_en}.tsv
         {pud_fr,gsd_fr,sequoia_fr,pud_en,ewt_en}.tsv)
-for version in avant apres; do
-    "$version/mesures" local "${corpus[@]}" > "$version.tsv"
-    echo "$version"
-    grep TOTAL "$version.tsv"
+for moteur in maison local; do
+    for version in avant apres; do
+        fichier="$version-$moteur.tsv"
+        "$version/mesures" "$moteur" "${corpus[@]}" > "$fichier"
+        echo "$version, moteur $moteur"
+        grep TOTAL "$fichier"
+    done
 done
-python3 "$outils/tableau.py" avant.tsv apres.tsv > comparaison.md
+python3 "$outils/tableau.py" avant-maison.tsv apres-maison.tsv avant-local.tsv apres-local.tsv > comparaison.md
 echo "Tableau et mesures dans $travail"

@@ -1,0 +1,67 @@
+# Cas de développement. Une ligne sans accolades sert de témoin.
+syn-en-01	modifier	This discordance between economic data and political rhetoric {are=>is} striking.
+syn-en-02	modifier	The difference between the two figures and the official estimate {are=>is} small.
+syn-en-03	modifier	Investments in this area {was=>were} substantial.
+syn-en-04	modifier	Water from the rivers {are=>is} unsafe to drink.
+syn-en-05	modifier	The cost of the new computers {have=>has} fallen.
+syn-en-06	modifier	The head of research and the finance director have agreed.
+syn-en-07	modifier	The number of applications from overseas students {have=>has} risen.
+syn-en-08	modifier	A number of applications have been rejected.
+syn-en-09	apposition	The professor, a specialist in rare diseases, {were=>was} invited to speak.
+syn-en-10	apposition	Her daughter, now 31, {have=>has} moved to Canada.
+syn-en-11	apposition	The essay, published as Undersea, {were=>was} a success.
+syn-en-12	apposition	The complaint, filed with the authorities last month, {have=>has} been withdrawn.
+syn-en-13	relative	The maximum fine RECO can levy {are=>is} still too low.
+syn-en-14	relative	The house in which the sisters grew up {have=>has} been sold.
+syn-en-15	relative	The workers who the manager said would arrive today {is=>are} late.
+syn-en-16	relative	The students who wrote the report are ready.
+syn-en-17	relative	One of the people who work here {live=>lives} nearby.
+syn-en-18	relative	The documents that the lawyer who works here reviewed {needs=>need} another signature.
+syn-en-19	possessive	The manager's reports {has=>have} been published.
+syn-en-20	possessive	The team's decision {were=>was} a surprise.
+syn-en-21	possessive	James and Alice have reviewed the director’s report.
+syn-en-22	contraction	The driver {don't=>doesn't} know the way.
+syn-en-23	contraction	The dogs {doesn’t=>don’t} like the rain.
+syn-en-24	contraction	It's a good idea, but the students don't agree.
+syn-en-25	contraction	They've told me that she won't be late.
+syn-en-26	confusion	The children left {there=>their} bags at school.
+syn-en-27	confusion	{Their=>They're} going to arrive late.
+syn-en-28	confusion	The company changed {it's=>its} name.
+syn-en-29	confusion	I think {your=>you're} going to like it.
+syn-en-30	confusion	The new law will {effect=>affect} many people.
+syn-en-31	confusion	The policy had a significant {affect=>effect} on sales.
+syn-en-32	confusion	This task is more difficult {then=>than} I expected.
+syn-en-33	confusion	The box is {to=>too} heavy for me.
+syn-en-34	confusion	{Who's=>Whose} book is this?
+syn-en-35	confusion	You will {loose=>lose} your keys.
+syn-en-36	confusion	I wonder {weather=>whether} it will rain tomorrow.
+syn-en-37	confusion	We walked {passed=>past} the station.
+syn-en-38	confusion	I cannot {except=>accept} your offer.
+syn-en-39	confusion	There are two books on their desk.
+syn-en-40	confusion	It's too late to change its name.
+syn-en-41	confusion	The new rules will affect the final result.
+syn-en-42	confusion	She wore a loose coat and walked past the school.
+syn-en-43	article	She is {engineer=>an engineer}.
+syn-en-44	article	He is {teacher=>a teacher}.
+syn-en-45	article	She is {a=>an} honest person.
+syn-en-46	article	We visited {an=>a} university in London.
+syn-en-47	article	It was {a=>an} unusual event.
+syn-en-48	article	She is happy with her new job.
+syn-en-49	article	The village has a one-way street.
+syn-en-50	construction	She is good {in=>at} solving problems.
+syn-en-51	construction	He is interested {on=>in} politics.
+syn-en-52	construction	The result depends {of=>on} the weather.
+syn-en-53	construction	If I {would have=>had} known, I would have called.
+syn-en-54	construction	I {am=>have been} living here for ten years.
+syn-en-55	construction	She enjoys {to read=>reading} novels.
+syn-en-56	construction	They decided {leaving=>to leave} early.
+syn-en-57	construction	We avoided {to discuss=>discussing} the issue.
+syn-en-58	construction	The letter was {wrote=>written} by the manager.
+syn-en-59	construction	He did not call or {wrote=>write} to me.
+syn-en-60	construction	He did not call, but she wrote to me.
+syn-en-61	construction	If I had known, I would have stayed home.
+syn-en-62	construction	We are staying here for two weeks.
+syn-en-63	orthographe	The {commitee=>committee} discussed the results yesterday.
+syn-en-64	orthographe	It is {neccessary=>necessary} to check the details.
+syn-en-65	orthographe	She published a {succesful=>successful} report.
+syn-en-66	orthographe	The {developement=>development} of the project took several years.

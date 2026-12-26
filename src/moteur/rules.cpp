@@ -400,7 +400,14 @@ QString Rules::inflect(const Sentence &s, int i, const QString &how, const Match
                     if (to == "inf") return (b.modes & Inf) != 0;
                     if (to == "part") return (b.modes & PastPart) && (m_language == Lang::English || ((b.gn & Masc) && (b.gn & Sing)));
                     if (to == "ppres") return (b.modes & PresPart) != 0;
-                    return (b.modes & kModes.value(to)) && (b.persons & a->persons);
+                    // « je/tu aurais » : la forme écrite seule ne
+                    // distingue pas « aurai » de « auras ».
+                    uint8_t persons = a->persons;
+                    if (i > 0 && (persons & 3) == 3) {
+                        if (s[i - 1].lower == "tu") persons = 2;
+                        if (s[i - 1].lower == "je" || s[i - 1].lower == "j'") persons = 1;
+                    }
+                    return (b.modes & kModes.value(to)) && (b.persons & persons);
                 }); !w.isEmpty())
                 return w;
         }
@@ -536,6 +543,12 @@ std::vector<Finding> Rules::checkThen(const QString &text, const std::function<s
                 std::erase_if(list, [&](const Finding &f) { return f.start < end && start < f.start + f.length; });
         return list;
     };
+    return afterEdits(text, std::move(found), rest);
+}
+
+std::vector<Finding> Rules::afterEdits(const QString &text, std::vector<Finding> found,
+                                       const std::function<std::vector<Finding>(const QString &)> &rest)
+{
     if (found.empty())
         return rest(text);
     QString repaired;

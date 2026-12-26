@@ -1,4 +1,4 @@
-# Même syntaxe que ../regles.txt. Les contractions anglaises forment un seul mot.
+# Même syntaxe que ../regles.txt. Les contractions anglaises sont découpées comme dans UD.
 %person = me you him her us them
 %article = a an the this that my your his her our their
 

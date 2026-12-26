@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
     app.setApplicationName(u"panacee"_s);
     app.setOrganizationName(u"panacee"_s);
     app.setApplicationDisplayName(u"Panacée"_s);
-    app.setApplicationVersion(u"0.1.0"_s);
+    app.setApplicationVersion(QString::fromLatin1(PANACEE_VERSION));
     app.setDesktopFileName(u"panacee"_s);
     app.setWindowIcon(QIcon::fromTheme(u"panacee"_s, QIcon::fromTheme(u"tools-check-spelling"_s)));
 

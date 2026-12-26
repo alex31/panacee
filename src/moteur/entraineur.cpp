@@ -3,12 +3,14 @@
 #include "corrector.h"
 #include "rules.h"
 #include "subject.h"
+#include "usage.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QTextStream>
 #include <QThread>
 #include <algorithm>
@@ -86,6 +88,9 @@ static std::vector<Sentence> readConllu(const QString &path, Parser &parser, con
         const QStringList c = line.split(u'\t');
         if (c.size() < 8 || c[0].contains(u'.')) continue;
         if (c[0].contains(u'-')) {
+            // Les formes de surface anglaises (« he's », « can't ») sont
+            // elles-mêmes découpées en mots UD à la lecture du texte.
+            if (parser.language() == Lang::English) continue;
             spans.push_back({c[0].section(u'-', 0, 0).toInt(), c[0].section(u'-', 1).toInt()});
             spanForms << c[1];
             continue;
@@ -151,26 +156,25 @@ static Trial trial(const Corrector &corrector, const Parser &parser, const Lexic
         for (int id = 0; id < threads; ++id)
             pool.emplace_back([&, id] {
                 Trial &t = parts[size_t(id)];
-                std::mt19937 random(unsigned(100 + id));
                 for (size_t k = from + size_t(id); k < to; k += size_t(threads))
                     for (const Sentence &gold : tokenize(texts[k], lexicon)) {
+                        std::mt19937 random(unsigned(100 + k));
                         Sentence clean = gold, noisy = gold;
                         parser.parse(clean);
                         t.words += long(gold.size());
-                        for (int i = 0; i < int(gold.size()); ++i)
-                            if (corrector.eligible(clean, i))
-                                if (const auto c = corrector.choose(clean, i); c.confidence > 0.05f)
-                                    t.samples.push_back({c.pattern, c.confidence, false, c.certain});
+                        for (const auto &c : corrector.choices(clean))
+                            if (c.confidence > 0.05f)
+                                t.samples.push_back({c.pattern, c.confidence, false, c.certain});
                         for (int round = 0; round < kRounds; ++round) { // plusieurs versions abîmées de chaque phrase
                             noisy = gold;
                             corrupt(noisy, lexicon, confusions, 0.1, random);
                             parser.parse(noisy);
+                            const auto choices = corrector.choices(noisy, &gold);
                             for (int i = 0; i < int(gold.size()); ++i) {
                                 const int w = noisy[size_t(i)].form, g = gold[size_t(i)].form;
                                 if (w == g) continue;
                                 ++t.errors[corrector.kind(w, g)];
-                                if (!corrector.eligible(noisy, i)) continue;
-                                if (const auto c = corrector.choose(noisy, i); c.form == g)
+                                if (const auto &c = choices[i]; c.form == g)
                                     t.samples.push_back({c.pattern, c.confidence, true, c.certain});
                             }
                         }
@@ -279,6 +283,12 @@ int main(int argc, char *argv[])
         return 0;
     }
     const Lang language = command.endsWith(u"-en") ? Lang::English : Lang::French;
+    if ((command == u"usage" || command == u"usage-en") && args.size() >= 4) {
+        Lexicon lexicon;
+        if (!lexicon.load(qUncompress(readFile(args[1])))) return 1;
+        Usage usage(lexicon, language);
+        return writeFile(args[2], qCompress(usage.train(args.mid(3)), 9)) ? 0 : 1;
+    }
     if ((command == u"analyseur" || command == u"analyseur-en") && args.size() >= 6) { // lexique sortie passages dev train...
         Lexicon lexicon;
         if (!lexicon.load(qUncompress(readFile(args[1])))) { out << "lexique illisible" << Qt::endl; return 1; }
@@ -384,6 +394,8 @@ int main(int argc, char *argv[])
         qsizetype pos = 0, pos2 = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
         Corrector corrector(lexicon, confusions, parser);
+        if (QFile extra(QFileInfo(args[2]).absolutePath() + u"/associations.bin"_s); extra.open(QIODevice::ReadOnly))
+            corrector.loadAssociations(qUncompress(extra.readAll()));
         if (!corrector.load(qUncompress(readFile(args[3])), pos2)) return 1;
         for (const QString &line : QString::fromUtf8(readFile(args[4])).split(u'\n'))
             for (Sentence &s : tokenize(line, lexicon)) {
@@ -407,6 +419,8 @@ int main(int argc, char *argv[])
         qsizetype pos = 0, pos2 = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
         Corrector corrector(lexicon, confusions, parser);
+        if (QFile extra(QFileInfo(args[2]).absolutePath() + u"/associations.bin"_s); extra.open(QIODevice::ReadOnly))
+            corrector.loadAssociations(qUncompress(extra.readAll()));
         if (!corrector.load(qUncompress(readFile(args[3])), pos2)) return 1;
         std::vector<QString> held;
         for (const QString &path : args.mid(5))
@@ -428,22 +442,35 @@ int main(int argc, char *argv[])
         Parser parser(lexicon);
         qsizetype pos = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
-        const int threads = args[4].toInt();
+        const int threads = std::max(1, args[4].toInt());
         // Une phrase sur 40 est gardée pour la mesure.
-        std::vector<QString> train, held;
-        for (const QString &spec : args.mid(5)) { // fichier[:nombre de phrases]
+        std::vector<Corrector::TrainingText> train;
+        std::vector<QString> held;
+        for (const QString &spec : args.mid(5)) { // fichier[:nombre de phrases], ou =fichier de paires alignées
+            if (spec.startsWith(u'=')) {
+                for (const auto &line : QString::fromUtf8(readFile(spec.mid(1))).split(u'\n', Qt::SkipEmptyParts)) {
+                    const auto sides = line.split(u'\t');
+                    if (sides.size() != 2) qFatal("Paire d’entraînement illisible");
+                    train.push_back({sides[0], sides[1]});
+                }
+                continue;
+            }
             const QStringList lines = QString::fromUtf8(readFile(spec.section(u':', 0, 0))).split(u'\n');
             const qsizetype wanted = spec.contains(u':') ? spec.section(u':', 1).toLongLong() : lines.size();
             const qsizetype step = std::max<qsizetype>(1, lines.size() / std::max<qsizetype>(1, wanted));
             for (qsizetype i = 0; i < lines.size(); i += step)
-                if (lines[i].size() > 8)
-                    (hashOf(lines[i].toStdString()) % 40 == 0 ? held : train).push_back(lines[i]);
+                if (lines[i].size() > 8) {
+                    if (hashOf(lines[i].toStdString()) % 40 == 0) held.push_back(lines[i]);
+                    else train.push_back({lines[i], {}});
+                }
         }
         std::shuffle(train.begin(), train.end(), std::mt19937(3));
         out << train.size() << " phrases, " << held.size() << " de mesure" << Qt::endl;
         QElapsedTimer t;
         t.start();
         Corrector corrector(lexicon, confusions, parser);
+        if (QFile extra(QFileInfo(args[2]).absolutePath() + u"/associations.bin"_s); extra.open(QIODevice::ReadOnly))
+            corrector.loadAssociations(qUncompress(extra.readAll()));
         corrector.train(train, 2, 0.35, threads, 0.5);
         out << "entraîné en " << t.elapsed() / 1000 << " s" << Qt::endl;
         corrector.prune(0.05f);
@@ -464,6 +491,8 @@ int main(int argc, char *argv[])
         qsizetype pos = 0, pos2 = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
         Corrector corrector(lexicon, confusions, parser);
+        if (QFile extra(QFileInfo(args[2]).absolutePath() + u"/associations.bin"_s); extra.open(QIODevice::ReadOnly))
+            corrector.loadAssociations(qUncompress(extra.readAll()));
         if (!corrector.load(qUncompress(readFile(args[3])), pos2)) return 1;
         for (const QString &line : QString::fromUtf8(readFile(args[4])).split(u'\n')) {
             if (line.size() <= 8 || hashOf(line.toStdString()) % 40) continue;
@@ -487,8 +516,9 @@ int main(int argc, char *argv[])
         Parser parser(lexicon);
         qsizetype pos = 0, pos2 = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
-        if (command == u"avis" && args.size() > 5 && !parser.loadAgreementModel(qUncompress(readFile(args[5])))) return 1;
         Corrector corrector(lexicon, confusions, parser);
+        if (QFile extra(QFileInfo(args[2]).absolutePath() + u"/associations.bin"_s); extra.open(QIODevice::ReadOnly))
+            corrector.loadAssociations(qUncompress(extra.readAll()));
         if (!corrector.load(qUncompress(readFile(args[3])), pos2)) return 1;
         std::mt19937 random(11);
         const double rate = args.value(5, u"0"_s).toDouble();
@@ -538,6 +568,8 @@ int main(int argc, char *argv[])
         qsizetype pos = 0, pos2 = 0;
         if (!parser.load(qUncompress(readFile(args[2])), pos)) return 1;
         Corrector corrector(lexicon, confusions, parser);
+        if (QFile extra(QFileInfo(args[2]).absolutePath() + u"/associations.bin"_s); extra.open(QIODevice::ReadOnly))
+            corrector.loadAssociations(qUncompress(extra.readAll()));
         if (!corrector.load(qUncompress(readFile(args[3])), pos2)) return 1;
         if (qEnvironmentVariableIsSet("DETAIL"))
             for (const QString &text : args.mid(4))
@@ -571,7 +603,8 @@ int main(int argc, char *argv[])
     out << "panacee-entraineur lexique SOURCE SORTIE\n"
            "panacee-entraineur flexions LEXIQUE\n"
            "panacee-entraineur analyseur[-en] LEXIQUE SORTIE PASSAGES DEV TRAIN...\n"
-           "panacee-entraineur correcteur LEXIQUE ANALYSEUR SORTIE FILS TEXTE[:PHRASES]...\n"
+           "panacee-entraineur usage[-en] LEXIQUE SORTIE TEXTE...\n"
+           "panacee-entraineur correcteur LEXIQUE ANALYSEUR SORTIE FILS TEXTE[:PHRASES]... [=PAIRES]\n"
            "panacee-entraineur seuils LEXIQUE ANALYSEUR CORRECTEUR SORTIE [+]TEXTE...\n"
            "panacee-entraineur analyse[-en] LEXIQUE ANALYSEUR TEXTE" << Qt::endl;
     return 2;

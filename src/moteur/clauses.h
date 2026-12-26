@@ -4,15 +4,15 @@
 
 namespace Moteur {
 
-// Segment inséré [begin, end[ entre un groupe nominal et le verbe qui le
-// reprend. Les indices restent ceux de la phrase entière, même si deux
-// relatives s'emboîtent. Le segment garde sa propre analyse grammaticale.
-struct Insertion {
-    int begin, end, verb;
-    int position(int index) const { return index - (end - begin); }
-    Sentence without(const Sentence &s, const Parser &parser) const;
+// Une lecture après retrait d'une incise. origin ramène chaque mot au texte
+// initial. index ne désigne que les mots du prédicat qui reprend son sujet,
+// y compris ses auxiliaires, attributs et verbes coordonnés.
+struct ReducedClause {
+    Sentence sentence;
+    std::vector<int> origin, index;
 };
 
-std::vector<Insertion> insertions(const Sentence &s, const Lexicon &lexicon, const Parser &parser, Lang language);
+// De la proposition la plus intérieure à la principale.
+std::vector<ReducedClause> reductions(const Sentence &s, const Lexicon &lexicon, const Parser &parser);
 
 } // namespace Moteur

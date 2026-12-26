@@ -1,136 +1,190 @@
 # Panacée
 
-Correcteur et dictionnaires pour Linux, en français et en anglais (C++/Qt 6).
+**Correcteur de français et d’anglais pour Linux, avec dictionnaires français hors ligne.**
 
-**État : prototype.** La fenêtre de correction et les dictionnaires
-fonctionnent, avec des connecteurs pour Firefox, Thunderbird, LibreOffice et Claws Mail ; le moteur
-local est tout jeune.
+[Télécharger pour Ubuntu 26.04](https://github.com/alex31/panacee/releases/latest) · [Connecteurs](#connecteurs) · [Performances](#performances) · [Compiler](#compiler)
 
-## Compiler
+## Pourquoi Panacée ?
 
-    sudo apt install g++ cmake ninja-build qt6-base-dev
-    cmake -B build -G Ninja
-    cmake --build build
-    ctest --test-dir build
+Relire un courriel dans Thunderbird, un rapport dans LibreOffice ou un message dans Firefox
+devrait être aussi simple que de corriger un fichier texte. Panacée permet de retrouver
+les mêmes suggestions et les mêmes raccourcis dans ces applications, tout en gardant
+la main sur chaque modification.
 
-Pour l'ajouter au menu des applications :
+La correction locale fonctionne **sans abonnement, sans clé d’API et sans licence Antidote**.
+Le texte reste sur l’ordinateur. Panacée détecte la langue phrase par phrase et peut donc
+traiter un document bilingue. Le moteur intégré est écrit en C++ avec Qt 6. Grammalecte
+le complète pour le français.
 
-    cmake --install build --prefix ~/.local
+**Ce logiciel a été vibecodé.** Le développement s’est fait par *vibe coding*, avec l’aide
+d’assistants de programmation à base d’IA. L’IA a servi à écrire du code et des tests.
+À l’usage, l’appel à un modèle distant est facultatif. Le projet est encore jeune et
+les suggestions méritent une relecture.
 
-## Utiliser
+![Panacée propose deux accords en français et un accord en anglais dans le même texte](docs/panacee.png)
 
-    build/panacee                           # fenêtre vide
-    build/panacee lettre.txt                # ouvre un fichier
-    build/panacee --presse-papiers --corriger
+## Installer sur Ubuntu 26.04 LTS
 
-Un bouton par moteur :
+Sur un PC Intel ou AMD 64 bits (`amd64`), téléchargez **les deux fichiers `.deb` de la
+[même version](https://github.com/alex31/panacee/releases/latest)** et placez-les ensemble
+dans un dossier vide.
 
-- **Corriger en local** vérifie le français et l’anglais sur l’ordinateur, sans clé ni abonnement.
-  La langue est détectée par phrase. Les deux moteurs sont fournis avec Panacée.
-  En français, Grammalecte complète les suggestions s’il est installé
-  (`sudo apt install python3-grammalecte`). En anglais, la couverture reste partielle.
-- **Corriger avec l'IA** : le texte est envoyé à OpenAI. La réécriture passe toujours par l'IA.
+| Fichier | Contenu |
+|---|---|
+| `panacee_…_amd64.deb` | Fenêtre de correction, outil en ligne de commande et connecteurs |
+| `panacee-data_…_all.deb` | Lexiques, modèles, règles et base de plus de 515 000 articles français |
 
-Le bouton en gras est celui que reprend Ctrl+K : le dernier utilisé. À l'ouverture,
-c'est toujours la correction locale.
+Ouvrez un terminal dans ce dossier puis exécutez les commandes suivantes.
 
-**Corriger une partie du texte :** sélectionnez-la avant de cliquer. Seule la
-sélection est lue, et envoyée si le moteur est l'IA.
+```bash
+sudo apt install ./panacee-data_*_all.deb ./panacee_*_amd64.deb
+panacee
+```
 
-Pour l'IA, saisissez d'abord la clé d'API OpenAI dans **Édition > Réglages**.
-C'est le seul endroit où elle se règle ; l'outil en ligne de commande la lit au
-même endroit. Elle est enregistrée en clair dans `~/.config/panacee/openai.key`,
-lisible par vous seul.
+APT installe aussi les dépendances, dont Grammalecte et le pilote SQLite de Qt.
+Le menu des applications propose alors Panacée. Pour désinstaller le logiciel et les
+données, utilisez `sudo apt remove panacee panacee-data`.
 
-- **Champ de directive vide :** correction de l'orthographe, de la grammaire et du sens.
-- **Champ rempli :** réécriture selon la directive (« reformule plus poliment »,
-  « style administratif »...), sur la sélection ou sur tout le texte. Rien ne
-  change avant de cliquer sur « Adopter ».
+Si une ancienne installation dans `~/.local` est toujours présente, `type -a panacee`
+permet de repérer les deux exécutables. Lancez `/usr/bin/panacee` pour ouvrir la version
+du paquet et réactivez les connecteurs si le chemin a changé.
+
+### Mettre à jour
+
+1. Cliquez sur **Mettre à jour…** en bas à droite. Panacée consulte la dernière version
+   stable sur GitHub uniquement à votre demande. Aucun texte du document n’est envoyé.
+2. Si une version plus récente est disponible pour votre architecture, vérifiez son
+   numéro et la taille du téléchargement puis cliquez sur **Télécharger et installer**.
+3. Panacée contrôle les deux paquets et leurs empreintes SHA-256 publiées sur GitHub.
+   `sudo` demande votre mot de passe administrateur via l’assistant graphique du système
+   et lance APT. Panacée ne reçoit et ne conserve pas le mot de passe.
+4. Après l’installation, enregistrez le travail en cours et relancez Panacée.
+
+Vous pouvez toujours installer une mise à jour avec la même commande APT que pour
+la première installation. Les extensions déjà ajoutées dans Firefox et Thunderbird
+sont des copies gérées par ces applications. Installez le nouveau XPI si sa version
+a changé.
+
+## Première correction
+
+1. Collez du texte dans la fenêtre ou ouvrez un fichier avec **Ctrl+O**.
+2. Cliquez sur **Corriger en local**. Par exemple, dans « Les travaux devraient être terminé »,
+   Panacée propose « terminés » et explique l’accord avec « travaux ».
+3. Sélectionnez une suggestion dans le texte ou dans la liste de droite. Acceptez-la avec
+   **Ctrl+Entrée** ou ignorez-la avec **Ctrl+I**. **Ctrl+Z** annule la dernière modification.
+4. Enregistrez le fichier, choisissez **Copier et fermer** ou renvoyez le texte à l’application
+   d’origine si vous utilisez un connecteur.
+
+```bash
+panacee lettre.txt
+panacee --presse-papiers --corriger
+panacee --dictionnaire chevaux
+```
+
+### Choisir le moteur
+
+- **Corriger en local** est le choix par défaut à chaque ouverture. Sur une compilation
+  personnelle, si Grammalecte manque, Panacée signale son absence et conserve son moteur intégré.
+- **Corriger avec l’IA** envoie le texte à OpenAI. Cette option nécessite une clé d’API
+  et peut entraîner une facturation. Une directive comme « reformule plus poliment »
+  lance une réécriture par IA. Vous pouvez lire la proposition avant de cliquer sur **Adopter**.
+
+Le bouton en gras indique quel moteur **Ctrl+K** ou **F7** relancera. Pour configurer
+l’IA, ouvrez **Édition → Réglages**. L’application et l’outil en ligne de commande utilisent
+la même clé, enregistrée en clair dans `~/.config/panacee/openai.key` avec des droits
+réservés à votre compte.
+
+### Raccourcis
 
 | Raccourci | Action |
 |---|---|
-| Ctrl+K ou F7 | corriger avec le dernier moteur utilisé, ou reformuler ; arrêter |
-| Ctrl+Entrée | accepter la correction |
-| Ctrl+I | ignorer |
-| Ctrl+D | ajouter au dictionnaire personnel |
-| Ctrl+T | signaler aussi la typographie et le style |
-| Ctrl+Maj+D | chercher le mot dans les dictionnaires |
-| Alt+↑ / Alt+↓ | faute précédente / suivante |
-| Ctrl+Maj+Entrée | tout corriger |
-| Ctrl+Maj+C | copier et fermer |
+| Ctrl+K ou F7 | Corriger avec le moteur actif ou arrêter le traitement |
+| Ctrl+Entrée | Accepter la suggestion |
+| Ctrl+I | Ignorer la suggestion |
+| Ctrl+D | Ajouter un mot au dictionnaire personnel |
+| Ctrl+T | Activer la typographie et le style en français |
+| Ctrl+Maj+D | Rechercher un mot dans les dictionnaires |
+| Alt+↑ ou Alt+↓ | Passer à la faute précédente ou suivante |
+| Ctrl+Maj+Entrée | Tout corriger |
+| Ctrl+Maj+C | Copier et fermer |
 
 ## Dictionnaires
 
-Définitions, synonymes, conjugaison et cooccurrences du français, hors ligne.
-**Ctrl+Maj+D** cherche le mot sous le curseur ou la sélection ; le clic droit aussi.
-Sans le correcteur :
+Placez le curseur sur un mot ou sélectionnez-le, puis appuyez sur **Ctrl+Maj+D**.
+La recherche accepte les formes conjuguées, les pluriels et les mots sans accents.
+Elle donne accès aux définitions, aux synonymes, aux conjugaisons et aux associations
+fréquentes entre mots, classées par logDice. Les articles sont consultables hors ligne.
 
-    build/panacee --dictionnaire chevaux
+Utilisez **Alt+1** à **Alt+4** pour changer d’onglet, **Alt+←** et **Alt+→** pour revenir
+aux mots précédents ou suivants, **Ctrl+L** pour la recherche et **Échap** pour fermer.
 
-Cherchez un mot même conjugué, au pluriel ou sans accents. Chaque mot affiché est
-cliquable. Alt+1 à Alt+4 : onglets ; Alt+← et Alt+→ : mots déjà vus ; Ctrl+L : champ
-de recherche ; Échap : fermer.
+## Connecteurs
 
-La conjugaison fonctionne tout de suite. Le reste demande une base d'environ 135 Mo,
-trop grosse pour le dépôt, à fabriquer une fois (700 Mo à télécharger, 6 minutes) :
+| Application | Raccourci | Texte relu |
+|---|---|---|
+| [Firefox](#firefox) | Ctrl+Maj+F7 | Sélection ou champ de texte de la page |
+| [Thunderbird](#thunderbird) | Ctrl+Maj+F7 | Message en cours de rédaction, hors citations et signature |
+| [LibreOffice](#libreoffice) | Ctrl+Maj+F7 | Sélection, document ou feuille active selon l’application |
+| [Claws Mail](#claws-mail) | Ctrl+Maj+X | Message confié à l’éditeur externe |
 
-    outils/dictionnaire/construire.sh /un/dossier/de/travail build
+> [!IMPORTANT]
+> Sur Ubuntu, les connecteurs de **Firefox et Thunderbird** fonctionnent avec les
+> **versions installées en paquets `.deb`**. Les versions **Snap ne sont pas prises en charge**.
+> Si vous utilisez Snap, sauvegardez votre profil avant la migration, en particulier les
+> messages locaux de Thunderbird. Suivez le guide correspondant à votre application.
+>
+> - [Firefox — passer de Snap au paquet DEB et importer son profil, par Mozilla](https://support.mozilla.org/fr/kb/manually-install-firefox-linux)
+> - [Thunderbird — remplacer Snap par un paquet DEB sous Ubuntu 26.04, par UbuntuHandbook (anglais)](https://ubuntuhandbook.org/index.php/2024/03/install-thunderbird-deb-ubuntu-2404/)
 
-Elle est rangée dans `data/dico`, que le dossier de compilation désigne par un lien.
-Il faut aussi le pilote SQLite de Qt : `sudo apt install libqt6sql6-sqlite`.
+**Si Panacée change de dossier, gardez les XPI installés.** Les extensions Firefox
+et Thunderbird appellent le connecteur par son nom. Si `panacee-connecteur` a changé
+de chemin, ouvrez la nouvelle version de Panacée et choisissez **Édition → Réglages →
+Firefox et Thunderbird → Activer**. Cette seule opération met à jour le chemin des deux
+extensions dans `~/.mozilla/native-messaging-hosts/panacee.json`.
 
-Les cooccurrences sont des paires de mots liés par la syntaxe (verbe et complément, nom et
-adjectif...), relevées par l'analyseur du moteur local et classées par logDice.
+Les paquets Ubuntu placent les extensions dans `/usr/share/panacee/`.
+Pour une compilation depuis les sources, elles se trouvent dans `build/`.
 
-## Firefox
+### Firefox
 
-1. Dans Panacée, **Édition > Réglages > Firefox et Thunderbird > Activer**. À refaire
-   si vous déplacez le programme.
-2. Dans Firefox, ouvrez `about:debugging#/runtime/this-firefox`, puis **Charger un
-   module complémentaire temporaire** et choisissez `build/panacee-firefox.xpi`.
+1. Dans Panacée, choisissez **Édition → Réglages → Firefox et Thunderbird → Activer**.
+2. Dans Firefox installé en paquet `.deb`, ouvrez `about:addons`. Dans le menu de la
+   roue dentée, choisissez **Installer un module depuis un fichier…**.
+3. Sélectionnez **`/usr/share/panacee/panacee-firefox.xpi`** et confirmez les autorisations.
+   Le fichier fourni dans le paquet Ubuntu est signé par Mozilla et reste installé
+   après la fermeture du navigateur.
 
-Placez le curseur dans un champ de texte, puis cliquez sur l'icône de Panacée, ou
-clic droit > **Corriger avec Panacée**, ou Ctrl+Maj+F7. La correction démarre
-aussitôt ; **Remplacer dans Firefox** remet le texte dans le champ. Si une partie
-du champ est sélectionnée, seule cette partie est corrigée.
+Placez le curseur dans un champ, puis cliquez sur l’icône de Panacée ou pressez
+**Ctrl+Maj+F7**. Si vous avez sélectionné du texte, seule cette partie est vérifiée.
+**Remplacer dans Firefox** renvoie le résultat dans la page.
 
-L'extension n'a accès à une page que lorsque vous la sollicitez. Elle ne lit pas
-les champs de mot de passe et laisse de côté les messages cités. Limites : pas de
-cadres venant d'un autre site, ni d'éditeurs dessinés comme Google Docs.
+L’extension n’intervient que sur demande. Elle ignore les champs de mot de passe et
+les citations. Les cadres d’un autre site et certains éditeurs comme Google Docs
+ne sont pas pris en charge.
 
-Chargée ainsi, l'extension disparaît à la fermeture de Firefox. Pour la garder,
-elle doit être signée par Mozilla (gratuit, avec un compte développeur) :
+Le XPI produit par une compilation depuis les sources est destiné aux essais.
+Chargez `build/panacee-firefox.xpi` avec **Charger un module complémentaire temporaire**
+dans `about:debugging#/runtime/this-firefox`. Le [guide de publication](docs/publication.md)
+détaille la signature pour une installation permanente.
 
-1. sur <https://addons.mozilla.org/developers/addon/submit/distribution>, choisir la distribution
-   « par vous-même » (non répertoriée) ;
-2. envoyer `build/panacee-firefox.xpi`, compatible avec Firefox pour ordinateur seulement ;
-3. répondre « non » à la question sur le code source : rien n'est compilé ni minifié ;
-4. télécharger le fichier signé et l'ouvrir dans Firefox.
+### Thunderbird
 
-Mozilla refuse deux fois le même numéro : augmenter `version` dans
-`connecteurs/firefox/manifest.json` avant chaque nouvel envoi. L'identifiant
-`connecteur-firefox@panacee` ne doit pas changer, l'application ne répond qu'à lui.
+1. Activez le même réglage **Firefox et Thunderbird** dans Panacée si nécessaire.
+2. Dans Thunderbird installé en paquet `.deb`, ouvrez **Modules complémentaires et thèmes**.
+3. Dans le menu de la roue dentée, choisissez **Installer un module depuis un fichier…**
+   et sélectionnez **`/usr/share/panacee/panacee-thunderbird.xpi`**.
 
-Essai de bout en bout, dans un Firefox invisible au profil jetable :
+Dans la fenêtre de rédaction, cliquez sur le bouton **Panacée**, utilisez le menu
+contextuel ou pressez **Ctrl+Maj+F7**. Les citations, les messages transférés et
+la signature sont laissés de côté. La mise en forme est conservée et **Ctrl+Z** annule
+les modifications. L’installation permanente du XPI fourni a été testée sur Thunderbird 153.
 
-    python3 tests/firefox/essai.py build/panacee-firefox.xpi build/hote-essai
+Le [script de migration de Thunderbird](outils/thunderbird-sans-snap.sh) reste disponible
+dans les sources. Lisez-le avant de l’utiliser, car il modifie les dépôts APT de votre machine.
 
-## Thunderbird
+### LibreOffice
 
-1. Dans Panacée, le même réglage **Firefox et Thunderbird > Activer**.
-2. Dans Thunderbird : **Modules complémentaires et thèmes**, roue dentée, **Installer un
-   module depuis un fichier**, puis `build/panacee-thunderbird.xpi`. Il reste installé.
-
-Dans la fenêtre de rédaction : bouton **Panacée**, clic droit > **Corriger avec Panacée**,
-ou Ctrl+Maj+F7. Les citations, les messages transférés et la signature sont laissés de
-côté ; la mise en forme est gardée et Ctrl+Z annule. Essayé avec Thunderbird 153 en paquet.
-La version snap d'Ubuntu n'a pas été essayée ; pour la remplacer :
-`sudo outils/thunderbird-sans-snap.sh`.
-
-    python3 tests/thunderbird/essai.py build/panacee-thunderbird.xpi build/hote-essai
-
-## LibreOffice
-
+Sous Ubuntu, les versions en paquets utilisent le module `python3-uno` pour ce connecteur.
 Fermez LibreOffice, puis dans Panacée **Édition > Réglages > LibreOffice > Activer**. S'il y a
 plusieurs versions installées, l'extension vaut pour toutes celles qui partagent le même profil.
 
@@ -146,7 +200,7 @@ versions snap et Flatpak ne sont pas prises en charge.
 
     tests/libreoffice/essai.sh build
 
-## Claws Mail
+### Claws Mail
 
 Fermez Claws Mail, puis dans Panacée **Édition > Réglages > Claws Mail > Activer**. Panacée
 devient son « programme externe » d'édition ; un réglage précédent est remis si vous
@@ -161,18 +215,87 @@ Il ne transmet pas la sélection : c'est tout le message qui est vérifié.
 
 ## Ligne de commande
 
-    build/panacee-cli check lettre.txt
-    build/panacee-cli check --json --moteur local message-bilingue.txt
-    build/panacee-cli check --moteur maison message-bilingue.txt
-    build/panacee-cli check --json --moteur ia -m gpt-6.1-terra lettre.txt
+Les paquets installent `panacee-cli` dans le chemin de recherche du terminal.
+Pour une compilation personnelle, utilisez `build/panacee-cli`.
 
-    build/panacee-cli check --moteur ia lettre.txt      # local, maison, grammalecte ou ia
+    panacee-cli check lettre.txt
+    panacee-cli check --json --moteur local message-bilingue.txt
+    panacee-cli check --moteur maison message-bilingue.txt
+    panacee-cli check --json --moteur ia -m gpt-6.1-terra lettre.txt
 
-    build/panacee-cli style lettre.txt                  # typographie et style, en français
+    panacee-cli check --moteur ia lettre.txt      # local, maison, grammalecte ou ia
+
+    panacee-cli style lettre.txt                  # typographie et style, en français
 
 **Confidentialité :** avec l'IA, le texte à corriger est envoyé à OpenAI. La requête demande
 de ne pas le stocker (`store: false`), mais OpenAI peut garder des journaux de
 surveillance des abus jusqu'à 30 jours.
+
+## Performances
+
+Le banc compare les corrections réellement appliquées par **Panacée en local** et par
+**Antidote 10 seul** sur les mêmes textes. Le français utilise Grammalecte. Aucun appel
+à une API d’IA n’intervient dans ces mesures.
+
+### Vérification sur des textes distincts de l’entraînement
+
+Chaque phrase a été soumise une fois avec une faute ajoutée et une fois intacte.
+Le tableau donne les résultats sur le second échantillon, réservé à la vérification finale
+après l’amélioration de l’accord du nom anglais.
+
+| Langue | Fautes | Panacée local | Antidote 10 | Originaux modifiés par Panacée | Originaux modifiés par Antidote |
+|---|---:|---:|---:|---:|---:|
+| Français | 414 | 340 (82,1 %) | 336 (81,2 %) | 30 sur 414 | 60 sur 414 |
+| Anglais | 439 | 353 (80,4 %) | 356 (81,1 %) | 20 sur 439 | 130 sur 439 |
+
+Le pourcentage indique la part des fautes corrigées exactement à l’endroit attendu.
+Un changement sur un original peut aussi corriger une erreur préexistante ou relever de
+la typographie. Les écarts de quelques corrections sur ces lots ne suffisent pas à
+classer les deux logiciels pour tous les textes.
+
+### Jeux de contrôle français du projet
+
+| Correcteur | 54 fautes | 230 fautes | Fausses alertes sur les deux jeux |
+|---|---:|---:|---:|
+| Panacée local avant les améliorations | 40 (74,1 %) | 177 (77,0 %) | 0 / 11 |
+| Panacée local actuel | 42 (77,8 %) | 184 (80,0 %) | 0 / 16 |
+| Antidote 10 seul | 44 (81,5 %) | 180 (78,3 %) | 1 / 10 |
+
+Sur le contrôle de 230 fautes, le gain de sept corrections par rapport à la version
+précédente s’accompagne de cinq fausses alertes supplémentaires. Sur un banc distinct
+d’accords avec au moins cinq unités syntaxiques entre le sujet et le verbe, Panacée
+passe de **47,0 % à 77,9 % en français** et de **34,0 % à 67,9 % en anglais**.
+
+[Protocole et résultats détaillés](docs/duel-antidote.md) · [Comparaison avant/après](docs/comparaison-syntaxe.md) · [Tableau interactif à télécharger puis ouvrir hors ligne](https://raw.githubusercontent.com/alex31/panacee/main/docs/duel-interactif.html)
+
+## Compiler
+
+Pour une utilisation courante sous Ubuntu 26.04, les deux paquets contiennent déjà
+les données. Pour travailler sur les sources, utilisez C++23, CMake 3.28 ou plus récent
+et Qt 6.8 ou plus récent.
+
+```bash
+sudo apt install g++ cmake ninja-build qt6-base-dev qt6-qpa-plugins libqt6sql6-sqlite python3-grammalecte
+cmake -S . -B build -G Ninja
+cmake --build build --parallel 6
+ctest --test-dir build --output-on-failure
+build/panacee
+```
+
+Le dépôt contient les lexiques, les modèles et les règles. La conjugaison fonctionne
+dès la compilation. Pour les définitions et les synonymes, la base SQLite est trop
+volumineuse pour Git. Vous pouvez soit la fabriquer depuis les sources publiques,
+soit l’extraire du paquet `panacee-data` de la version correspondante.
+
+```bash
+outils/dictionnaire/construire.sh /un/dossier/de/travail build
+cmake -S . -B build
+cmake --install build --prefix ~/.local
+```
+
+La base se trouve dans `data/dico/dictionnaire.sqlite`. Relancez la configuration avant
+l’installation si vous venez de la créer. Le [guide de publication](docs/publication.md)
+décrit la fabrication des deux paquets Ubuntu et leur publication ensemble sur GitHub.
 
 ## Évaluer
 
@@ -181,12 +304,14 @@ surveillance des abus jusqu'à 30 jours.
     build/panacee-cli bench --moteur local bench/complexes_fr.tsv bench/complexes_en.tsv
     build/panacee-cli bench --moteur maison bench/mise_au_point_fr.tsv
 
-Voir le [plan et la procédure de mesure](docs/correction-locale.md) et le
-[comparatif avant/après](docs/comparaison-locale.md). Les jeux `complexes_fr`,
-`complexes_en` et `decoupage` servent aux essais de développement.
+Voir le [plan d’action et les vérifications](docs/syntaxe-locale.md), les
+[tableaux avant et après](docs/comparaison-syntaxe.md), la [comparaison avec Antidote 10](docs/duel-antidote.md)
+et le [tableau interactif à ouvrir dans un navigateur](docs/duel-interactif.html).
+Les jeux `complexes_fr`, `complexes_en`, `syntaxe_fr`, `syntaxe_en`, `groupes_en`,
+`decoupage` et `mise_au_point_fr` servent à la mise au point.
 
-`bench/mise_au_point_fr.tsv` sert à régler le moteur local ; `corpus_fr.tsv` et
-`controle_fr.tsv` ne servent qu'à le contrôler, sans jamais regarder leurs phrases.
+Les contrôles `bench/corpus_fr.tsv`, `bench/controle_fr.tsv` et `bench/corpus_en.tsv`
+sont réservés à la mesure par agrégats, sans jamais examiner leurs phrases.
 
 Format d'un corpus : `id<TAB>thème<TAB>texte`, où une faute s'écrit
 `{fautif=>juste|autre forme juste}`. Une phrase sans accolades est correcte :
@@ -200,16 +325,20 @@ avec le programme. Aucun téléchargement ni entraînement n’est nécessaire �
 1. Le découpage conserve les phrases entières, dans la limite de 12 000 caractères par bloc.
    La détection utilise les mots fréquents et les suites de trois lettres. Elle tient compte des
    citations et écarte notamment les URL, les adresses et les extraits de code reconnus.
-2. Chaque langue a son propre lexique et son analyseur de dépendances. Les deux partagent
-   la détection des incises, relatives et complétives. Une seconde lecture permet de retrouver
-   le sujet et le verbe de la principale sans perdre les accords de la proposition insérée.
-3. En français, le moteur compare les formes que l’on confond d’après le contexte, les accords
-   et le mode verbal. Il dispose d’un analyseur spécialisé pour les propositions imbriquées.
-   Grammalecte peut ensuite proposer des compléments. Si deux corrections voisines se
-   contredisent, le texte initial est aussi examiné.
-4. En anglais, Panacée traite notamment le nombre du sujet, les auxiliaires, les participes,
-   les verbes ordinaires au présent, les articles, certains possessifs et les prépositions.
-   Les noms collectifs ambigus et plusieurs constructions admettant des variantes sont laissés en paix.
+2. Chaque langue a son lexique et un analyseur en dépendances. L’étiquetage Viterbi tient
+   compte des lectures possibles sur toute la phrase. Les deux langues partagent la recherche
+   du sujet et la réduction des incises, relatives et complétives. Les accords des propositions
+   insérées restent vérifiés dans leur contexte.
+3. En français, le moteur compare les flexions et les homophones selon la syntaxe, les accords
+   et le mode verbal. Il utilise aussi les associations du dictionnaire et les antécédents
+   explicites de certains pronoms. Grammalecte complète l’analyse. En cas de conflit, le texte
+   initial peut être relu pour départager les suggestions.
+4. En anglais, Panacée sépare les possessifs et les contractions. Il vérifie notamment les
+   accords du sujet et du nom, les auxiliaires, les participes, les articles, certaines
+   prépositions et des graphies proches de mots courants. La prononciation aide à choisir
+   entre `a` et `an`.
+5. Dans les deux langues, un modèle statistique compare des expressions qui se confondent
+   en masquant le passage examiné. Il peut comparer des variantes de longueur différente.
 
 Les règles se trouvent dans `data/moteur/regles.txt` et `data/moteur/en/regles.txt`.
 La syntaxe commune est expliquée en tête du fichier français. La commande `--moteur maison`
@@ -221,15 +350,15 @@ relève dans des textes réels, une phrase par ligne :
 
     build/panacee-entraineur motifs data/moteur/{lexique,analyseur}.bin data/moteur/regles.txt phrases.txt
 
-Pour reconstruire les données françaises de base, exécutez cette commande depuis le dépôt.
-
-    outils/entrainer.sh /un/dossier/de/travail build
-
-Les [outils de fabrication bilingues](docs/correction-locale.md) reconstruisent le lexique
-et l’analyseur anglais, l’analyseur des accords français, la détection de langue et les
-seuils de fusion. Les résultats sont écrits dans le dossier de travail.
+Pour [reconstruire les données bilingues](docs/syntaxe-locale.md) dans un dossier de travail
+séparé, en réutilisant le lexique français livré, exécuter depuis le dépôt la commande suivante.
 
     outils/local/entrainer.sh /un/dossier/de/travail build
+
+Pour recréer également le lexique français de base et remplacer les données du dépôt,
+utiliser le script complet.
+
+    outils/entrainer.sh /un/dossier/de/travail build
 
 Pour étudier séparément la fiabilité des règles de Grammalecte sur du texte français
 supplémentaire, fournissez une phrase par ligne.
@@ -260,6 +389,7 @@ Les règles sont dans `src/style/tables/*.txt`, une par ligne ; leur syntaxe est
 
 ## Organisation
 
+- `debian/` et `outils/release/` — fabrication et publication des deux paquets Ubuntu
 - `src/moteur/` : moteur local et son entraînement
 - `src/local/` : moteur local et Grammalecte réunis derrière `provider.h`
 - `src/style/` : typographie et style
@@ -289,7 +419,8 @@ Données dont le moteur local est tiré :
 | UD French Sequoia | LGPL-LR |
 | [UD English EWT](https://universaldependencies.org/treebanks/en_ewt/index.html) | CC BY-SA 4.0 |
 | [UniMorph English](https://github.com/unimorph/eng) | CC BY-SA 3.0 |
-| Wiktionnaire (liste de mots) | CC BY-SA 4.0 |
+| Wiktionnaire (liste de mots et indices lexicaux) | CC BY-SA 4.0 |
+| [CMUdict](https://github.com/cmusphinx/cmudict) (prononciations anglaises) | [Licence de Carnegie Mellon University](data/moteur/en/CMUdict-LICENSE) |
 | Tatoeba | CC BY 2.0 |
 | Europarl v10 | voir statmt.org/europarl |
 

@@ -215,6 +215,31 @@ private slots:
         row("durée", u"Combien de jours a duré le voyage ?"_s);
         row("indirecte", u"Je voudrais savoir si les documents que je vous ai envoyés sont arrivés."_s);
         row("énumération", u"Le rapport, les annexes, les illustrations et le devis sont disponibles."_s);
+        row("complément coordonné", u"Cette discordance entre les résultats économiques et le discours politique sont frappante."_s,
+            u"Cette discordance entre les résultats économiques et le discours politique est frappante."_s);
+        row("nom propre", u"Christian Wolmar, qui a écrit plusieurs livres sur les trains, entreront demain en fonction."_s,
+            u"Christian Wolmar, qui a écrit plusieurs livres sur les trains, entrera demain en fonction."_s);
+        row("incise avec virgule", u"Le maire, dont les parents vivaient à Brest, dans le Finistère, ont pris la parole."_s,
+            u"Le maire, dont les parents vivaient à Brest, dans le Finistère, a pris la parole."_s);
+        row("inversion nominale", u"Dans le jardin pousse de magnifiques roses."_s, u"Dans le jardin poussent de magnifiques roses."_s);
+        row("complément à l’infinitif", u"Les travaux devraient être terminé avant la fin de la semaine."_s,
+            u"Les travaux devraient être terminés avant la fin de la semaine."_s);
+        row("attributs coordonnés", u"Les rues étaient désertes et silencieuse."_s, u"Les rues étaient désertes et silencieuses."_s);
+        row("distribution", u"Nous étudions les langues française et anglaise."_s);
+        row("couleur composée", u"Les voitures bleu nuit se vendent moins bien."_s);
+        row("complétives coordonnées", u"J’aimerais que tu viennes et que tu me dis la vérité."_s,
+            u"J’aimerais que tu viennes et que tu me dises la vérité."_s);
+        row("verbes coordonnés", u"Il faut qu’il vienne et fait ses devoirs."_s, u"Il faut qu’il vienne et fasse ses devoirs."_s);
+        row("COD féminin", u"Ta voiture, je l’ai vu devant la mairie."_s, u"Ta voiture, je l’ai vue devant la mairie."_s);
+        row("COD de la question", u"Les clés ? Je les ai laissé sur la table."_s, u"Les clés ? Je les ai laissées sur la table."_s);
+        row("agent", u"Les chanteuses que j’ai entendu chanter sont connues."_s, u"Les chanteuses que j’ai entendues chanter sont connues."_s);
+        row("objet", u"Les chansons que j’ai entendu chanter sont connues."_s);
+        row("incertitude", u"Le manteau de ma sœur, je l’ai vu dans le couloir."_s);
+        row("après une préposition", u"Il est temps de le faire."_s);
+        row("homophones plusieurs mots", u"Je me demande qu’elle heure il est."_s, u"Je me demande quelle heure il est."_s);
+        row("élision devant un participe", u"Ils mon répondu ce matin."_s, u"Ils m'ont répondu ce matin."_s);
+        row("adverbe ou modal", u"Ce médicament peut être dangereux."_s);
+        row("sujet de la deuxième proposition", u"Il pleut, et la rivière et le lac débordent."_s);
     }
     void clauses()
     {
@@ -235,9 +260,19 @@ private slots:
         }));
         const auto words = tokenize(u"Don't change the manager’s file."_s, lexicon, Lang::English);
         QCOMPARE(words.size(), 1);
-        QCOMPARE(words[0].size(), 6);
-        QCOMPARE(words[0][0].text, u"Don't"_s);
-        QCOMPARE(words[0][3].text, u"manager’s"_s);
+        QCOMPARE(words[0].size(), 8);
+        QCOMPARE(words[0][0].text, u"Do"_s);
+        QCOMPARE(words[0][1].text, u"n't"_s);
+        QCOMPARE(words[0][4].text, u"manager"_s);
+        QCOMPARE(words[0][5].text, u"’s"_s);
+        const auto text = u"😀 It’s O’Neil’s file. She'd've checked it. We can't go."_s;
+        const auto parts = tokenize(text, lexicon, Lang::English);
+        for (const auto &sentence : parts)
+            for (const auto &word : sentence)
+                QCOMPARE(text.mid(word.start, word.text.size()), word.text);
+        QCOMPARE(parts[0][2].text, u"O’Neil"_s);
+        QCOMPARE(parts[1][2].text, u"'ve"_s);
+        QCOMPARE(parts[2][1].text, u"ca"_s);
         Rules rules(lexicon, english->parser(), Lang::English);
         QFile input(Engine::dataDirectory(u"en"_s) + u"/regles.txt"_s);
         QVERIFY(input.open(QIODevice::ReadOnly));
@@ -296,6 +331,44 @@ private slots:
         row("plural article", u"The charts is in the report."_s, u"The charts are in the report."_s);
         row("two corrections", u"Could you explain me the answer? The files is missing."_s,
             u"Could you explain to me the answer? The files are missing."_s);
+        row("bare plural", u"Investments in this area was substantial."_s, u"Investments in this area were substantial."_s);
+        row("mass noun", u"Water from the rivers are unsafe to drink."_s, u"Water from the rivers is unsafe to drink."_s);
+        row("possessor", u"The manager's reports has been published."_s, u"The manager's reports have been published."_s);
+        row("implicit relative", u"The maximum fine RECO can levy are still too low."_s, u"The maximum fine RECO can levy is still too low."_s);
+        row("participle", u"The essay, published as Undersea, were a success."_s, u"The essay, published as Undersea, was a success."_s);
+        row("shared auxiliary", u"He did not call or wrote to me."_s, u"He did not call or write to me."_s);
+        row("different subjects", u"He did not call, but she wrote to me."_s);
+        row("passive", u"The letter was wrote by the manager."_s, u"The letter was written by the manager."_s);
+        row("hypothetical past", u"If I would have known, I would have called."_s, u"If I had known, I would have called."_s);
+        row("ongoing", u"I am living here for ten years."_s, u"I have been living here for ten years."_s);
+        row("planned", u"We are staying here for two weeks."_s);
+        row("zero article", u"She is engineer."_s, u"She is an engineer."_s);
+        row("phonetics", u"It was a unusual event."_s, u"It was an unusual event."_s);
+        row("gerund following verb", u"She enjoys to read novels."_s, u"She enjoys reading novels."_s);
+        row("infinitive", u"They decided leaving early."_s, u"They decided to leave early."_s);
+        row("homophones", u"The children left there bags at school."_s, u"The children left their bags at school."_s);
+        row("affect", u"The new law will effect many people."_s, u"The new law will affect many people."_s);
+        row("spelling", u"The commitee discussed the results yesterday."_s, u"The committee discussed the results yesterday."_s);
+        row("ordinary noun", u"The children lost their keys."_s);
+        row("spans after edits", u"😀 She enjoys to read novels. The dogs doesn’t like the rain."_s,
+            u"😀 She enjoys reading novels. The dogs don’t like the rain."_s);
+        row("plural in predicate", u"A dogs was sleeping by the fire."_s, u"A dog was sleeping by the fire."_s);
+        row("irregular plural", u"Every children deserves a chance."_s, u"Every child deserves a chance."_s);
+        row("plural following number", u"We need five box of paper."_s, u"We need five boxes of paper."_s);
+        row("plural after adjective", u"The manager ordered two new printer for the office."_s,
+            u"The manager ordered two new printers for the office."_s);
+        row("plural in inversion", u"There are two book on the table."_s, u"There are two books on the table."_s);
+        row("plural in question", u"Does every students have a book?"_s, u"Does every student have a book?"_s);
+        row("plural loss", u"I have two mouse in the lab."_s, u"I have two mice in the lab."_s);
+        row("plural spelling", u"The manager ordered several copy yesterday."_s, u"The manager ordered several copies yesterday."_s);
+        row("compound after article", u"The manager approved a sales report."_s);
+        row("compound after number", u"I bought two tea cups and a sports jacket."_s);
+        row("distributive", u"Each of these children has a badge."_s);
+        row("year", u"The 1999 agreement is still valid."_s);
+        row("plural form also verb", u"An old man walks in the park."_s);
+        row("quantifier as pronoun", u"Many think it is too late."_s);
+        row("demonstrative as pronoun", u"These work very well."_s);
+        row("duration", u"Every two weeks, they visit their parents."_s);
     }
     void english()
     {
@@ -305,6 +378,82 @@ private slots:
         QVERIFY(english);
         verify(english->check(text), text, expected);
     }
+    void structure()
+    {
+        const auto english = English::instance();
+        QVERIFY(english);
+        const auto check = [](const Lexicon &lex, const Parser &parser, const QString &text) {
+            for (auto s : tokenize(text, lex, parser.language())) {
+                parser.parse(s);
+                int roots = 0;
+                for (int i = 0; i < int(s.size()); ++i) {
+                    const auto &t = s[i];
+                    QVERIFY(t.tag >= 0 && t.tag < parser.tags().size());
+                    QVERIFY(t.label >= 0 && t.label < parser.labels().size());
+                    QCOMPARE(t.head < 0, parser.labels()[t.label] == u"root");
+                    if (t.head < 0) ++roots;
+                    for (int j = i, steps = 0; j >= 0; j = s[j].head)
+                        QVERIFY(j < int(s.size()) && ++steps <= int(s.size()));
+                }
+                QCOMPARE(roots, 1);
+                const auto views = reductions(s, lex, parser);
+                size_t length = s.size();
+                for (const auto &v : views) {
+                    QVERIFY(v.sentence.size() < length);
+                    length = v.sentence.size();
+                    QCOMPARE(v.origin.size(), length);
+                    QCOMPARE(v.index.size(), s.size());
+                    for (size_t j = 0; j < length; ++j) {
+                        const int id = v.origin[j];
+                        QVERIFY(id >= 0 && id < int(s.size()));
+                        QVERIFY(j == 0 || id > v.origin[j - 1]);
+                        QCOMPARE(s[id].start, v.sentence[j].start);
+                        QCOMPARE(s[id].text, v.sentence[j].text);
+                        QVERIFY(v.index[id] == -1 || v.index[id] == int(j));
+                    }
+                }
+            }
+        };
+        check(m_engine->lexicon(), m_engine->parser(), u"😀 Les lettres que la voisine qui est venue a écrites sont là. Oui ! ..."_s);
+        check(english->lexicon(), english->parser(), u"🐈 The invoices that the manager who works here reviewed need attention. It's late. ..."_s);
+    }
+
+    void frenchResources()
+    {
+        const auto root = Engine::dataDirectory();
+        const auto &lex = m_engine->lexicon();
+        Rules rules(lex, m_engine->parser());
+        QString error;
+        QFile file(root + u"/regles.txt"_s);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY2(rules.load(QString::fromUtf8(file.readAll()), &error), qPrintable(error));
+        Usage usage(lex, Lang::French);
+        QVERIFY(!usage.load(QByteArray("abc")));
+        QFile model(root + u"/usage.bin"_s);
+        QVERIFY(model.open(QIODevice::ReadOnly));
+        auto bytes = qUncompress(model.readAll());
+        QVERIFY(usage.load(bytes));
+        bytes.chop(1);
+        QVERIFY(!usage.load(bytes));
+        QVERIFY(usage.check(u"Il viendra peut être demain."_s).empty());
+    }
+
+    void spellingIndex()
+    {
+        SpellingIndex index(m_engine->lexicon());
+        for (const QString &w : {u"clés"_s, u"fennêtre"_s, u"miasons"_s, u"éleves"_s, u"connaissnce"_s}) {
+            const auto results = index.nearby(w, 2);
+            QVERIFY(!results.empty());
+            for (const auto &[d, id] : results) {
+                const auto candidate = QString::fromUtf8(m_engine->lexicon().text(id).data());
+                QCOMPARE(d, SpellingIndex::distance(w, candidate, 2));
+            }
+        }
+        QVERIFY(index.nearby(QString(1000, u'x'), 2).empty());
+        QCOMPARE(SpellingIndex::distance(u"été"_s, u"ete"_s, 2), 0.6f);
+        QCOMPARE(SpellingIndex::distance(u"paul"_s, u"pual"_s, 2), 0.7f);
+    }
+
     void badRulesAreReported()
     {
         Lexicon l;

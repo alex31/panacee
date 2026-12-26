@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Construit un lexique anglais provisoire à partir d’UD English EWT et d’UniMorph."""
+"""Lexique anglais, prononciations, fréquences et emploi de l’article."""
 
 import math
+import re
+import struct
+import zlib
 from collections import Counter
 from pathlib import Path
 
@@ -54,27 +57,97 @@ def unimorph():
     with Path("unimorph_eng").open(encoding="utf-8") as source:
         for line in source:
             lemma, word, kind = line.rstrip("\n").split("\t")
-            if not word.isascii() or not word.isalpha() or not word.islower() or not lemma.islower():
+            if not word.isascii() or not word.isalpha() or not word.islower() or not lemma.islower() or " " in lemma:
+                continue
+            # Des indications de dénombrabilité ou de comparaison ont
+            # glissé dans la colonne réservée aux formes fléchies.
+            if (kind == "N;PL" and word in ("countable", "uncountable")) or (
+                kind in ("ADJ;SPRL", "ADJ;CMPR") and word in ("comparative", "comparable")
+            ):
                 continue
             if kind not in UNIMORPH or lemma == "be" or word in BE:
                 continue
             yield word, lemma, UNIMORPH[kind]
 
 
+def pronunciations():
+    # Les variantes accentuelles d'un homophone partagent le même code.
+    values = {}
+    with Path("cmudict.dict").open(encoding="utf-8") as source:
+        for record in source:
+            words = record.partition("#")[0].split()
+            if len(words) < 2:
+                continue
+            word = words[0].partition("(")[0]
+            phonemes = re.sub(r"[012]", "", " ".join(words[1:]))
+            if word in values and (phonemes[0] in "AEIOU") != (values[word][0] in "AEIOU"):
+                values[word] = "?"  # la prononciation initiale varie
+            else:
+                values.setdefault(word, phonemes)
+    return values
+
+
+def frequencies():
+    # Les mots hors UniMorph sont utilisables comme témoins orthographiques.
+    words = Counter()
+    with_article, bare = Counter(), Counter()
+    # Restreindre l'inférence aux attributs d'un pronom personnel.
+    attribute = re.compile(r"\b(?:i am|i'm|he is|he's|she is|she's|i was|he was|she was) (a |an )?([a-z]+)(?=[.,!?;]|$)")
+    token = re.compile(r"[a-z]+(?:[-'][a-z]+)*")
+    for filename in ["tatoeba-en.txt", "europarl-en.txt"]:
+        with Path(filename).open(encoding="utf-8") as source:
+            for i, line in enumerate(source):
+                if i % 20 == 0:
+                    continue
+                text = line.lower().replace("’", "'")
+                words.update(token.findall(text))
+                for article, name in attribute.findall(text):
+                    (with_article if article else bare)[name] += 1
+    countable = {word for word, count in with_article.items() if count >= 4 and count >= 9 * bare[word]}
+    return words, countable
+
+
 def main():
     analyses = set()
-    frequency = Counter()
+    frequency, countable = frequencies()
+    sounds = pronunciations()
     for word, lemma, tag in ewt():
         analyses.add((word, lemma, tag))
-        frequency[word] += 1
+        frequency[word] += 16
     for word, lemma, tag in unimorph():
         analyses.add((word, lemma, tag))
         frequency[word] = max(frequency[word], 1)
+    # UniMorph ne liste que le singulier de certains noms. Ne créer le
+    # pluriel régulier que si sa graphie est attestée dans les textes.
+    nouns = {word for word, lemma, tag in analyses if tag == "nom epi sg" and word == lemma}
+    plurals = {lemma for word, lemma, tag in analyses if tag == "nom epi pl"}
+    for noun in nouns - plurals:
+        if len(noun) < 3 or not noun.isalpha():
+            continue
+        if noun.endswith("y") and noun[-2] not in "aeiou":
+            form = noun[:-1] + "ies"
+        elif noun.endswith(("s", "x", "z", "ch", "sh")):
+            form = noun + "es"
+        else:
+            form = noun + "s"
+        if frequency[form] >= 5:
+            analyses.add((form, noun, "nom epi pl"))
+    # Formes du dictionnaire oral et graphies suffisamment attestées.
+    extra = {word for word, count in frequency.items() if count >= 5 and len(word) > 1}
+    extra.update(word for word in sounds if word.isalpha())
+    extra.difference_update(w for w, _, _ in analyses)
+    raw = "\n".join(sorted(extra)).encode()
+    Path("mots-en.bin").write_bytes(struct.pack(">I", len(raw)) + zlib.compress(raw, 9))
     with Path("lexique_uni.tsv").open("w", encoding="utf-8") as out:
         for i, (word, lemma, tag) in enumerate(sorted(analyses)):
             fields = [""] * 20
             fields[0], fields[2], fields[3], fields[4] = str(i), word, lemma, tag
-            fields[19] = str(min(9, int(math.log2(frequency[word])) + 2))
+            fields[5] = sounds.get(word, "")
+            if fields[5] == "?":
+                fields[5] = ""
+            if word in countable and tag.startswith("nom "):
+                fields[18] = "countable"
+            fields[19] = str(min(9, 1 + int(math.log2(frequency[word]) / 2)))
             print(*fields, sep="\t", file=out)
 
 

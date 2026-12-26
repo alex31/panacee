@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "parser.h"
 #include <algorithm>
+#include <array>
+#include <map>
 #include <cmath>
 #include <numeric>
 
@@ -50,6 +52,15 @@ void LinearModel::update(const uint64_t *features, int n, int good, int bad)
         m_sums[r + size_t(good)] += m_step;
         m_weights[r + size_t(bad)] -= 1;
         m_sums[r + size_t(bad)] -= m_step;
+    }
+}
+
+void LinearModel::add(const uint64_t *features, int n, int column, float delta)
+{
+    for (int k = 0; k < n; ++k) {
+        const size_t index = row(features[k]) * size_t(m_classes) + size_t(column);
+        m_weights[index] += delta;
+        m_sums[index] += m_step * delta;
     }
 }
 
@@ -223,102 +234,237 @@ unsigned number(const Lexicon &lexicon, int form)
 struct Features {
     uint64_t *out;
     int n = 0;
+    int offset = 0;
     template<typename... T> void add(T... parts)
     {
-        uint64_t h = uint64_t(n) + 1;
+        uint64_t h = uint64_t(n + offset) + 1;
         ((h = mix(h, uint64_t(parts))), ...);
         out[n++] = h;
     }
 };
 
-constexpr int kMaxFeatures = 80;
+constexpr int kMaxFeatures = 96;
 
 } // namespace
 
-int Parser::tagFeatures(const Sentence &s, int i, uint64_t *out) const
+namespace {
+
+// Indices indépendants du chemin. Une transition relie deux étiquettes
+// consécutives, les mots et ambiguïtés voisins restent observables des deux côtés.
+struct Observation {
+    uint64_t word, ambiguity, shape, suffix;
+};
+
+std::vector<Observation> observe(const Sentence &s, const Lexicon &lexicon)
 {
-    const int n = int(s.size());
-    const auto word = [&](int k) -> uint64_t { return k < 0 ? 1 : k >= n ? 2 : s[size_t(k)].hash; };
-    const auto amb = [&](int k) -> uint64_t { return k < 0 || k >= n ? 3 : ambiguity(m_lexicon, s[size_t(k)].form); };
-    const auto tag = [&](int k) -> uint64_t { return k < 0 ? 999 : uint64_t(s[size_t(k)].tag); };
-    const std::string &w = s[size_t(i)].lower;
-    const auto suffix = [&](size_t k) { return hashOf(std::string_view(w).substr(w.size() > k ? w.size() - k : 0)); };
-    const QChar c = s[size_t(i)].text[0];
-    const int shape = (c.isUpper() ? 1 : 0) | (c.isDigit() ? 2 : 0) | (c.isPunct() ? 4 : 0) | (i == 0 ? 8 : 0);
+    std::vector<Observation> result;
+    result.reserve(s.size() + 4);
+    result.insert(result.end(), 2, Observation{1, 3, 0, 0});
+    for (size_t i = 0; i < s.size(); ++i) {
+        const auto &token = s[i];
+        const QString &t = token.text;
+        uint64_t shape = t[0].isUpper() | (t[0].isDigit() << 1) | (t[0].isPunct() << 2) | ((i == 0) << 3);
+        if (t.contains(u'-')) shape |= 16;
+        if (t.size() > 1 && t.isUpper()) shape |= 32;
+        if (t.size() > 2 && std::any_of(t.cbegin() + 1, t.cend(), [](QChar c) { return c.isUpper(); })) shape |= 64;
+        const auto w = std::string_view(token.lower);
+        result.push_back({token.hash, ambiguity(lexicon, token.form), shape, hashOf(w.substr(w.size() > 3 ? w.size() - 3 : 0))});
+    }
+    result.insert(result.end(), 2, Observation{2, 3, 0, 0});
+    return result;
+}
+
+int emission(const Observation *o, std::string_view w, uint64_t *out)
+{
     Features f{out};
+    const auto suffix = [&](size_t k) { return hashOf(w.substr(w.size() > k ? w.size() - k : 0)); };
     f.add(0);
-    f.add(word(i));
+    f.add(o->word);
     f.add(suffix(2));
-    f.add(suffix(3));
-    f.add(suffix(4), shape);
-    f.add(shape);
-    f.add(amb(i));
-    f.add(amb(i), tag(i - 1));
-    f.add(amb(i), tag(i - 1), tag(i - 2));
-    f.add(amb(i), amb(i + 1));
-    f.add(tag(i - 1));
-    f.add(tag(i - 1), tag(i - 2));
-    f.add(tag(i - 1), word(i));
-    f.add(word(i - 1));
-    f.add(word(i - 1), amb(i));
-    f.add(word(i - 2));
-    f.add(word(i + 1));
-    f.add(word(i + 1), amb(i));
-    f.add(word(i + 2));
-    f.add(amb(i + 1), tag(i - 1));
-    f.add(amb(i + 1), amb(i + 2), amb(i));
-    f.add(word(i - 1), word(i));
-    f.add(word(i), word(i + 1));
-    f.add(word(i - 2), word(i - 1), amb(i));
+    f.add(o->suffix);
+    f.add(suffix(4), o->shape);
+    f.add(o->shape);
+    f.add(o->ambiguity);
+    f.add(o->ambiguity, o[-1].ambiguity);
+    f.add(o->ambiguity, o->shape);
+    f.add(o->ambiguity, o[1].ambiguity);
+    f.add(o->word, o[1].ambiguity);
+    f.add(o[-1].ambiguity, o->word);
+    f.add(o[-1].word, o[1].word);
+    f.add(o[-1].word);
+    f.add(o[-1].word, o->ambiguity);
+    f.add(o[-2].word);
+    f.add(o[1].word);
+    f.add(o[1].word, o->ambiguity);
+    f.add(o[2].word);
+    f.add(o[-1].ambiguity, o->ambiguity, o[1].ambiguity);
+    f.add(o[1].ambiguity, o[2].ambiguity, o->ambiguity);
+    f.add(o[-1].word, o->word);
+    f.add(o->word, o[1].word);
+    f.add(o[-2].word, o[-1].word, o->ambiguity);
+    f.add(o[-1].shape, o->shape, o[1].shape);
+    f.add(o[1].suffix, o->ambiguity);
+    f.add(hashOf(w.substr(0, 3)), o->shape);
+    f.add(o[-1].suffix, o->suffix);
+    f.add(o[1].suffix, o->suffix);
     return f.n;
 }
 
-void Parser::tag(Sentence &s) const
+int transition(const Observation *o, int previous, uint64_t *out)
 {
-    uint64_t f[kMaxFeatures];
-    std::vector<float> scores(size_t(m_tagger.classes()));
-    for (size_t i = 0; i < s.size(); ++i) {
-        m_tagger.score(f, tagFeatures(s, int(i), f), scores.data());
-        s[i].tag = int(std::max_element(scores.begin(), scores.end()) - scores.begin());
-        // Après une relative, « a reçu » est souvent étiqueté préposition
-        // + participe. La lecture auxiliaire se vérifie dans le lexique.
-        if (m_language == Lang::French && s[i].lower == "a" && m_tags[s[i].tag] == u"ADP" && i + 1 < s.size()
-            && std::any_of(s.begin(), s.begin() + i, [](const Token &t) {
-                return t.lower == "qui" || t.lower == "que" || t.lower == "qu'" || t.lower == "dont" || t.lower == "où";
-            })) {
-            const int next = s[i + 1].form;
-            if (next >= 0 && std::any_of(m_lexicon.begin(next), m_lexicon.end(next),
-                                        [](const Analysis &a) { return a.pos == Verb && (a.modes & PastPart); }))
-                if (const int aux = findTag(u"AUX"_s); aux >= 0) s[i].tag = aux;
-        }
-        // Au voisinage d'une autre proposition, « examinent » était parfois
-        // classé comme adverbe. Ne trancher que si toutes les lectures concordent.
-        const int form = s[i].form;
-        if (m_language == Lang::French && form >= 0 && s[i].text[0].isLower()
-            && m_tags[s[i].tag] != u"VERB" && m_tags[s[i].tag] != u"AUX"
-            && std::all_of(m_lexicon.begin(form), m_lexicon.end(form), [](const Analysis &a) {
-                return a.pos == Verb && (a.modes & Finite) && !(a.modes & (PastPart | PresPart | Inf));
-            })) {
-            const int verb = findTag(u"VERB"_s), aux = findTag(u"AUX"_s);
-            if (verb >= 0 && aux >= 0)
-                s[i].tag = scores[size_t(aux)] > scores[size_t(verb)] ? aux : verb;
+    Features f{out, 0, 80};
+    f.add(previous);
+    f.add(previous, o->word);
+    f.add(previous, o->ambiguity);
+    f.add(previous, o[1].ambiguity);
+    f.add(previous, o->shape);
+    f.add(previous, o[-1].word);
+    f.add(previous, o[1].word);
+    return f.n;
+}
+} // namespace
+
+void Parser::prepareTags()
+{
+    m_closed = m_cardinal = m_infinitive = m_finite = m_auxiliary = m_names = 0;
+    for (int i = 0; i < m_tags.size(); ++i) {
+        const QString &t = m_tags[i];
+        const uint32_t bit = 1u << i;
+        if (t == u"DET" || t == u"PRON" || t == u"ADP" || t == u"CCONJ" || t == u"SCONJ" || t == u"PART" || t.startsWith(u"AUX"))
+            m_closed |= bit;
+        if (t == u"NUM") { m_cardinal |= bit; m_closed |= bit; }
+        if (t == u"AUX" || t == u"VERB") m_finite |= bit;
+        if (t == u"AUX") m_auxiliary |= bit;
+        if (t.endsWith(u"-Inf")) m_infinitive |= bit;
+        if (t == u"NOUN" || t == u"PROPN") m_names |= bit;
+    }
+}
+
+uint32_t Parser::possibleTags(const Token &word, const Token *next) const
+{
+    const auto it = m_licensed.find(word.hash);
+    uint32_t mask = it == m_licensed.end() ? ~m_closed : it->second;
+    if (word.text[0].isDigit() || word.text.contains(u'-')) mask |= m_cardinal;
+    if (word.text.size() > 2 && word.text[0].isUpper() && it == m_licensed.end() && m_names) {
+        const auto cap = [](QChar c) { return c.isUpper(); };
+        if (word.form < 0 || std::any_of(word.text.cbegin() + 1, word.text.cend(), cap))
+            return m_names;
+    }
+    if (word.form < 0 || !word.text[0].isLower() || m_language != Lang::French) return mask;
+
+    // Un verbe sans autre lecture ne peut devenir adverbe. Les formes
+    // d'être et avoir peu fréquentes restent possibles comme auxiliaires.
+    bool onlyFinite = true, onlyInfinitive = true;
+    for (auto a = m_lexicon.begin(word.form); a != m_lexicon.end(word.form); ++a) {
+        onlyInfinitive &= a->pos == Verb && a->modes == Inf;
+        onlyFinite &= a->pos == Verb && (a->modes & Finite) && !(a->modes & (Inf | PastPart | PresPart));
+        if (a->pos == Verb && (a->modes & Finite)) {
+            const auto lemma = m_lexicon.lemma(a->lemma);
+            if (lemma == "être" || lemma == "avoir") mask |= m_auxiliary;
         }
     }
+    if (const auto allowed = mask & m_infinitive; onlyInfinitive && allowed) return allowed;
+    if (const auto allowed = mask & m_finite; onlyFinite && allowed) return allowed;
+    if (word.lower == "a" && next && next->form >= 0 && m_auxiliary
+        && std::any_of(m_lexicon.begin(next->form), m_lexicon.end(next->form), [](const Analysis &a) { return a.pos == Verb && (a.modes & PastPart); }))
+        return m_auxiliary;
+    return mask;
+}
+
+// Viterbi d'ordre un. Le meilleur préfixe par étiquette suffit pour
+// reconstruire exactement le meilleur chemin dans ce modèle.
+void Parser::tag(Sentence &s, LinearModel *training, const Sentence *gold) const
+{
+    if (s.empty()) return;
+    const auto obs = observe(s, m_lexicon);
+    const int count = m_tagger.classes();
+    constexpr float invalid = -1.e20f;
+    std::vector<uint8_t> back(s.size() * size_t(count));
+    std::array<float, 32> prev{}, best{}, scores{};
+    uint64_t features[kMaxFeatures]{};
+    for (size_t i = 0; i < s.size(); ++i) {
+        const auto *o = &obs[i + 2];
+        // Les erreurs artificielles changent la forme sans changer sa fonction.
+        // Le chemin de référence reste accessible pendant l'apprentissage.
+        const auto mask = possibleTags(s[i], i + 1 == s.size() ? nullptr : &s[i + 1])
+            | (gold ? 1u << (*gold)[i].tag : 0u);
+        best.fill(invalid);
+        for (int p = 0; p < (i ? count : 1); ++p) {
+            if (prev[p] == invalid) continue;
+            m_tagger.score(features, transition(o, i ? p : count, features), scores.data());
+            for (int t = 0; t < count; ++t) {
+                const float v = prev[p] + scores[t];
+                if (v > best[t]) {
+                    best[t] = v;
+                    back[i * size_t(count) + t] = uint8_t(p);
+                }
+            }
+        }
+        m_tagger.score(features, emission(o, s[i].lower, features), scores.data());
+        for (int t = 0; t < count; ++t)
+            prev[t] = (mask & (1u << t)) ? best[t] + scores[t] : invalid;
+    }
+    int t = int(std::max_element(prev.begin(), prev.begin() + count) - prev.begin());
+    for (size_t i = s.size(); i-- > 0;) {
+        s[i].tag = t;
+        t = back[i * size_t(count) + t];
+    }
+    if (!training || !gold) return;
+    // Perceptron structuré : la mise à jour compare les deux séquences
+    // complètes, y compris les transitions qui diffèrent après une erreur.
+    for (size_t i = 0; i < s.size(); ++i) {
+        const auto *o = &obs[i + 2];
+        const int right = (*gold)[i].tag, wrong = s[i].tag;
+        const int before = i ? (*gold)[i - 1].tag : count, guessed = i ? s[i - 1].tag : count;
+        if (right != wrong)
+            training->update(features, emission(o, s[i].lower, features), right, wrong);
+        if (right != wrong || before != guessed) {
+            training->add(features, transition(o, before, features), right, 1);
+            training->add(features, transition(o, guessed, features), wrong, -1);
+        }
+    }
+    training->tick();
 }
 
 // --- Analyseur --------------------------------------------------------------
 
 namespace {
 
+// Compteurs préfixes pour les traits globaux de la proposition. L'indice 0
+// représente la racine, les autres comptent les mots jusqu'à i inclus.
+struct Outline {
+    struct Prefix { int finite = 0, commas = 0, parentheses = 0, markers = 0; };
+    std::vector<Prefix> sums;
+    int caseId = -1, rootId = -1;
+    bool hideNumber = false;
+
+    Outline(const Sentence &s, const Parser &parser, bool hide = false)
+        : sums(s.size() + 1), caseId(parser.findLabel(u"case"_s)), rootId(parser.findLabel(u"root"_s)), hideNumber(hide)
+    {
+        for (size_t i = 0; i < s.size(); ++i) {
+            Prefix p = sums[i];
+            const auto &t = parser.tags()[s[i].tag];
+            const auto &w = s[i].lower;
+            p.finite += t == u"VERB" || t == u"AUX";
+            p.commas += w == ",";
+            p.parentheses += int(w == "(" || w == "[") - int(w == ")" || w == "]");
+            p.markers += t == u"SCONJ" || w == "qui" || w == "que" || w == "qu'" || w == "dont"
+                || w == "who" || w == "which" || w == "that" || w == "whom";
+            sums[i + 1] = p;
+        }
+    }
+};
+
 // Le nœud 0 est la racine ; le mot i de la phrase est le nœud i + 1.
 struct State {
     const Sentence &s;
     const Lexicon &lexicon;
+    const Outline &outline;
     int n;
     std::vector<int> stack{0}, head, label, left, right, left2, right2, leftCount, rightCount;
-    int next = 1;
-    explicit State(const Sentence &sentence, const Lexicon &lex)
-        : s(sentence), lexicon(lex), n(int(sentence.size()) + 1), head(size_t(n), -1), label(size_t(n), -1), left(size_t(n), -1),
+    int next = 1, pending = 0;
+    explicit State(const Sentence &sentence, const Lexicon &lex, const Outline &summary)
+        : s(sentence), lexicon(lex), outline(summary), n(int(sentence.size()) + 1), head(size_t(n), -1), label(size_t(n), -1), left(size_t(n), -1),
           right(size_t(n), -1), left2(size_t(n), -1), right2(size_t(n), -1), leftCount(size_t(n)), rightCount(size_t(n)) {}
     bool done() const { return next >= n; }
     int top() const { return stack.back(); }
@@ -337,7 +483,7 @@ struct State {
         const auto word = [&](int k) -> uint64_t { return k < 0 ? 1 : k == 0 ? 2 : k >= n ? 3 : s[size_t(k - 1)].hash; };
         const auto tag = [&](int k) -> uint64_t { return k < 0 ? 901 : k == 0 ? 902 : k >= n ? 903 : uint64_t(s[size_t(k - 1)].tag); };
         const auto lab = [&](int k) -> uint64_t { return k < 0 ? 904 : uint64_t(label[size_t(k)] + 1); };
-        const auto num = [&](int k) -> uint64_t { return k <= 0 || k >= n ? 9 : number(lexicon, s[size_t(k - 1)].form); };
+        const auto num = [&](int k) -> uint64_t { return outline.hideNumber || k <= 0 || k >= n ? 9 : number(lexicon, s[size_t(k - 1)].form); };
         const auto at = [&](const std::vector<int> &v, int k) { return k < 0 || k >= n ? -1 : v[size_t(k)]; };
         const int s0 = stack.back(), s1 = stack.size() > 1 ? stack[stack.size() - 2] : -1;
         const int b0 = next, b1 = next + 1, b2 = next + 2;
@@ -381,6 +527,27 @@ struct State {
         f.add(tag(s0), tag(b0), num(s0), num(b0), distance);
         f.add(ambiguity(lexicon, b0 >= n ? -1 : s[size_t(b0 - 1)].form), tag(s0));
         f.add(h < 0 && s0 != 0, tag(s0), tag(b0));
+        const auto &from = outline.sums[s0], &to = outline.sums[b0 - 1];
+        const int remaining = std::min(outline.sums.back().finite - to.finite, 3);
+        const int intervening = std::min(to.finite - from.finite, 3);
+        const int punctuation = (to.commas - from.commas) % 2 + 2 * int(to.parentheses != from.parentheses);
+        const int subordinate = std::min(to.markers - from.markers, 2);
+        const bool governed = lab(at(left, s0)) == uint64_t(outline.caseId + 1)
+            || lab(at(left2, s0)) == uint64_t(outline.caseId + 1);
+        f.add(tag(s0), tag(b0), remaining);
+        f.add(tag(s0), tag(b0), intervening);
+        f.add(tag(s0), tag(b0), intervening, remaining);
+        f.add(tag(s0), tag(b0), punctuation);
+        f.add(tag(s0), tag(b0), subordinate);
+        f.add(tag(s0), tag(b0), governed);
+        f.add(tag(s0), tag(b0), subordinate, intervening);
+        f.add(tag(s1), tag(s0), tag(b0), intervening);
+        f.add(tag(s0), tag(b0), tag(b1), remaining);
+        f.add(tag(s0), tag(b0), governed, punctuation);
+        f.add(tag(s0), tag(b0), governed, h < 0);
+        f.add(tag(s1), tag(b0), outline.sums[s0].markers != to.markers);
+        f.add(tag(s0), tag(b0), s1 >= 0 && outline.sums[s1].markers != from.markers);
+        Q_ASSERT(f.n <= kMaxFeatures);
         return f.n;
     }
 };
@@ -391,21 +558,27 @@ enum { Shift, Reduce, FirstArc };
 bool legal(const State &st, int action, int labels)
 {
     const int s0 = st.top();
-    if (action == Shift) return st.next < st.n - 0;
-    if (action == Reduce) return st.head[size_t(s0)] >= 0;
-    if (action < FirstArc + labels) return s0 != 0 && st.head[size_t(s0)] < 0; // gauche
-    return true;
+    // Une seule racine. Avant d'absorber le dernier mot, rattacher
+    // les nœuds de la pile qui attendent encore une tête à droite.
+    if (action == Shift) return st.next + 1 < st.n;
+    if (action == Reduce) return st.stack.size() > 2 && st.head[s0] >= 0;
+    if (action < FirstArc + labels)
+        return action - FirstArc != st.outline.rootId && s0 && st.head[s0] < 0;
+    if (st.next + 1 == st.n && st.pending) return false;
+    return (s0 == 0) == (action - FirstArc - labels == st.outline.rootId);
 }
 
 void apply(State &st, int action, int labels)
 {
     const int s0 = st.top(), b0 = st.next;
     if (action == Shift) {
+        ++st.pending;
         st.stack.push_back(b0);
         ++st.next;
     } else if (action == Reduce) {
         st.stack.pop_back();
     } else if (action < FirstArc + labels) {
+        --st.pending;
         st.attach(b0, s0, action - FirstArc);
         st.stack.pop_back();
     } else {
@@ -417,150 +590,19 @@ void apply(State &st, int action, int labels)
 
 } // namespace
 
-// « Les gens que nous avons vus hier étaient pressés » : l'analyseur, glouton, range souvent
-// le second verbe dans la relative. Or une relative n'a qu'un verbe conjugué : le suivant,
-// sans conjonction ni virgule entre les deux, est le verbe principal, et son sujet l'antécédent.
-void Parser::restoreMainClause(Sentence &s) const
-{
-    const int n = int(s.size());
-    const auto tagged = [&](int i, const char16_t *start) { return m_tags[s[size_t(i)].tag].startsWith(QStringView(start)); };
-    const auto finite = [&](int i) {
-        const QString &t = m_tags[s[size_t(i)].tag];
-        if (t.endsWith(u"-Part") && s[size_t(i)].form >= 0) { // « étaient » n'est jamais un participe
-            uint16_t modes = 0;
-            for (const Analysis *a = m_lexicon.begin(s[size_t(i)].form); a != m_lexicon.end(s[size_t(i)].form); ++a)
-                if (a->pos == Verb) modes |= a->modes;
-            return (modes & Finite) && !(modes & PastPart);
-        }
-        return (t.startsWith(u"VERB") || t.startsWith(u"AUX")) && !t.endsWith(u"-Part") && !t.endsWith(u"-Inf") && !t.endsWith(u"-PPres");
-    };
-    const auto helper = [&](int i) {
-        const QString &l = m_labels[s[size_t(i)].label];
-        return (l == u"cop" || l.startsWith(u"aux")) && s[size_t(i)].head > i;
-    };
-    const auto opens = [&](int i) {
-        const std::string &w = s[size_t(i)].lower;
-        return w == "que" || w == "qu'" || w == "qui" || w == "dont" || w == "où";
-    };
-    for (int that = 2; that + 3 < n; ++that) {
-        if (!opens(that) || !(tagged(that - 1, u"NOUN") || tagged(that - 1, u"PROPN") || tagged(that - 1, u"ADJ")
-                              || s[size_t(that - 1)].lower.starts_with("ceux") || s[size_t(that - 1)].lower.starts_with("celle")))
-            continue;
-        int first = -1, second = -1;
-        for (int j = that + 1; j < n; ++j) {
-            const std::string &w = s[size_t(j)].lower;
-            if (finite(j)) {
-                (first < 0 ? first : second) = j;
-                if (second >= 0) break;
-            } else if (tagged(j, u"PUNCT") || opens(j) || tagged(j, u"SCONJ") || tagged(j, u"CCONJ")
-                       || (first >= 0 && (w == "je" || w == "j'" || w == "tu" || w == "il" || w == "ils" || w == "elle" || w == "elles" || w == "on" || w == "ce"
-                                          || w == "c'"))) {
-                break;
-            }
-        }
-        if (second < 0)
-            continue;
-        // Le groupe de l'antécédent : son premier nom, à moins qu'un verbe le précède ou qu'une préposition l'introduise.
-        int start = that - 1, noun = -1;
-        bool free = true;
-        for (int j = that - 1; j >= 0; --j) {
-            if (tagged(j, u"PUNCT") || tagged(j, u"SCONJ") || opens(j))
-                break;
-            if (finite(j) || tagged(j, u"VERB-Inf") || tagged(j, u"VERB-PPres")) {
-                free = false;
-                break;
-            }
-            start = j;
-        }
-        for (int j = start; free && j < that && noun < 0; ++j) {
-            if (tagged(j, u"ADP"))
-                free = false;
-            else if (tagged(j, u"NOUN") || tagged(j, u"PROPN") || (tagged(j, u"PRON") && j == that - 1))
-                noun = j;
-        }
-        if (!free || noun < 0)
-            continue;
-        const auto child = [&](int k) { return helper(k) && s[size_t(k)].head == second; };
-        if (child(first)) // « que nous avons mangeait » : une faute de participe, pas un second verbe
-            continue;
-        if (const QString &t = m_tags[s[size_t(second)].tag]; t.endsWith(u"-Part"))
-            s[size_t(second)].tag = std::max(0, findTag(t.chopped(5)));
-        const int main = helper(second) ? s[size_t(second)].head : second;
-        const int inner = helper(first) && s[size_t(first)].head < second ? s[size_t(first)].head : first;
-        const int subject = findLabel(u"nsubj"_s), root = findLabel(u"root"_s);
-        if (main == inner || (s[size_t(noun)].head == main && m_labels[s[size_t(noun)].label].startsWith(u"nsubj")))
-            continue;
-        for (int j = that; j < second; ++j) // le sujet de la relative reste dans la relative
-            if (s[size_t(j)].head == main && j != inner)
-                s[size_t(j)].head = inner;
-        int up = s[size_t(noun)].head;
-        for (int j = up, steps = 0; j >= 0 && steps <= n; j = s[size_t(j)].head, ++steps)
-            if (j == main || steps == n) {
-                up = -1;
-                break;
-            }
-        if (s[size_t(inner)].head == main || s[size_t(inner)].head < 0) {
-            s[size_t(inner)].head = noun;
-            s[size_t(inner)].label = findLabel(u"acl:relcl"_s);
-        }
-        s[size_t(main)].head = up;
-        s[size_t(main)].label = up < 0 ? std::max(0, root) : s[size_t(noun)].label;
-        s[size_t(noun)].head = main;
-        s[size_t(noun)].label = subject;
-    }
-}
-
-bool Parser::loadAgreementModel(const QByteArray &data)
-{
-    auto other = std::make_unique<Parser>(m_lexicon, m_language);
-    qsizetype pos = 0;
-    if (!other->load(data, pos) || other->tags() != m_tags || other->labels() != m_labels)
-        return false;
-    m_agreements = std::move(other);
-    return true;
-}
-
-// Le modèle spécialisé est utile quand deux propositions s'imbriquent.
-// Un « que » isolé après un verbe (« je sais que… ») ne suffit pas.
-static bool complexSentence(const Sentence &s, const QStringList &tags)
-{
-    if (s.size() < 7) return false;
-    int comma = -1, relative = -1, predicate = -1;
-    for (size_t i = 1; i < s.size(); ++i) {
-        const auto &w = s[i].lower;
-        const auto &previous = tags[s[i - 1].tag];
-        const auto &tag = tags[s[i].tag];
-        if (w == "(" || w == "—" || w == "–") return true;
-        if (w == ",") {
-            if (comma >= 0 && i + 1 < s.size() && (tags[s[i + 1].tag] == u"VERB" || tags[s[i + 1].tag] == u"AUX"))
-                return true;
-            comma = int(i);
-        }
-        if (w == "qui" || w == "que" || w == "qu'" || w == "dont" || w == "où") {
-            if (relative >= 0) return true;
-            if (previous == u"NOUN" || previous == u"ADJ" || previous == u"PROPN")
-                relative = int(i);
-        }
-        if (relative < 0 || (tag != u"AUX" && tag != u"VERB" && w != "a" && w != "est")) continue;
-        if (predicate < 0) predicate = int(i);
-        else if (predicate > relative + 1 && int(i) - relative >= 4) return true;
-    }
-    return false;
-}
-
 void Parser::parse(Sentence &s) const
 {
     if (s.empty())
         return;
     tag(s);
-    if (m_agreements && complexSentence(s, m_tags))
-        return m_agreements->parse(s);
-    State st(s, m_lexicon);
+    const Outline outline(s, *this);
+    State st(s, m_lexicon, outline);
     const int L = int(m_labels.size());
-    uint64_t f[kMaxFeatures];
+    uint64_t f[kMaxFeatures]{};
     std::vector<float> scores(size_t(m_parser.classes()));
     while (!st.done()) {
-        m_parser.score(f, st.features(f), scores.data());
+        const int n = st.features(f);
+        m_parser.score(f, n, scores.data());
         int best = -1;
         for (int a = 0; a < m_parser.classes(); ++a)
             if (legal(st, a, L) && (best < 0 || scores[size_t(a)] > scores[size_t(best)]))
@@ -572,7 +614,6 @@ void Parser::parse(Sentence &s) const
         if (st.head[i + 1] < 0) s[i].head = -1;
         s[i].label = std::max(0, st.label[i + 1]);
     }
-    if (m_language == Lang::French) restoreMainClause(s);
 }
 
 void Parser::train(const std::vector<Sentence> &gold, const Confusions &confusions, int epochs, unsigned seed)
@@ -580,29 +621,42 @@ void Parser::train(const std::vector<Sentence> &gold, const Confusions &confusio
     std::mt19937 random(seed);
     std::uniform_real_distribution<double> unit(0, 1);
     const int T = int(m_tags.size()), L = int(m_labels.size()), C = FirstArc + 2 * L;
+    if (T <= 0 || T > 32 || L == 0) qFatal("Étiquettes d’entraînement invalides");
+    prepareTags();
+    m_licensed.clear();
+    struct Observed { uint32_t closed = 0; int total = 0, count = 0; };
+    std::unordered_map<uint64_t, Observed> observed;
+    for (const auto &sentence : gold)
+        for (const auto &token : sentence) {
+            auto &o = observed[token.hash];
+            ++o.total;
+            if (const auto tag = (1u << token.tag) & m_closed) {
+                o.closed |= tag;
+                ++o.count;
+            }
+        }
+    for (const auto &[word, o] : observed) {
+        if (!o.closed) continue;
+        // « tu », « la », « it » : quand la lecture en classe fermée
+        // est quasi systématique, la réciproque est elle aussi utile.
+        const bool fixed = o.count >= 12 && o.count * 100 >= 99 * o.total;
+        m_licensed[word] = fixed ? o.closed : (~m_closed | o.closed);
+    }
     m_tagger.reset(20, T);
     m_parser.reset(20, C);
     std::vector<size_t> order(gold.size());
     std::iota(order.begin(), order.end(), 0);
-    uint64_t f[kMaxFeatures];
-    std::vector<float> tagScores(static_cast<size_t>(T)), scores(static_cast<size_t>(C));
+    uint64_t f[kMaxFeatures]{};
+    std::vector<float> scores(static_cast<size_t>(C));
     for (int epoch = 0; epoch < epochs; ++epoch) {
         std::shuffle(order.begin(), order.end(), random);
         for (size_t k : order) {
             Sentence s = gold[k];
             if (m_language == Lang::French && unit(random) < 0.5)
                 corrupt(s, m_lexicon, confusions, 0.06, random);
-            // Étiqueteur : on poursuit avec ses propres prédictions.
-            for (size_t i = 0; i < s.size(); ++i) {
-                const int n = tagFeatures(s, int(i), f);
-                m_tagger.score(f, n, tagScores.data());
-                const int guess = int(std::max_element(tagScores.begin(), tagScores.end()) - tagScores.begin());
-                if (guess != gold[k][i].tag)
-                    m_tagger.update(f, n, gold[k][i].tag, guess);
-                m_tagger.tick();
-                s[i].tag = guess;
-            }
-            State st(s, m_lexicon);
+            tag(s, &m_tagger, &gold[k]);
+            const Outline outline(s, *this, unit(random) < 0.5);
+            State st(s, m_lexicon, outline);
             std::vector<int> goldHead(size_t(st.n), -1);
             for (size_t i = 0; i < s.size(); ++i)
                 goldHead[i + 1] = gold[k][i].head + 1;
@@ -657,6 +711,13 @@ void Parser::save(QByteArray &out) const
     put(out, names.constData(), size_t(names.size()));
     m_tagger.save(out);
     m_parser.save(out);
+    std::vector<uint64_t> closed;
+    const std::map<uint64_t, uint32_t> ordered(m_licensed.begin(), m_licensed.end());
+    for (const auto &[word, mask] : ordered) {
+        closed.push_back(word);
+        closed.push_back(mask);
+    }
+    put(out, closed.data(), closed.size());
 }
 
 bool Parser::load(const QByteArray &in, qsizetype &pos)
@@ -670,8 +731,15 @@ bool Parser::load(const QByteArray &in, qsizetype &pos)
         return false;
     m_tags = QString::fromUtf8(all.left(cut)).split(u'\n');
     m_labels = QString::fromUtf8(all.mid(cut + 1)).split(u'\n');
-    return m_tagger.load(in, pos) && m_parser.load(in, pos) && m_tagger.classes() == m_tags.size()
-        && m_parser.classes() == FirstArc + 2 * m_labels.size();
+    std::vector<uint64_t> closed;
+    if (!m_tagger.load(in, pos) || !m_parser.load(in, pos) || m_tagger.classes() != m_tags.size()
+        || m_tagger.classes() > 32 || m_parser.classes() != FirstArc + 2 * m_labels.size()
+        || !m_labels.contains(u"root"_s) || m_labels.size() < 2 || !take(in, pos, closed) || closed.size() % 2) return false;
+    prepareTags();
+    m_licensed.clear();
+    for (size_t i = 0; i < closed.size(); i += 2)
+        m_licensed.emplace(closed[i], uint32_t(closed[i + 1]));
+    return true;
 }
 
 } // namespace Moteur

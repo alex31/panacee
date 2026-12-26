@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Panacée et Antidote 10 · Comparaison locale</title>
+<style>
+:root{--ink:#172b32;--muted:#4b6067;--background:#f4f4ef;--border:#d6dedb;--green:#00695e;--plum:#774379;--base:#758891;--light:#e9eeee}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--background);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:0 auto;padding:32px 0 42px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid #aebcb7}
+.brand{font-weight:750;display:flex;align-items:center;gap:12px;font-size:20px;letter-spacing:-.4px}
+.brand svg{height:34px;width:34px}
+.meta{color:var(--muted);font-size:13px;font-weight:600}
+h1,h2,p{margin:0}h1{font:normal clamp(32px,3.8vw,52px)/1.14 Georgia,serif;letter-spacing:-1.6px;margin:25px 0 9px}
+.intro{color:var(--muted);max-width:880px}
+.toolbar,.filters,.row,.heading{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.toolbar{margin:25px 0 12px}.filters{gap:4px;padding:4px;border-radius:11px;background:#dfe6e2}
+button,select{font:600 14px/1.45 system-ui,sans-serif;color:var(--ink);cursor:pointer}
+button{border:none;background:none;border-radius:8px;padding:9px 16px}
+button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #14281a26}
+button:hover{color:#006454}button:focus-visible,select:focus-visible{outline:3px solid #0882a1;outline-offset:3px}
+select{border:1px solid #a8b8b3;border-radius:9px;padding:11px;background:white;max-width:100%}
+.help,.footnote{font-size:14px;color:var(--muted)}.help{margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card,.detail{border:1px solid var(--border);border-radius:16px;background:#fff}
+.card{padding:21px 24px}.card h2,.heading h2{font-size:21px;letter-spacing:-.65px}.badge{color:var(--muted);font-size:14px}
+.scores{margin:16px 0 0}.score{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:3px 12px;margin:13px 0}
+.score .value{font-size:23px;font-weight:700;letter-spacing:-.7px}.value small{font-size:14px;font-weight:450;color:var(--muted);padding-right:10px;letter-spacing:0}
+.score .engine{font-weight:600;font-size:15px}.bar{height:9px;grid-column:1/-1;background:var(--light);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:6px;background:var(--color)}.score :is(.engine,.value){color:var(--color)}
+.score.ref :is(.engine,.value){font-size:14px;font-weight:500;letter-spacing:0;color:var(--muted)}.ref .bar{height:5px}
+.insight{margin-top:19px;border-top:1px solid var(--border);padding-top:12px;color:var(--muted);font-size:14px}
+.detail{margin:18px 0 13px;padding:20px 24px}.heading{margin-bottom:16px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:right;border-top:1px solid var(--border);padding:11px 9px}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+th{color:var(--muted);font-size:13px;font-weight:650}td{font-size:15px}
+th.local,td.local{color:var(--green);font-weight:700}th.anti,td.anti{color:var(--plum);font-weight:700}
+td .ratio{display:inline-block;min-width:74px;color:var(--muted);font-size:13px;font-weight:450}
+tfoot td{font-weight:700;background:#f2f7f5}tfoot tr td:first-child{padding-left:12px}tfoot tr td:last-child{padding-right:12px}
+.scroll{overflow-x:auto}.footnote{margin-top:13px}
+details{margin-top:22px;border-top:1px solid #becbc6;padding:14px 0}summary{cursor:pointer;font-weight:650}
+details p{max-width:940px;font-size:15px;color:var(--muted);margin:9px 0}
+@media(max-width:780px){main{width:94%;padding-top:14px}.cards{grid-template-columns:1fr;gap:12px}.card,.detail{padding:16px}.filters{gap:2px}.filters button{padding:9px 11px}.toolbar{margin-top:20px;gap:10px}.toolbar select{width:100%}.meta{text-align:right;font-size:12px}.detail h2{font-size:19px}td .ratio{display:none}td,th{font-size:13px}.score .value{font-size:21px}.score .engine{font-size:14px}}
+@media(max-width:420px){.filters button{font-size:13px;padding:8px 7px}.score{gap:3px}.score .value small{font-size:12px;padding-right:6px}}
+@media print{body{background:white}main{width:100%;padding:0}button[aria-pressed=false]{display:none}.filters{background:white}main *{print-color-adjust:exact}h1{font-size:32px}td,th{padding:6px 5px}.detail,.card{break-inside:avoid}select{border:none}.cards{grid-template-columns:1fr 1fr}.value small{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#00695e"/><path d="M10 25V10h10c9 0 9 11 0 11h-5m1 4 3 3 8-9" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Panacée</div>
+<span class="meta">Évaluation hors ligne · Décembre 2026</span>
+</header>
+<h1>Panacée local et Antidote 10</h1>
+<p class="intro">Deux correcteurs, les mêmes phrases. Chaque original est présenté intact et avec une faute ajoutée. Panacée utilise Grammalecte en français. Aucune API d’IA n’intervient.</p>
+<div class="toolbar">
+<div role="group" aria-label="Critère comparé" class="filters" id="metric">
+<button data-value="justes" aria-pressed="true">Faute corrigée</button><button data-value="exactes" aria-pressed="false">Phrase rétablie</button><button data-value="temoins" aria-pressed="false">Témoins modifiés</button>
+</div>
+<select id="lot" aria-label="Échantillon">
+<option value="2-final">2ᵉ lot · Vérification indépendante</option>
+<option value="1-initial">1ᵉʳ lot · Premier passage</option>
+<option value="1-final">1ᵉʳ lot · Après ajustement</option>
+</select>
+</div>
+<p class="help" id="help"></p>
+<div class="cards" id="cards" aria-live="polite"></div>
+<section class="detail">
+<div class="heading"><h2>Détail par famille</h2>
+<div role="group" aria-label="Langue du tableau" class="filters" id="lang"><button data-value="fr" aria-pressed="true">Français</button><button data-value="en" aria-pressed="false">Anglais</button></div>
+</div>
+<div class="scroll"><table aria-label="Résultats détaillés par famille de fautes"><thead><tr><th>Famille</th><th>Cas</th><th>Avant</th><th class="local">Panacée</th><th class="anti">Antidote 10</th><th>Écart¹</th></tr></thead><tbody id="lines"></tbody><tfoot id="total"></tfoot></table></div>
+<p class="footnote" id="note"></p>
+</section>
+<p class="footnote" id="context"></p>
+<details><summary>Comment lire ces résultats</summary>
+<p>« Avant » désigne la révision 33789e3 de Panacée en mode local. Après le premier passage, l’accord du nom anglais a été amélioré. Les mêmes phrases ont été rejouées puis un jeu distinct a servi à la vérification finale.</p>
+<p>Les données viennent de FQB, ParTUT et GUM, version r2.16 d’Universal Dependencies. Les phrases partageant huit mots consécutifs avec les sources d’apprentissage ou les bancs précédents ont été écartées. On compte au plus 80 cas par famille. Les accords éloignés ont au moins cinq unités syntaxiques entre le sujet et le verbe.</p>
+<p>Le second jeu compte 414 fautes en français et 439 en anglais. La répartition des erreurs a été construite pour l’évaluation. Les différences de quelques corrections ne suffisent pas à classer les moteurs pour tous les textes.</p>
+</details>
+<noscript>Le deuxième jeu comprend 340 corrections exactes sur 414 en français et 353 sur 439 en anglais pour Panacée. Antidote en obtient 336 et 356. Activer JavaScript pour parcourir les familles.</noscript>
+</main>
+<script type="application/json" id="results">{"1-reference":{"fr":{"TOTAL":[480,384,401,347,335,40,80,58,75,48,87],"accord_5+":[80,47,72,40,57,10,20,3,28,12,20],"accord_0-4":[80,60,70,54,61,7,13,10,20,11,16],"nominal":[80,80,64,67,52,7,11,16,0,9,11],"verbal":[80,65,76,59,64,8,15,3,14,8,18],"confusion":[80,60,39,58,32,3,10,26,5,3,10],"frappe":[80,72,80,69,69,5,11,0,8,5,12]},"en":{"TOTAL":[449,152,362,150,270,6,128,25,235,6,161],"accord_5+":[49,13,18,13,7,1,25,7,12,1,31],"accord_0-4":[80,63,53,63,41,1,20,17,7,1,24],"nominal":[80,0,67,0,54,1,19,0,67,1,26],"verbal":[80,62,77,60,59,2,22,1,16,2,27],"confusion":[80,14,69,14,47,1,24,0,55,1,30],"frappe":[80,0,78,0,62,0,18,0,78,0,23]}},"1-initial":{"fr":{"TOTAL":[480,406,401,366,335,42,80,51,46,50,87],"accord_5+":[80,65,72,57,57,12,20,3,10,15,20],"accord_0-4":[80,69,70,63,61,7,13,10,11,10,16],"nominal":[80,78,64,66,52,7,11,14,0,9,11],"verbal":[80,66,76,59,64,8,15,2,12,8,18],"confusion":[80,56,39,53,32,3,10,22,5,3,10],"frappe":[80,72,80,68,69,5,11,0,8,5,12]},"en":{"TOTAL":[449,285,362,275,270,17,128,48,125,17,161],"accord_5+":[49,26,18,26,7,2,25,16,8,2,31],"accord_0-4":[80,67,53,64,41,3,20,21,7,3,24],"nominal":[80,2,67,2,54,3,19,1,66,3,26],"verbal":[80,66,77,65,59,3,22,2,13,3,27],"confusion":[80,67,69,63,47,5,24,6,8,5,30],"frappe":[80,57,78,55,62,1,18,2,23,1,23]}},"1-final":{"fr":{"TOTAL":[480,406,401,366,335,42,80,51,46,50,87],"accord_5+":[80,65,72,57,57,12,20,3,10,15,20],"accord_0-4":[80,69,70,63,61,7,13,10,11,10,16],"nominal":[80,78,64,66,52,7,11,14,0,9,11],"verbal":[80,66,76,59,64,8,15,2,12,8,18],"confusion":[80,56,39,53,32,3,10,22,5,3,10],"frappe":[80,72,80,68,69,5,11,0,8,5,12]},"en":{"TOTAL":[449,355,362,340,270,20,128,58,65,20,161],"accord_5+":[49,26,18,26,7,2,25,16,8,2,31],"accord_0-4":[80,67,53,64,41,4,20,21,7,4,24],"nominal":[80,72,67,69,54,3,19,11,6,3,26],"verbal":[80,66,77,64,59,4,22,2,13,4,27],"confusion":[80,67,69,62,47,6,24,6,8,6,30],"frappe":[80,57,78,55,62,1,18,2,23,1,23]}},"2-reference":{"fr":{"TOTAL":[414,344,336,311,296,25,60,50,42,30,72],"accord_5+":[14,8,13,8,12,0,1,1,6,0,1],"accord_0-4":[80,65,68,59,58,6,12,8,11,6,14],"nominal":[80,78,69,66,58,5,12,10,1,6,15],"verbal":[80,68,76,61,68,3,11,2,10,3,12],"confusion":[80,59,37,55,34,4,11,27,5,6,14],"frappe":[80,66,73,62,66,7,13,2,9,9,16]},"en":{"TOTAL":[439,143,356,141,264,6,130,22,235,6,175],"accord_5+":[39,9,17,9,10,1,15,3,11,1,18],"accord_0-4":[80,58,50,58,34,1,27,15,7,1,37],"nominal":[80,0,69,0,46,1,27,0,69,1,35],"verbal":[80,66,75,64,65,2,13,4,13,2,18],"confusion":[80,10,71,10,55,0,21,0,61,0,28],"frappe":[80,0,74,0,54,1,27,0,74,1,39]}},"2-final":{"fr":{"TOTAL":[414,340,336,309,296,30,60,40,36,36,72],"accord_5+":[14,14,13,14,12,0,1,1,0,0,1],"accord_0-4":[80,67,68,61,58,7,12,7,8,7,14],"nominal":[80,78,69,66,58,6,12,10,1,7,15],"verbal":[80,64,76,61,68,3,11,4,16,3,12],"confusion":[80,50,37,44,34,6,11,17,4,8,14],"frappe":[80,67,73,63,66,8,13,1,7,11,16]},"en":{"TOTAL":[439,353,356,341,264,20,130,45,48,20,175],"accord_5+":[39,23,17,21,10,4,15,9,3,4,18],"accord_0-4":[80,66,50,65,34,4,27,21,5,4,37],"nominal":[80,73,69,70,46,3,27,6,2,3,35],"verbal":[80,70,75,68,65,2,13,2,7,2,18],"confusion":[80,57,71,55,55,4,21,4,18,4,28],"frappe":[80,64,74,62,54,3,27,3,13,3,39]}}}</script>
+<script>
+"use strict";
+const all = JSON.parse(document.getElementById("results").textContent);
+const names = {fr:"Français",en:"Anglais"};
+const families = {"accord_5+":"Accord éloigné","accord_0-4":"Accord à 0–4 unités",nominal:"Nombre du nom",verbal:"Forme verbale",confusion:"Confusion de mots",frappe:"Lettres inversées",TOTAL:"Ensemble"};
+const sentences = {justes:"La correction attendue est appliquée à l’endroit de la faute, même si d’autres mots sont modifiés.",exactes:"Toute la phrase retrouve le texte d’origine, sans aucune modification supplémentaire.",temoins:"Part des originaux modifiés sans faute ajoutée. Une valeur basse indique moins d’interventions."};
+const byId = id => document.getElementById(id);
+const state = {metric:"justes",lot:"2-final",lang:"fr"};
+function pct(x,n){return (100*x/n).toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1})+" %"}
+function data(lang, key="TOTAL"){
+  const row=all[state.lot][lang][key];
+  const base=all[state.lot[0]+"-reference"][lang][key];
+  const ix={justes:1,exactes:3,temoins:5}[state.metric];
+  return {n:row[0],local:row[ix],anti:row[ix+1],before:base[ix],row};
+}
+function score(label,v,n,color,small=false){
+ return '<div class="score '+(small?'ref':'')+'" style="--color:var(--'+color+')"><span class="engine">'+label+'</span><span class="value"><small>'+v+' sur '+n+'</small>'+pct(v,n)+'</span><div class="bar"><i style="width:'+100*v/n+'%"></i></div></div>';
+}
+function card(lang){
+ const {n,local,anti,before,row}=data(lang);
+ let info=state.metric==="temoins" ? row[9]+" changements pour Panacée et "+row[10]+" pour Antidote. Les originaux peuvent contenir des fautes." : state.metric==="exactes" ? "Parmi les corrections ciblées, "+(row[1]-row[3])+" s’accompagnent d’autres changements chez Panacée et "+(row[2]-row[4])+" chez Antidote." : "Panacée seul corrige "+row[7]+" de ces fautes, Antidote seul en corrige "+row[8]+".";
+ return '<section class="card"><div class="row"><h2>'+names[lang]+'</h2><span class="badge">'+n+(state.metric==="temoins"?" témoins":" fautes")+'</span></div><div class="scores">'+score('Panacée local',local,n,'green')+score('Antidote 10',anti,n,'plum')+score('Panacée avant',before,n,'base',true)+'</div><p class="insight">'+info+'</p></section>';
+}
+function line(key){
+ const {n,local,anti,before}=data(state.lang,key);
+ const cell=(value,label)=>'<td class="'+label+'">'+value+'<span class="ratio">'+pct(value,n)+'</span></td>';
+ return '<tr><td>'+families[key]+'</td><td>'+n+'</td>'+cell(before,"")+cell(local,"local")+cell(anti,"anti")+'<td>'+(local>anti?"+":"")+(local-anti)+'</td></tr>';
+}
+function render(){
+ byId("help").textContent=sentences[state.metric];
+ byId("cards").innerHTML=card("fr")+card("en");
+ byId("lines").innerHTML=Object.keys(families).filter(k=>k!=="TOTAL").map(line).join("");
+ byId("total").innerHTML=line("TOTAL");
+ byId("note").textContent="¹ Écart en nombre de phrases, Panacée moins Antidote. "+(state.metric==="temoins" ? "Les témoins sont regroupés selon la faute de leur variante. Un écart négatif signifie moins de phrases modifiées." : "Un écart positif signifie plus de corrections exactes pour Panacée.");
+ byId("context").textContent=state.lot==="2-final" ? "Échantillon réservé à la vérification finale. Les 14 cas français d’accord éloigné appellent une lecture prudente." : state.lot==="1-initial" ? "Premier passage sur un jeu inédit, avant la reprise de l’accord du nom anglais." : "Ces phrases avaient déjà servi à identifier une faiblesse en anglais. Le second lot mesure la généralisation.";
+}
+for(const id of ["metric","lang"]) {
+ const buttons = byId(id).querySelectorAll("button");
+ for (const button of buttons) button.addEventListener("click",()=>{
+   state[id]=button.dataset.value;
+   for (const peer of buttons)peer.setAttribute("aria-pressed",String(peer===button));
+   render();
+ });
+}
+byId("lot").addEventListener("change",e=>{state.lot=e.target.value;render()});
+render();
+</script>
+</body>
+</html>

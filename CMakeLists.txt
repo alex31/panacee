@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 project(panacee VERSION 0.1.0 LANGUAGES CXX)
+if(DEFINED PANACEE_PACKAGE_VERSION AND NOT PANACEE_PACKAGE_VERSION STREQUAL PROJECT_VERSION)
+  message(FATAL_ERROR "Versions différentes dans debian/changelog (${PANACEE_PACKAGE_VERSION}) et CMake (${PROJECT_VERSION})")
+endif()
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,13 +34,13 @@ target_link_libraries(panacee_core PUBLIC Qt6::Core Qt6::Network)
 # Moteur local : optimisé même en débogage, l'entraînement serait trop lent sinon.
 add_library(panacee_moteur STATIC
   src/moteur/lexicon.cpp src/moteur/sentence.cpp src/moteur/parser.cpp src/moteur/corrector.cpp src/moteur/subject.cpp src/moteur/rules.cpp src/moteur/words.cpp
-  src/moteur/clauses.cpp src/moteur/english.cpp src/moteur/engine.cpp)
+  src/moteur/spelling.cpp src/moteur/associations.cpp src/moteur/usage.cpp src/moteur/clauses.cpp src/moteur/english.cpp src/moteur/engine.cpp)
 file(COPY data/moteur DESTINATION ${CMAKE_BINARY_DIR})
 install(DIRECTORY data/moteur DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
 target_include_directories(panacee_moteur PUBLIC src/moteur)
 target_link_libraries(panacee_moteur PUBLIC Qt6::Core)
 target_compile_options(panacee_moteur PRIVATE -O3)
-add_executable(panacee-entraineur src/moteur/entraineur.cpp)
+add_executable(panacee-entraineur src/moteur/entraineur.cpp src/moteur/usage_train.cpp)
 target_link_libraries(panacee-entraineur PRIVATE panacee_moteur)
 
 qt_add_resources(RELIABILITY src/local/fiabilite.qrc)
@@ -73,6 +76,7 @@ target_link_libraries(panacee_style PUBLIC panacee_core PRIVATE panacee_moteur)
 
 add_library(panacee_ui STATIC
   src/app/settings.cpp src/app/settings.h
+  src/app/update.cpp src/app/update.h
   src/app/correctoredit.cpp src/app/correctoredit.h
   src/app/busybanner.cpp src/app/busybanner.h
   src/app/connector.cpp src/app/connector.h
@@ -91,6 +95,10 @@ target_link_libraries(panacee PRIVATE panacee_ui)
 
 add_executable(panacee-connecteur src/app/connector_main.cpp)
 target_link_libraries(panacee-connecteur PRIVATE panacee_ui)
+
+foreach(cible panacee panacee-cli panacee-connecteur)
+  target_compile_definitions(${cible} PRIVATE PANACEE_VERSION="${PROJECT_VERSION}")
+endforeach()
 
 # Extensions : le même code pour les deux, seul le manifeste change.
 set(COMMUN ${CMAKE_SOURCE_DIR}/connecteurs/commun)
@@ -117,7 +125,11 @@ add_custom_command(OUTPUT panacee-libreoffice.oxt
 add_custom_target(extension-libreoffice ALL DEPENDS panacee-libreoffice.oxt)
 
 install(TARGETS panacee panacee-cli panacee-connecteur)
-install(FILES ${CMAKE_BINARY_DIR}/panacee-libreoffice.oxt DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
+install(FILES
+  ${CMAKE_BINARY_DIR}/panacee-firefox.xpi
+  ${CMAKE_BINARY_DIR}/panacee-thunderbird.xpi
+  ${CMAKE_BINARY_DIR}/panacee-libreoffice.oxt
+  DESTINATION ${CMAKE_INSTALL_DATADIR}/panacee)
 # Le portail du bureau ne partage pas forcément le PATH du terminal.
 # Résoudre le chemin à l'installation pour respecter « cmake --install --prefix ».
 string(CONFIGURE [=[
@@ -140,6 +152,9 @@ enable_testing()
 add_executable(tst_core tests/tst_core.cpp)
 target_link_libraries(tst_core PRIVATE panacee_core Qt6::Test)
 add_test(NAME core COMMAND tst_core)
+add_executable(tst_update tests/tst_update.cpp)
+target_link_libraries(tst_update PRIVATE panacee_ui Qt6::Test)
+add_test(NAME update COMMAND tst_update)
 add_executable(tst_window tests/tst_window.cpp)
 target_link_libraries(tst_window PRIVATE panacee_ui Qt6::Test)
 # Hôte factice pour l'essai de bout en bout dans Firefox (tests/firefox/essai.py).

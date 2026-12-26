@@ -169,6 +169,19 @@ private slots:
         QCOMPARE(TextEdit::apply(t, r.issues),
                  u"😀 Les voisins arrivent demain. The documents are ready.\nIl dit « The report needs further review. » Les clients attendent ici."_s);
     }
+    void twoLanguagesAfterContractions()
+    {
+        LocalProvider p({}, LocalProvider::OwnOnly);
+        const auto text = u"😀 Les clés ? Je les ai laissé sur la table.\nShe's here. The manager’s assistant have already left. She enjoys to read novels."_s;
+        CheckResult result;
+        bool done = false;
+        p.check(text, {}, [&](const CheckResult &r) { result = r; done = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY(result.ok() && result.notice.isEmpty());
+        for (const auto &issue : result.issues) QCOMPARE(text.mid(issue.start, issue.length), issue.error);
+        QCOMPARE(TextEdit::apply(text, result.issues),
+                 u"😀 Les clés ? Je les ai laissées sur la table.\nShe's here. The manager’s assistant has already left. She enjoys reading novels."_s);
+    }
     void prefixDoesNotChangeAgreement()
     {
         LocalProvider p({}, LocalProvider::OwnOnly);

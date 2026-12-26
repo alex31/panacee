@@ -1,0 +1,6 @@
+relevé	moteur	passages	fautes	justes	erronees	fausses_alertes
+sol-low.json	gpt-6.2-sol (low)	1	54	53	0	0
+sol-medium.json	gpt-6.2-sol (medium)	1	54	53	0	0
+terra-low.json	gpt-6.1-terra (low)	1	54	51	0	0
+sol-low-x3.json	gpt-6.2-sol (low)	3	162	160	0	0
+terra-low-x3.json	gpt-6.1-terra (low)	3	162	155	2	2

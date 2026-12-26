@@ -3,7 +3,7 @@
 #include "sentence.h"
 #include <QStringList>
 #include <random>
-#include <memory>
+#include <unordered_map>
 
 namespace Moteur {
 
@@ -15,6 +15,7 @@ public:
     void score(const uint64_t *features, int n, float *out) const;
     // Perceptron moyenné : +1 pour la bonne classe, -1 pour la classe choisie.
     void update(const uint64_t *features, int n, int good, int bad);
+    void add(const uint64_t *features, int n, int column, float delta);
     void tick() { ++m_step; }
     void average();
     void save(QByteArray &out) const;
@@ -32,15 +33,13 @@ private:
 
 struct GoldSentence { Sentence tokens; }; // tag, head et label sont ceux du corpus
 
-// Étiqueteur puis analyseur en dépendances « arc-eager », gloutons, entraînés avec
+// Étiqueteur séquentiel puis analyseur en dépendances « arc-eager » entraîné avec
 // l'oracle dynamique de Goldberg et Nivre (COLING 2012).
 class Parser {
 public:
     explicit Parser(const Lexicon &lexicon, Lang language = Lang::French) : m_lexicon(lexicon), m_language(language) {}
+    Lang language() const { return m_language; }
     void parse(Sentence &s) const;
-    // Modèle entraîné aussi sur des accords à distance. Le jeu d'étiquettes
-    // doit être strictement identique à celui du correcteur.
-    bool loadAgreementModel(const QByteArray &data);
     void train(const std::vector<Sentence> &gold, const Confusions &confusions, int epochs, unsigned seed);
 
     int tagId(const QString &t);     // crée au besoin, pendant l'entraînement
@@ -54,14 +53,15 @@ public:
     bool load(const QByteArray &in, qsizetype &pos);
 
 private:
-    int tagFeatures(const Sentence &s, int i, uint64_t *out) const;
-    void tag(Sentence &s) const;
-    void restoreMainClause(Sentence &s) const;
+    void prepareTags();
+    uint32_t possibleTags(const Token &word, const Token *next) const;
+    void tag(Sentence &s, LinearModel *training = nullptr, const Sentence *gold = nullptr) const;
     const Lexicon &m_lexicon;
     Lang m_language;
     QStringList m_tags, m_labels;
     LinearModel m_tagger, m_parser;
-    std::unique_ptr<Parser> m_agreements;
+    uint32_t m_closed = 0, m_finite = 0, m_auxiliary = 0, m_names = 0, m_infinitive = 0, m_cardinal = 0;
+    std::unordered_map<uint64_t, uint32_t> m_licensed;
 };
 
 // Remplace quelques mots par une forme que l'on confond avec eux.

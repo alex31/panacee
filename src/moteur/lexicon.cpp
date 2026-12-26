@@ -74,7 +74,7 @@ bool Lexicon::build(const QString &path, QString *error)
         *error = file.errorString();
         return false;
     }
-    struct Entry { std::vector<Analysis> analyses; QByteArray sound; int frequency = 0; };
+    struct Entry { std::vector<Analysis> analyses; QByteArray sound; int frequency = 0; bool countable = false; };
     std::map<QByteArray, Entry> entries;
     QHash<QByteArray, uint32_t> strings;
     m_strings.assign(1, '\0');
@@ -99,6 +99,7 @@ bool Lexicon::build(const QString &path, QString *error)
         if (e.sound.isEmpty())
             e.sound = f[5];
         e.frequency = std::max(e.frequency, frequency);
+        e.countable |= f[18] == "countable";
     }
     for (auto &[text, e] : entries) {
         // Doublons exacts : l'ancien et le nouveau classement disent souvent la même chose.
@@ -109,7 +110,7 @@ bool Lexicon::build(const QString &path, QString *error)
                 }))
                 unique.push_back(a);
         m_forms.push_back({intern(text), e.sound.isEmpty() ? 0 : intern("\x01" + e.sound), uint32_t(m_analyses.size()),
-                           uint8_t(std::min<size_t>(unique.size(), 255)), uint8_t(e.frequency)});
+                           uint8_t(std::min<size_t>(unique.size(), 255)), uint8_t(e.frequency), uint16_t(e.countable)});
         m_analyses.insert(m_analyses.end(), unique.begin(), unique.end());
     }
     index();

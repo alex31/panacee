@@ -1,0 +1,61 @@
+# Cas de développement. Une ligne sans accolades sert de témoin.
+syn-fr-01	complément	Cette discordance entre les résultats économiques et le discours politique {sont=>est} frappante.
+syn-fr-02	complément	La différence entre le prix et les coûts reste importante.
+syn-fr-03	complément	Les lettres du frère de mon voisin {est=>sont} arrivées hier.
+syn-fr-04	coordination	La directrice et le responsable du service sont disponibles.
+syn-fr-05	apposition	La femme de Paul, Marie Durand, {ont=>a} fait le déplacement.
+syn-fr-06	apposition	Les deux amis de Paul, Louise et Martin, {a=>ont} décidé de partir.
+syn-fr-07	relatif	Christian Wolmar, qui a écrit plusieurs livres sur les trains, {entreront=>entrera} demain en fonction.
+syn-fr-08	relatif	La construction de la station NoMa, qui a ouvert en 2004, {ont=>a} coûté cher.
+syn-fr-09	relatif	Les journalistes à qui la ministre a répondu {est=>sont} encore dans la salle.
+syn-fr-10	relatif	Le bâtiment dans lequel les élèves ont étudié {restent=>reste} fermé.
+syn-fr-11	incise	Les propositions (soumises par la présidente du jury) {sera=>seront} étudiées demain.
+syn-fr-12	incise	Le maire, dont les parents vivaient à Brest, dans le Finistère, {ont=>a} pris la parole.
+syn-fr-13	incise	Les mesures, annoncées par le ministre et ses collègues, {doit=>doivent} entrer en vigueur demain.
+syn-fr-14	incise	Les élèves, qui étaient arrivés en avance, ont visité la salle.
+syn-fr-15	participe	Le projet visant à réduire les dépenses {seront=>sera} présenté demain.
+syn-fr-16	participe	La campagne conduite par les services de la ville {ont=>a} pris fin.
+syn-fr-17	coordination	Le directeur du laboratoire et la responsable des études sont en réunion.
+syn-fr-18	coordination	Les ministres des finances et de la santé ont signé le texte.
+syn-fr-19	attribut	Les travaux devraient être {terminé=>terminés} avant la fin de la semaine.
+syn-fr-20	attribut	Elle semble {fatigué=>fatiguée} ce soir.
+syn-fr-21	attribut	Les rues étaient désertes et {silencieuse=>silencieuses}.
+syn-fr-22	attribut	Une voiture et une moto {bleus=>bleues} étaient garées devant le musée.
+syn-fr-23	attribut	Nous étudions les langues française et anglaise.
+syn-fr-24	attribut	La rivière est plus profonde mais moins large ici.
+syn-fr-25	inversion	Dans le jardin {pousse=>poussent} de magnifiques roses.
+syn-fr-26	inversion	Sur la place {arrive=>arrivent} les députés.
+syn-fr-27	inversion	Il reste deux places disponibles.
+syn-fr-28	mode	Je ne crois pas qu'il {vient=>vienne} demain.
+syn-fr-29	mode	Je ne pense pas qu'il {peut=>puisse} venir.
+syn-fr-30	mode	J'aimerais que tu me {dis=>dises} la vérité.
+syn-fr-31	mode	Quoi qu'il {dit=>dise}, nous terminerons ce projet.
+syn-fr-32	mode	Il faut qu'il vienne et {fait=>fasse} ses devoirs.
+syn-fr-33	mode	Je pense qu'il viendra demain.
+syn-fr-34	mode	Je me demande si elle sera là.
+syn-fr-35	mode	J'aimerais que tu viennes et que tu me {dis=>dises} la vérité.
+syn-fr-36	reprise	Ta voiture, je l'ai {vu=>vue} devant la mairie.
+syn-fr-37	reprise	Les clés ? Je les ai {laissé=>laissées} sur la table.
+syn-fr-38	reprise	Les garçons ? Je les ai vus au cinéma.
+syn-fr-39	reprise	Le manteau de ma sœur, je l'ai vu dans le couloir.
+syn-fr-40	perception	Les chanteuses que j'ai {entendu=>entendues} chanter sont connues.
+syn-fr-41	perception	Les chansons que j'ai entendu chanter sont connues.
+syn-fr-42	perception	Les chansons que j'ai {entendues=>entendu} chanter sont connues.
+syn-fr-43	perception	Les lettres que j'ai fait envoyer sont arrivées.
+syn-fr-44	rattachement	Une odeur de pain {chaude=>chaud} emplit la cuisine.
+syn-fr-45	rattachement	Une odeur de pain chaud emplit la cuisine.
+syn-fr-46	confusion	Tu {ma=>m'as} envoyé la photo.
+syn-fr-47	confusion	Ils {mon=>m'ont} répondu ce matin.
+syn-fr-48	confusion	Elle {la=>l'a} vu hier.
+syn-fr-49	confusion	Je me demande {qu'elle=>quelle} heure il est.
+syn-fr-50	confusion	{Quel=>Qu'elle} soit d'accord ou non, nous irons.
+syn-fr-51	confusion	Il viendra {peut être=>peut-être} avec ses enfants.
+syn-fr-52	confusion	Ce médicament peut être dangereux.
+syn-fr-53	confusion	La {plus part=>plupart} des élèves sont déjà ici.
+syn-fr-54	confusion	Je m'excuse {de le=>du} retard de mon courrier.
+syn-fr-55	confusion	Il est temps de le faire.
+syn-fr-56	confusion	J'ai rencontré {c'est=>ses} parents hier.
+syn-fr-57	confusion	Qu'en penses-tu ?
+syn-fr-58	confusion	{Qu'en=>Quand} penses-tu revenir au village ?
+syn-fr-59	confusion	Il aime les mets épicés.
+syn-fr-60	confusion	J'ai retrouvé mon invité à la gare.

@@ -294,7 +294,7 @@ int main(int argc, char *argv[])
     QCoreApplication app(argc, argv);
     app.setOrganizationName(u"panacee"_s);
     app.setApplicationName(u"panacee"_s); // même configuration que l'application
-    app.setApplicationVersion(u"0.1.0"_s);
+    app.setApplicationVersion(QString::fromLatin1(PANACEE_VERSION));
 
     QCommandLineParser parser;
     parser.setApplicationDescription(

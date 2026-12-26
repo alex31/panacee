@@ -110,6 +110,13 @@ private slots:
         m_w.reset();
     }
 
+    void updateButton()
+    {
+        auto *button = m_w->findChild<QPushButton *>(u"miseAJour"_s);
+        QVERIFY(button && button->isVisible() && button->isEnabled());
+        QVERIFY(button->toolTip().contains(u"GitHub"));
+    }
+
     void apiKeyFile()
     {
         QString error;

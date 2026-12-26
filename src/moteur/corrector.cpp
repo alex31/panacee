@@ -140,49 +140,26 @@ constexpr unsigned kNominal = 1u << Noun | 1u << Adj | 1u << Name;
 
 } // namespace
 
-// Enfants de chaque mot, dans l'ordre de la phrase.
-struct Corrector::Links {
-    std::vector<std::vector<int>> children;
-    explicit Links(const Sentence &s) : children(s.size())
-    {
-        for (size_t i = 0; i < s.size(); ++i)
-            if (s[i].head >= 0)
-                children[size_t(s[i].head)].push_back(int(i));
-    }
-};
-
 // Seul le prédicat qui reprend la phrase après une insertion profite d'une
 // deuxième lecture. Une faute à l'intérieur reste jugée dans sa proposition.
 struct Corrector::Readings {
     struct View { const Sentence &sentence; const Links &links; int index; };
-    struct Reduced {
-        Insertion insertion;
-        Sentence sentence;
-        Links links;
-        Reduced(Insertion r, const Sentence &s, const Parser &parser)
-            : insertion(r), sentence(r.without(s, parser)), links(sentence) {}
-    };
-
     const Sentence &original;
     Links full;
-    std::vector<Reduced> reduced;
+    std::vector<ReducedClause> reduced;
+    std::vector<Links> links;
 
-    Readings(const Sentence &s, const Lexicon &lexicon, const Parser &parser) : original(s), full(s)
+    Readings(const Sentence &s, const Lexicon &lexicon, const Parser &parser)
+        : original(s), full(s), reduced(reductions(s, lexicon, parser))
     {
-        for (const Insertion &r : insertions(s, lexicon, parser, Lang::French))
-            reduced.emplace_back(r, s, parser);
+        for (const auto &r : reduced) links.emplace_back(r.sentence);
     }
 
     View at(int i) const
     {
-        for (const auto &r : reduced) {
-            const int verb = r.insertion.verb;
-            if (i < verb || i > verb + 3) continue;
-            const int k = r.insertion.position(i), v = r.insertion.position(verb);
-            // Inclure le participe ou l'attribut d'un auxiliaire ou d'une copule.
-            if (i == verb || r.sentence[size_t(v)].head == k || original[size_t(verb)].head == i)
-                return {r.sentence, r.links, k};
-        }
+        for (size_t r = reduced.size(); r-- > 0;)
+            if (const int index = reduced[r].index[i]; index >= 0)
+                return {reduced[r].sentence, links[r], index};
         return {original, full, i};
     }
 };
@@ -197,6 +174,8 @@ struct Corrector::Context {
     uint8_t headGn = 0, headGnDet = 0;                   // nom que ce mot complète
     uint8_t detGn = 0, adjGn = 0;                        // déterminant et adjectif de ce mot
     bool objectAfter = false, undecided = false, objectClitic = false, objectSure = false;
+    uint8_t expectedGn = 0; // accord transmis par une chaîne de prédicats ou une coordination
+    bool perception = false; // l'antécédent est sujet ou objet de l'infinitif
     bool fronted = false; // COD antéposé confirmé par la forme de la relative
     uint8_t objectNear = 0; // COD d'après l'ordre des mots
     uint8_t objectGn = 0;                                // COD placé avant
@@ -300,6 +279,13 @@ int Corrector::moodAfter(const Sentence &s, int j) const
         return conjunction->second.empty() || conjunction->second == before ? 1 : 0;
     }
     static const std::unordered_set<std::string_view> worth = {"vaut", "vaudrait", "valait", "vaudra", "valût"};
+    if (o.lower == "quoi") return 1; // « quoi qu'il arrive »
+    if (o.form >= 0 && hasLemma(m_lexicon, o.form, {"aimer"})
+        && std::any_of(m_lexicon.begin(o.form), m_lexicon.end(o.form), [](const Analysis &a) { return a.modes & Cond; }))
+        return 1;
+    if ((before == "ne" || before == "n'") && hasLemma(m_lexicon, o.form, {"croire", "penser"})
+        && std::any_of(s.begin() + k + 1, s.begin() + j, [](const Token &t) { return t.lower == "pas"; }))
+        return 1;
     if (o.lower == "mieux" && worth.contains(before))
         return 1; // « il vaut mieux que »
     if (before == "si" || before == "tellement" || before == "aussi" || before == "plus" || before == "moins")
@@ -409,19 +395,39 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
             break;
     }
     if (!c.mood && m_ids.verbal[size_t(t.tag)] && !m_ids.participle[size_t(t.tag)] && t.tag != m_ids.infinitive) {
-        // Un long groupe nominal peut dépasser la fenêtre de mots. Le
-        // marqueur de la complétive est alors porté par le prédicat.
+        // La conjonction dépend du prédicat, même si un sujet long
+        // s'intercale. Dans une coordination sans nouveau marqueur, le
+        // second verbe hérite du mode du premier.
         int head = i;
         if (t.head >= 0 && (t.label == m_ids.cop || t.label == m_ids.auxTense || t.label == m_ids.auxPass || t.label == m_ids.aux))
             head = t.head;
-        if (const int mark = child(head, m_ids.mark); mark >= 0 && i - mark >= 8) {
-            const auto &w = s[size_t(mark)].lower;
-            if ((w == "que" || w == "qu'") && moodAfter(s, mark) == 1
-                && std::none_of(s.begin() + mark + 1, s.begin() + i, [&](const Token &o) {
-                    return o.tag == m_ids.punct || o.lower == "qui" || o.lower == "dont"
-                        || (m_ids.verbal[size_t(o.tag)] && !m_ids.participle[size_t(o.tag)]);
-                }))
-                c.mood = 1;
+        for (int step = 0; step < 5; ++step) {
+            const int mark = child(head, m_ids.mark);
+            if (mark >= 0 && mark < i) {
+                const auto &w = s[mark].lower;
+                const auto &role = m_parser.labels()[s[head].label];
+                if ((w == "que" || w == "qu'") && (role == u"ccomp" || role == u"advcl" || role == u"csubj")
+                    && moodAfter(s, mark) == 1) {
+                    c.mood = 1;
+                    opening = mix(s[mark].hash, word(mark - 1));
+                }
+                if (s[head].label != m_ids.conj || (w != "que" && w != "qu'")) break;
+            }
+            if (s[head].label != m_ids.conj || s[head].head < 0 || s[head].head >= head) break;
+            const int conjunction = child(head, m_ids.cc);
+            if (conjunction < 0 || (s[conjunction].lower != "et" && s[conjunction].lower != "ou")) break;
+            if (mark < 0 && child(head, m_ids.nsubj, m_ids.nsubjPass) >= 0) break;
+            // Une coordination peut être rattachée au recteur à tort.
+            // Le subjonctif non ambigu du premier conjoint lève le doute.
+            if (mark < 0 && conjunction > 0) {
+                const auto &prior = s[conjunction - 1];
+                const int intro = child(conjunction - 1, m_ids.mark);
+                if (intro >= 0 && moodAfter(s, intro) == 1 && prior.form >= 0
+                    && std::any_of(m_lexicon.begin(prior.form), m_lexicon.end(prior.form),
+                                    [](const Analysis &a) { return a.modes & SubjPres; }))
+                    c.mood = 1;
+            }
+            head = s[head].head;
         }
         if (!c.mood) c.mood = moodOfMain(s, i);
     }
@@ -436,6 +442,8 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
         }
         if (s[size_t(k)].tag == m_ids.propnTag) {
             own = gnOf(m_lexicon, s[size_t(k)].form, 1u << Name); // « Pierre » n'est pas une pierre
+            if (!(own & 12) || (own & 12) == 12)
+                if (const auto number = properNumber(s, k, m_parser)) own = number | (own & 3 ? own & 3 : Masc | Fem);
             return;
         }
         if (s[size_t(k)].lower == "chose" && k > 0 && s[size_t(k - 1)].lower == "quelque") {
@@ -484,19 +492,12 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
 
     // Le verbe principal porte le sujet, l'auxiliaire et la copule s'y rattachent.
     const bool helper = t.label == m_ids.aux || t.label == m_ids.auxPass || t.label == m_ids.auxTense || t.label == m_ids.cop;
-    const int governor = helper && t.head >= 0 ? t.head : i;
-    int holder = governor;
-    int subject = child(holder, m_ids.nsubj, m_ids.nsubjPass, m_ids.explSubj);
-    for (int hops = 0; subject < 0 && hops < 3 && s[size_t(holder)].label == m_ids.conj && s[size_t(holder)].head >= 0; ++hops) {
-        holder = s[size_t(holder)].head;
-        subject = child(holder, m_ids.nsubj, m_ids.nsubjPass, m_ids.explSubj);
-    }
-    const bool relative = s[size_t(holder)].label == m_ids.relcl && s[size_t(holder)].head >= 0;
+    const auto link = links.subject(s, i, m_lexicon, m_parser);
+    const int holder = link.holder, subject = link.head;
+    const bool relative = link.raw != subject;
     if (subject >= 0) {
-        c.subjectWord = s[size_t(subject)].hash;
-        c.subjectRole = uint64_t(s[size_t(subject)].tag) | uint64_t(subject < i) << 8;
-        if (s[size_t(subject)].lower == "qui" && relative)
-            subject = s[size_t(holder)].head;
+        c.subjectWord = s[link.raw].hash;
+        c.subjectRole = uint64_t(s[link.raw].tag) | uint64_t(link.raw < i) << 8;
         c.subject = subject;
         c.inverted = subject > i;
         const auto p = m_pronouns.find(s[size_t(subject)].lower);
@@ -563,6 +564,10 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
         c.auxiliary = 3;
         c.auxWord = s[size_t(a)].hash;
     }
+    if (!c.auxiliary && link.raised && t.head >= 0
+        && hasLemma(m_lexicon, s[t.head].form, {"sembler", "paraître", "devenir", "demeurer", "rester"})
+        && gnOf(m_lexicon, t.form, 1u << Adj | 1u << Verb))
+        c.auxiliary = 3;
     if (const int m = child(i, m_ids.mark, m_ids.xcase); m >= 0)
         c.markWord = s[size_t(m)].hash;
     for (int d : links.children[size_t(i)])
@@ -601,6 +606,11 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
             if (w == "les") c.objectNear = Plur | Masc | Fem;
             else if (w == "la") c.objectNear = Sing | Fem;
             else if (w == "l'") c.objectNear = Sing | Masc | Fem;
+            const uint8_t topic = s[aux - 1].referent;
+            if (topic && (w == "l'" || w == "les") && (topic & c.objectNear & 12)) {
+                c.objectGn = c.objectNear = topic;
+                c.objectClitic = true;
+            }
         }
         for (j = aux - 1; !c.objectNear && j > 0 && j > aux - 9; --j) {
             const Token &o = s[size_t(j)];
@@ -625,20 +635,42 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
             break;
         }
     }
+    const auto infinitiveAt = [&](int k) {
+        if (k >= n) return false;
+        if (s[k].tag == m_ids.infinitive) return true;
+        const int form = s[k].form;
+        return form >= 0 && std::all_of(m_lexicon.begin(form), m_lexicon.end(form), [](const Analysis &a) {
+            return a.pos == Verb && a.modes == Inf;
+        });
+    };
     if (c.auxiliary && c.auxiliary != 3 && i + 1 < n) {
         // Participe suivi d'un infinitif.
         int next = i + 1;
         while (next < n && next < i + 3 && !m_ids.verbal[size_t(s[size_t(next)].tag)] && s[size_t(next)].tag != m_ids.punct)
             ++next;
-        const bool infinitive = next < n && s[size_t(next)].tag == m_ids.infinitive;
+        const bool infinitive = infinitiveAt(next);
         if (infinitive && c.auxiliary == 1) {
             if (hasLemma(m_lexicon, t.form, {"faire"})) {
                 c.objectGn = c.objectNear = c.anyObject = 0; // toujours invariable
                 c.objectAfter = true;
             } else if (hasLemma(m_lexicon, t.form, kBeforeInfinitive)) {
-                c.objectGn = c.objectNear = c.anyObject = 0; // dépend du sens : on ne tranche pas
+                // « les chanteuses que j'ai entendues chanter » et
+                // « les chansons que j'ai entendu chanter ».
+                if (c.antecedent >= 0 && c.objectNear && !c.objectAfter
+                    && hasLemma(m_lexicon, t.form, {"voir", "entendre", "regarder", "écouter"})) {
+                    const int noun = s[c.antecedent].form, verb = s[next].form;
+                    const bool object = m_associations.object(m_lexicon, noun, verb);
+                    const bool agent = m_associations.person(m_lexicon, noun);
+                    if (object && !agent) {
+                        c.expectedGn = Masc | Sing;
+                    } else if (agent && !object && (valenceOf(m_lexicon, verb) & Intransitive)) {
+                        c.expectedGn = c.objectNear;
+                    }
+                    c.perception = c.expectedGn != 0;
+                }
+                c.objectGn = c.objectNear = c.anyObject = 0;
                 c.objectAfter = false;
-                c.undecided = true;
+                c.undecided = !c.perception;
             }
         }
     }
@@ -726,6 +758,31 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
         if (c.inverted)
             c.anyPersons = c.anySubject = 0;
     }
+    // « les travaux devraient être terminés », « elles semblent prêtes
+    // et disponibles ». Un autre sujet ou un COD interrompt la transmission.
+    const bool attribute = t.tag == m_parser.findTag(u"ADJ"_s) || m_ids.participle[t.tag]
+        || (link.raised && c.auxiliary == 3);
+    const bool conjunct = t.label == m_ids.conj && t.head >= 0 && t.head < i;
+    if (attribute && c.subject >= 0 && c.subject < i && !c.reflexive && !c.objectAfter && !c.inverted
+        && (c.auxiliary == 2 || c.auxiliary == 3 || (conjunct && link.holder != i
+            && child(link.holder, m_ids.cop, m_ids.auxPass) >= 0))) {
+        const auto gn = narrowed(c.subjectGn, c.subjectGnDet);
+        bool consistent = link.raised || c.coordinated || c.nearPersons == c.persons;
+        if (conjunct)
+            consistent = agreement(m_lexicon, s[t.head].form, gn, 1u << Adj | 1u << Verb) == 3;
+        if (a >= 0 && c.auxiliary == 2 && !link.raised && s[a].form >= 0) {
+            const int verb = s[a].form;
+            consistent = s[a].lower == "été" || std::any_of(m_lexicon.begin(verb), m_lexicon.end(verb), [&](const Analysis &v) {
+                return v.pos == Verb && (v.modes & Finite) && (v.persons & c.persons);
+            });
+        }
+        if (consistent && !quantity(subject) && child(subject, m_ids.nummod) < 0 && (gn & 12) && (gn & 3)
+            && s[c.subject].lower != "on" && s[c.subject].lower != "ce" && s[c.subject].lower != "c'"
+            && (c.subjectGnDet == 0 || (c.subjectGn & c.subjectGnDet & 12))
+            && (!c.coordinated || (gn & 3) == Fem) && (link.raised || conjunct || c.coordinated
+                || s[c.subject].tag != m_ids.propnTag))
+            c.expectedGn = gn;
+    }
     if (c.subject >= 0 && c.subject < i && m_pronouns.contains(s[size_t(c.subject)].lower))
         c.pronounSubject = i - c.subject <= 3 ? 2 : 1;
     // Un participe ou un infinitif n'a pas de personne ; un nom attribut (« est un bon début ») ne suit pas le sujet.
@@ -751,7 +808,6 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
                && std::any_of(m_lexicon.begin(s[size_t(after)].form), m_lexicon.end(s[size_t(after)].form), [](const Analysis &a) { return a.pos == Adv; })
                && !gnOf(m_lexicon, s[size_t(after)].form, 1u << Det))
             ++after;
-        const auto infinitiveAt = [&](int k) { return k < n && s[size_t(k)].tag == m_ids.infinitive; };
         const std::string next = after < n ? s[size_t(after)].lower : std::string();
         const bool governs = infinitiveAt(after) || ((next == "de" || next == "d'" || next == "à") && (infinitiveAt(after + 1) || infinitiveAt(after + 2)));
         if (governs && !clitic) { // « les valeurs que vous avez promis de défendre »
@@ -782,6 +838,9 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
                 && std::any_of(s.begin() + std::max(0, que - 6), s.begin() + std::max(0, que), [](const Token &o) { return o.lower == "des"; });
             c.objectSure = (valence & Transitive) && !hasLemma(m_lexicon, t.form, kOftenIntransitive) && !objectFollows && !governs
                 && (clitic || (clause != "ce" && !kNotAnObject.contains(clause) && !otherObject && !oneOf));
+            if (clitic && aux > 0 && !governs && !c.objectAfter && !c.reflexive
+                && s[aux - 1].referent && c.objectGn == s[aux - 1].referent)
+                c.fronted = true;
             // « Les lettres que mon père a écrites sont… ». L'analyseur
             // peut prendre « que » pour une conjonction et lui retirer son
             // rôle de COD. Exiger un antécédent sans ambiguïté et un sujet
@@ -802,6 +861,44 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
                     c.objectGn = c.anyObject = g;
                 }
             }
+        }
+    }
+    if (c.auxiliary == 1 && !c.objectGn && !c.objectNear && !c.reflexive && !c.undecided && !c.perception
+        && m_ids.participle[t.tag] && a >= 0 && a < i && (a == 0 || c.subject >= 0)
+        && hasLemma(m_lexicon, s[a].form, {"avoir"}) && !hasLemma(m_lexicon, t.form, {"être"})) {
+        // « Ils ont reçu leur commande », « Avez-vous reçu la lettre ? ».
+        // Un objet resté à droite ne peut commander l'accord.
+        const bool fronted = std::any_of(s.begin(), s.begin() + a, [&](const Token &o) {
+            return o.lower == "que" || o.lower == "qu'" || o.lower == "combien" || o.lower == "lesquelles"
+                || o.lower == "lesquels" || o.lower == "quelle" || o.lower == "quelles" || o.lower == "quels"
+                || o.label == m_ids.obj || o.tag == m_ids.punct;
+        });
+        const bool direct = a == 0 || c.subject == a - 1 || (a > 1 && c.subject == a - 2 && s[a - 1].lower == "n'");
+        if (!fronted && direct && std::all_of(s.begin() + a + 1, s.begin() + i, [&](const Token &o) {
+                return m_parser.tags()[o.tag] == u"ADV" || o.lower.starts_with("-");
+            }))
+            c.expectedGn = Masc | Sing;
+    }
+    // « Elle est plus grande que son frère mais moins forte ». La
+    // comparaison n'introduit pas de nouveau sujet pour le second adjectif.
+    if (i >= 5 && (s[i - 1].lower == "plus" || s[i - 1].lower == "moins" || s[i - 1].lower == "aussi")
+        && (s[i - 2].lower == "mais" || s[i - 2].lower == "et") && gnOf(m_lexicon, t.form, 1u << Adj)) {
+        for (int j = i - 3; j > 1 && j >= i - 14; --j) {
+            if (s[j].tag == m_ids.punct || m_ids.verbal[s[j].tag]) break;
+            if (s[j].lower != "que" && s[j].lower != "qu'") continue;
+            const int v = child(j - 1, m_ids.cop);
+            if (v < 0 || !isEtre(m_lexicon, s[v].form)) break;
+            const auto prior = links.subject(s, v, m_lexicon, m_parser);
+            if (prior.head < 0 || prior.head >= v) break;
+            uint8_t own = 0, byDet = 0;
+            nounGn(prior.head, own, byDet);
+            const auto gn = narrowed(own, byDet);
+            if (agreement(m_lexicon, s[j - 1].form, gn, 1u << Adj) == 3) {
+                c.expectedGn = c.subjectGn = gn;
+                c.subject = prior.head;
+                c.auxiliary = 3;
+            }
+            break;
         }
     }
     if (c.auxiliary == 0 && !c.objectNear && t.head >= 0 && t.head < i && i - t.head < 9 && t.tag != m_ids.noun
@@ -832,6 +929,52 @@ Corrector::Context Corrector::contextOf(const Sentence &s, const Links &links, i
         nounGn(t.head, c.headGn, c.headGnDet, t.head > i);
         c.coordinated = before;
         c.agreesWith = t.head;
+    }
+    if (attribute && c.auxiliary == 0 && t.head >= 0) {
+        // L'adjectif et le nom font partie du même groupe délimité
+        // par un déterminant compatible. Ne pas traiter les distributions
+        // du type « les langues française et anglaise ».
+        if (t.label == m_ids.amod && s[t.head].tag == m_ids.noun && std::abs(t.head - i) <= 2
+            && child(t.head, m_ids.det) >= 0 && s[t.head].label != m_ids.conj && child(i, m_ids.conj) < 0
+            && child(t.head, m_ids.conj) < 0 && child(t.head, m_ids.cop) < 0 && t.lower != "possible"
+            && std::none_of(s.begin() + std::min(t.head, i) + 1, s.begin() + std::max(t.head, i),
+                            [&](const Token &o) { return m_parser.tags()[o.tag] != u"ADV"; })) {
+            const int d = child(t.head, m_ids.det);
+            const uint8_t own = gnOf(m_lexicon, s[t.head].form, 1u << Noun);
+            const uint8_t det = gnOf(m_lexicon, s[d].form, 1u << Det);
+            if ((own & det & 3) && (own & det & 12) && d < std::min(i, t.head)
+                && !(d && s[d - 1].tag == m_ids.adp) && m_parser.labels()[s[t.head].label] != u"nmod"
+                && (t.head == i + 1 || i + 1 == n || (s[i + 1].tag != m_ids.noun && s[i + 1].lower != "et" && s[i + 1].lower != "ou")))
+                c.expectedGn = narrowed(own, det);
+        }
+        // « Une voiture et une moto bleus » : le pluriel écrit indique
+        // que l'adjectif porte sur les deux noms et non sur le dernier.
+        const int parent = s[t.head].head;
+        if (t.label == m_ids.amod && s[t.head].label == m_ids.conj && parent >= 0 && parent < t.head && t.head < i
+            && (gnOf(m_lexicon, t.form, kNominal) & 12) == Plur) {
+            uint8_t own = 0, byDet = 0;
+            nounGn(parent, own, byDet);
+            if (c.coordinated && (own & 12) == Plur && (own & 3) == Fem
+                && !(gnOf(m_lexicon, s[t.head].form, 1u << Noun) & Plur)) c.expectedGn = own;
+        }
+        if (t.label == m_ids.amod && t.head == i - 1 && parent >= 0 && parent < i - 2
+            && s[t.head].tag == m_ids.noun && s[parent].tag == m_ids.noun
+            && (s[i - 2].lower == "de" || s[i - 2].lower == "d'")
+            && m_associations.modifier(m_lexicon, s[t.head].form, t.form)
+            && !m_associations.modifier(m_lexicon, s[parent].form, t.form)) {
+            // Le rattachement et l'association lexicale doivent concorder.
+            const auto inner = gnOf(m_lexicon, s[t.head].form, 1u << Noun);
+            const auto outer = gnOf(m_lexicon, s[parent].form, 1u << Noun);
+            if ((inner & 12) == (outer & 12) && !(inner & outer & 3)) c.expectedGn = inner;
+        }
+        if (conjunct && s[t.head].label == m_ids.amod && parent >= 0 && s[parent].tag == m_ids.noun) {
+            uint8_t own = 0, byDet = 0;
+            nounGn(parent, own, byDet, true);
+            const auto groupGn = narrowed(own, byDet);
+            if (i - t.head <= 3 && t.head > parent && child(i, m_ids.cc) >= 0 && s[child(i, m_ids.cc)].lower == "et"
+                && agreement(m_lexicon, s[t.head].form, groupGn, 1u << Adj | 1u << Verb) == 3)
+                c.expectedGn = groupGn;
+        }
     }
     if (const int d = child(i, m_ids.det); d >= 0)
         c.detGn = gnOf(m_lexicon, s[size_t(d)].form, 1u << Det);
@@ -1158,6 +1301,27 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
         r.form = imposed;
         r.certain = true;
     }
+    if (c.perception && agreement(m_lexicon, written, c.expectedGn, 1u << Verb) == 3) return {};
+    if (c.expectedGn && !r.certain) {
+        const uint8_t own = gnOf(m_lexicon, written, 1u << Adj | 1u << Verb);
+        uint8_t target = c.expectedGn;
+        // « nous » indique le nombre mais ne dit rien du genre.
+        if ((target & 3) == 3) target &= uint8_t(own | 12);
+        if ((target & 12) == 12) target &= uint8_t(own | 3);
+        if (own && std::has_single_bit(unsigned(target & 3)) && std::has_single_bit(unsigned(target & 12))
+            && (own & target) != target) {
+            int match = -1;
+            for (const auto &[p, f] : ranking) {
+                if (kind(written, f) != Agreement || agreement(m_lexicon, f, target, 1u << Adj | 1u << Verb) != 3) continue;
+                if (match >= 0) { match = -1; break; }
+                match = f;
+            }
+            if (match >= 0) {
+                r.form = match;
+                r.certain = true;
+            }
+        }
+    }
     if (c.fronted && !r.certain) {
         // Ne pas substituer un infinitif à un participe déjà bien accordé.
         if (agreement(m_lexicon, written, c.objectGn, 1u << Verb) == 3)
@@ -1172,7 +1336,7 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
         // ne doit pas imposer une analyse dont le genre reste ambigu.
         const bool certainNumber = std::has_single_bit(unsigned(c.objectGn & (Sing | Plur)));
         const bool certainGender = std::has_single_bit(unsigned(c.objectGn & (Masc | Fem)));
-        if (match >= 0 && certainNumber && certainGender && (r.form == match || r.confidence < 0.9f)) {
+        if (match >= 0 && certainNumber && certainGender && (kind(written, r.form) == Agreement || r.confidence < 0.9f)) {
             r.form = match;
             r.certain = true;
         }
@@ -1200,24 +1364,85 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
                 r.certain = true;
             }
     }
+    // Les numéros de voirie sont exclus en amont par les exceptions
+    // d'adresse. Exiger un entier et le nom auquel il se rattache.
+    if (i > 0 && s[i - 1].text.toInt() >= 2 && s[i - 1].head == i && s[i - 1].label == m_ids.nummod
+        && s[i].tag == m_ids.noun && (gnOf(m_lexicon, written, 1u << Noun) & 12) == Sing) {
+        for (const auto &[p, f] : ranking)
+            if ((gnOf(m_lexicon, f, 1u << Noun) & 12) == Plur
+                && std::any_of(m_lexicon.begin(written), m_lexicon.end(written), [&](const Analysis &a) {
+                    return a.pos == Noun && std::any_of(m_lexicon.begin(f), m_lexicon.end(f), [&](const Analysis &b) {
+                        return b.pos == Noun && b.lemma == a.lemma;
+                    });
+                })) {
+                r.form = f;
+                r.certain = true;
+                break;
+            }
+    }
     // Pronom sujet collé au verbe : « tu leur portes » est juste, « je vous écrit » est faux, quoi qu'en dise l'arbre.
     uint8_t person = stuckSubject(s, i).first;
     if (const size_t t = size_t(s[size_t(i)].tag); !person && m_ids.verbal[t] && !m_ids.participle[t] && int(t) != m_ids.infinitive && int(t) != m_ids.present)
         person = clearSubject(s, i, m_lexicon, m_parser).persons;
+    if (!person && i > 0 && !c.auxiliary && !r.certain
+        && (m_ids.participle[c.tag] || m_parser.tags()[c.tag] == u"ADJ")
+        && std::any_of(m_lexicon.begin(written), m_lexicon.end(written), [](const Analysis &a) {
+            return a.pos == Verb && (a.modes & Pres);
+        }) && std::none_of(s.begin(), s.end(), [&](const Token &o) {
+            return m_parser.tags()[o.tag] == u"AUX" || m_parser.tags()[o.tag] == u"VERB";
+        })) {
+        // Sans verbe conjugué apparent, vérifier la lecture verbale de
+        // l'homographe en réanalysant le texte avec la flexion attendue.
+        const auto subject = clearSubject(s, i, m_lexicon, m_parser);
+        if (subject.persons && personAgreement(m_lexicon, written, subject.persons) == 2) {
+            const int candidate = inflectPerson(m_lexicon, written, subject.persons, true);
+            if (candidate >= 0) {
+                Sentence trial = s;
+                trial[i].set(QString::fromUtf8(m_lexicon.text(candidate).data()), m_lexicon);
+                m_parser.parse(trial);
+                if (trial[subject.head].head == i && trial[subject.head].label == m_ids.nsubj
+                    && m_parser.tags()[trial[i].tag] == u"VERB")
+                    person = subject.persons;
+            }
+        }
+    }
+    // « Je vous contact », « je t'appel » : le nom écrit ressemble
+    // à la forme verbale attendue, sans partager son lemme. Valider le
+    // verbe dérivé et la personne dans le lexique.
+    if (!r.certain && person && (person == 1 || person == 2 || person == 4) && !c.auxiliary
+        && s[i].lower.size() >= 4 && !c.mood && stuckSubject(s, i).first
+        && gnOf(m_lexicon, written, 1u << Noun)
+        && std::none_of(m_lexicon.begin(written), m_lexicon.end(written), [](const Analysis &a) { return a.pos != Noun; })) {
+        const auto infinitive = s[i].lower + "er";
+        const int base = m_lexicon.find(infinitive);
+        if (base >= 0)
+            for (auto v = m_lexicon.begin(base); v != m_lexicon.end(base); ++v) {
+                if (v->pos != Verb || !(v->modes & Inf) || m_lexicon.lemma(v->lemma) != infinitive) continue;
+                const auto [first, last] = m_lexicon.lemmaForms(v->lemma);
+                for (auto f = first; f != last; ++f) {
+                    if (m_lexicon.form(*f).frequency < 3 || !m_lexicon.text(*f).starts_with(s[i].lower)) continue;
+                    if (!std::any_of(m_lexicon.begin(*f), m_lexicon.end(*f), [&](const Analysis &a) {
+                        return a.lemma == v->lemma && (a.modes & Pres) && (a.persons & person);
+                    })) continue;
+                    r.form = *f;
+                    r.certain = true;
+                    break;
+                }
+            }
+    }
     const auto conjugated = [&](int form) {
         return std::any_of(m_lexicon.begin(form), m_lexicon.end(form),
                            [&](const Analysis &a) { return a.pos == Verb && (a.modes & Finite & ~Imper) && (a.persons & person); });
     };
     const bool agrees = person && conjugated(written);
     if (!r.certain && !agrees && c.mood != 1 && c.mood != 2) {
-        const uint8_t wanted = person ? person : c.coordinated || c.inverted ? 0
+        const uint8_t wanted = person ? person : c.coordinated ? 0
             : supportedSubject(s, c.subject, i, m_lexicon, m_parser);
         if (wanted && personAgreement(m_lexicon, written, wanted) == 2) {
             // « Ils prennent » peut être un subjonctif ou un indicatif.
             // Sans subordonnant, préférer « il prend » à « il prenne ».
-            const bool indicative = !c.mood && std::none_of(s.begin(), s.begin() + i, [](const Token &t) {
-                return t.lower == "que" || t.lower == "qu'" || t.lower == "qui";
-            });
+            const bool indicative = !c.mood && std::any_of(m_lexicon.begin(written), m_lexicon.end(written),
+                [](const Analysis &a) { return a.pos == Verb && (a.modes & (Pres | Imperf | Past | Fut | Cond)); });
             int candidate = inflectPerson(m_lexicon, written, wanted, indicative);
             if (candidate < 0 && person)
                 for (const auto &[p, f] : ranking)
@@ -1233,10 +1458,7 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
                     Sentence trial = s;
                     trial[size_t(i)].set(QString::fromUtf8(m_lexicon.text(candidate).data()), m_lexicon);
                     m_parser.parse(trial);
-                    const Token &head = trial[size_t(c.subject)];
-                    confirmed = (head.label == m_ids.nsubj || head.label == m_ids.nsubjPass)
-                        && (head.head == i || (head.head >= 0 && head.head == trial[size_t(i)].head))
-                        && supportedSubject(trial, c.subject, i, m_lexicon, m_parser) == wanted;
+                    confirmed = supportedSubject(trial, c.subject, i, m_lexicon, m_parser) == wanted;
                 }
                 if (confirmed) {
                     r.form = candidate;
@@ -1276,6 +1498,9 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
                 r.confidence = 0;
         }
     }
+    if (k == Agreement && c.undecided && c.auxiliary == 1) return {};
+    if (k == Person && i >= 3 && s[i - 1].lower == "ne" && (s[i - 2].lower == "toi" || s[i - 2].lower == "moi")
+        && s[i - 3].lower == "ni") return {};
     if (k == NounNumber && i > 0 && s[size_t(i - 1)].lower == "leur" && pluralNoun(i))
         r.confidence = 0, r.certain = false;
     r.ranking = std::move(ranking);
@@ -1294,65 +1519,55 @@ float Corrector::threshold(uint32_t pattern) const
     return it == m_thresholds.end() ? 0.99f : it->second;
 }
 
-Corrector::Choice Corrector::choose(const Sentence &s, int i) const { return choose(s, Links(s), i); }
+Corrector::Choice Corrector::choose(const Sentence &s, int i) const
+{
+    const Readings readings(s, m_lexicon, m_parser);
+    const auto view = readings.at(i);
+    return choose(view.sentence, view.links, view.index);
+}
+
+std::vector<Corrector::Choice> Corrector::choices(const Sentence &s, const Sentence *changed) const
+{
+    const Readings readings(s, m_lexicon, m_parser);
+    std::vector<Choice> out(s.size());
+    for (int i = 0; i < int(s.size()); ++i) {
+        if ((changed && s[i].form == (*changed)[i].form) || !eligible(s, i)) continue;
+        const auto view = readings.at(i);
+        out[i] = choose(view.sentence, view.links, view.index);
+    }
+    return out;
+}
 
 // --- Orthographe ------------------------------------------------------------
-
-// Distance d'édition où les fautes courantes (accent, lettre doublée, lettres
-// inversées) coûtent moins cher.
-static float distance(const QString &a, const QString &b, float limit)
-{
-    const int n = int(a.size()), m = int(b.size());
-    if (std::abs(n - m) > 2 || m > 40)
-        return 99;
-    static const auto base = [](QChar c) {
-        const QString d = c.decomposition();
-        return d.isEmpty() ? c : d[0];
-    };
-    float rows[3][42];
-    float *before = rows[0], *prev = rows[1], *cur = rows[2];
-    for (int j = 0; j <= m; ++j)
-        prev[j] = float(j);
-    for (int i = 1; i <= n; ++i) {
-        cur[0] = float(i);
-        float least = cur[0];
-        for (int j = 1; j <= m; ++j) {
-            const QChar x = a[i - 1], y = b[j - 1];
-            const float change = x == y ? 0 : base(x) == base(y) ? 0.3f : 1;
-            const float drop = i > 1 && a[i - 2] == x ? 0.4f : 1, insert = j > 1 && b[j - 2] == y ? 0.4f : 1;
-            cur[j] = std::min({prev[j - 1] + change, prev[j] + drop, cur[j - 1] + insert});
-            if (i > 1 && j > 1 && x == b[j - 2] && a[i - 2] == y)
-                cur[j] = std::min(cur[j], before[j - 2] + 0.7f);
-            least = std::min(least, cur[j]);
-        }
-        if (least > limit)
-            return 99;
-        std::swap(before, prev);
-        std::swap(prev, cur);
-    }
-    return prev[m];
-}
 
 std::vector<std::pair<float, int>> Corrector::spelling(const Sentence &s, const Links &links, int i) const
 {
     const QString w = QString::fromStdString(s[size_t(i)].lower);
     const Context c = contextOf(s, links, i);
-    std::vector<std::pair<float, int>> out;
-    const float limit = w.size() <= 4 ? 1.0f : 2.0f;
-    for (int f = 0; f < m_lexicon.size(); ++f) {
-        const int frequency = m_lexicon.form(f).frequency;
-        const std::string_view t = m_lexicon.text(f);
-        if (frequency < 2 || t.size() > s[size_t(i)].lower.size() + 5 || t.size() + 5 < s[size_t(i)].lower.size())
-            continue;
-        const float d = distance(w, QString::fromUtf8(t.data(), qsizetype(t.size())), limit);
-        if (d <= limit)
-            out.push_back({-3.5f * d + 0.6f * float(frequency), f});
-    }
+    auto out = m_spelling.nearby(w, w.size() <= 4 ? 1.f : 2.f);
+    for (auto &[cost, f] : out)
+        cost = -3.5f * cost + 0.6f * float(m_lexicon.form(f).frequency);
     const size_t keep = std::min<size_t>(out.size(), 60);
     std::partial_sort(out.begin(), out.begin() + long(keep), out.end(), std::greater<>());
     out.resize(keep);
-    for (auto &[x, f] : out)
+    // Après un sujet certain, privilégier les terminaisons compatibles
+    // pour les mots inconnus (« nous recevont », « toi et moi devont »).
+    uint8_t person = stuckSubject(s, i).first;
+    if (!person && i && (s[i - 1].lower == "nous" || s[i - 1].lower == "vous")
+        && (i == 1 || s[i - 1].label == m_ids.nsubj)) person = s[i - 1].lower == "nous" ? 8 : 16;
+    if (i >= 3 && s[i - 2].lower == "et" && s[i - 1].lower == "moi") person = 8;
+    for (auto &[x, f] : out) {
         x += score(c, f, -1);
+        if (!person) continue;
+        const auto expected = [&](const Analysis &a) {
+            return a.pos == Verb && (a.modes & (Pres | Imperf | Cond | Fut)) && (a.persons & person);
+        };
+        if (std::any_of(m_lexicon.begin(f), m_lexicon.end(f), expected)) {
+            x += 2;
+            if (person == 8 && s[i].lower.ends_with("ont")
+                && m_lexicon.text(f) == s[i].lower.substr(0, s[i].lower.size() - 1) + "s") x += 12;
+        }
+    }
     std::sort(out.begin(), out.end(), std::greater<>());
     if (out.size() > 6)
         out.resize(6);
@@ -1409,6 +1624,10 @@ void Corrector::explain(const Sentence &s, const Links &links, int i, int form, 
     } else if (c.auxiliary >= 2 && c.subject >= 0 && better(c.subjectGn, adjectival)) {
         f.explanation = tr(c.auxiliary == 3 ? "L'attribut s'accorde avec le sujet, « %1 »."
                                             : "Avec « être », le participe passé s'accorde avec le sujet, « %1 ».").arg(name(c.subject));
+    } else if (c.perception) {
+        f.explanation = c.expectedGn == (Masc | Sing)
+            ? tr("L'antécédent est l'objet de l'infinitif. Le participe reste invariable.")
+            : tr("L'antécédent accomplit l'action de l'infinitif. Le participe s'accorde avec lui.");
     } else if (c.auxiliary == 1 && better(c.objectGn, adjectival)) {
         f.explanation = c.antecedent >= 0
             ? tr("Avec « avoir », le participe s'accorde avec le complément direct placé avant, « %1 ».").arg(name(c.antecedent))
@@ -1589,6 +1808,27 @@ static bool attached(const QString &text, const Token &t)
     return t.text[0].isUpper() && title.match(text.mid(std::max(0, t.start - 6), std::min(6, t.start))).hasMatch();
 }
 
+// « Les clés ? Je les ai laissées ici. » Un seul nom, avec son
+// déterminant, dans un groupe isolé. Un complément ou une coordination
+// rendrait la référence incertaine.
+static uint8_t topicGn(const Sentence &s, int end, const Lexicon &lexicon, const Parser &parser)
+{
+    if (end < 2 || end > 6) return 0;
+    const auto tag = [&](int k) -> const QString & { return parser.tags()[s[k].tag]; };
+    if (tag(0) != u"DET") return 0;
+    uint8_t gn = gnOf(lexicon, s[0].form, 1u << Det);
+    bool noun = false;
+    for (int k = 1; k < end; ++k) {
+        if (tag(k) == u"NOUN" && !noun) {
+            noun = true;
+            gn &= gnOf(lexicon, s[k].form, 1u << Noun);
+        } else if (tag(k) != u"ADJ") {
+            return 0;
+        }
+    }
+    return noun && std::has_single_bit(unsigned(gn & 3)) && std::has_single_bit(unsigned(gn & 12)) ? gn : 0;
+}
+
 std::vector<Finding> Corrector::check(const QString &text) const
 {
     std::vector<Finding> out;
@@ -1596,6 +1836,8 @@ std::vector<Finding> Corrector::check(const QString &text) const
         const std::string_view w = m_lexicon.text(form);
         return QString::fromUtf8(w.data(), qsizetype(w.size()));
     };
+    uint8_t previousTopic = 0;
+    int previousEnd = 0;
     for (const Sentence &original : tokenize(text, m_lexicon)) {
         Sentence s = original;
         const int n = int(s.size());
@@ -1614,6 +1856,19 @@ std::vector<Finding> Corrector::check(const QString &text) const
                     f.alternatives << w;
         };
         m_parser.parse(s);
+        // N'utiliser que le tout premier pronom objet après le groupe.
+        uint8_t topic = QStringView(text).mid(previousEnd, s.front().start - previousEnd).contains(u'\n') ? 0 : previousTopic;
+        previousTopic = s.back().lower == "?" || s.back().lower == "!" ? topicGn(s, n - 1, m_lexicon, m_parser) : 0;
+        previousEnd = s.back().start + int(s.back().text.size());
+        for (int k = 0; k + 1 < n && k <= 11; ++k) {
+            if (s[k].lower == ",") topic = topicGn(s, k, m_lexicon, m_parser);
+            if (topic && (s[k].lower == "l'" || s[k].lower == "les")
+                && hasLemma(m_lexicon, s[k + 1].form, {"avoir"})) {
+                s[k].referent = topic;
+                break;
+            }
+            if (m_ids.verbal[s[k].tag] || (topic && (s[k].tag == m_ids.noun || s[k].tag == m_ids.propn))) break;
+        }
         // D'abord l'orthographe, dont le reste dépend.
         bool changed = false;
         {
@@ -1643,7 +1898,7 @@ std::vector<Finding> Corrector::check(const QString &text) const
                     // En tête de phrase, un nom propre et un mot mal écrit se ressemblent : il faut être tout près d'un mot courant.
                     if (options.empty() || t.text.size() < 5 || m_lexicon.form(options[0].second).frequency < 4
                         || std::all_of(m_lexicon.begin(options[0].second), m_lexicon.end(options[0].second), [](const Analysis &a) { return a.pos == Name; })
-                        || distance(QString::fromStdString(t.lower), utf(options[0].second), 3) > (t.text.size() > 6 ? 1.01f : 0.71f))
+                        || SpellingIndex::distance(QString::fromStdString(t.lower), utf(options[0].second), 3) > (t.text.size() > 6 ? 1.01f : 0.71f))
                         continue;
                 }
                 Finding &f = found[size_t(i)];
@@ -1655,7 +1910,7 @@ std::vector<Finding> Corrector::check(const QString &text) const
                     record(i, options[0].second, 1, options, -1e9f);
                     std::vector<std::pair<float, int>> odds = options;
                     softmax(odds);
-                    const float d = distance(QString::fromStdString(t.lower), utf(options[0].second), 3);
+                    const float d = SpellingIndex::distance(QString::fromStdString(t.lower), utf(options[0].second), 3);
                     const bool strange = (i > 0 && s[size_t(i - 1)].form < 0 && s[size_t(i - 1)].text[0].isLetter())
                         || (i + 1 < n && s[size_t(i + 1)].form < 0 && s[size_t(i + 1)].text[0].isLetter());
                     if (t.text.size() < 4 ? d > 0.5f : d > 1.35f || odds[0].first < 0.4f || (strange && d > 0.5f)) {
@@ -1677,19 +1932,30 @@ std::vector<Finding> Corrector::check(const QString &text) const
                 m_parser.parse(s);
             }
         }
-        // « il ma dit » : l'analyseur y voit un auxiliaire, donc « m'a ».
-        for (int i = 0; i + 1 < n; ++i) {
+        // « il ma dit » : le déterminant cache un pronom et un auxiliaire.
+        // Un sujet et un participe sont indispensables (« il a pris ma clé »).
+        for (int i = 1; i + 1 < n; ++i) {
             static const std::unordered_map<std::string, std::pair<QString, const char *>> glued = {
-                {"ma", {u"m'a"_s, "a"}}, {"ta", {u"t'a"_s, "a"}}, {"mon", {u"m'ont"_s, "ont"}}, {"ton", {u"t'ont"_s, "ont"}}};
+                {"ma", {u"m'a"_s, "a"}}, {"ta", {u"t'a"_s, "a"}}, {"la", {u"l'a"_s, "a"}},
+                {"mon", {u"m'ont"_s, "ont"}}, {"ton", {u"t'ont"_s, "ont"}}};
             const auto g = glued.find(s[size_t(i)].lower);
             const Token &t = s[size_t(i)];
-            if (g == glued.end() || !m_ids.verbal[size_t(t.tag)])
-                continue;
+            if (g == glued.end()) continue;
+            const auto &before = s[size_t(i - 1)];
+            const bool pronoun = m_pronouns.contains(before.lower) && before.lower != "ce";
+            if (!pronoun && before.tag != m_ids.noun && before.tag != m_ids.propn) continue;
             int next = i + 1; // le participe, après un adverbe éventuel
-            if (next + 1 < n && !m_ids.participle[size_t(s[size_t(next)].tag)])
+            if (next + 1 < n && m_parser.tags()[s[size_t(next)].tag] == u"ADV")
                 ++next;
-            if (!m_ids.participle[size_t(s[size_t(next)].tag)])
-                continue;
+            const int form = s[size_t(next)].form;
+            if (form < 0) continue;
+            bool participle = false, noun = false, finite = false;
+            for (auto a = m_lexicon.begin(form); a != m_lexicon.end(form); ++a) {
+                participle |= a->pos == Verb && (a->modes & PastPart);
+                noun |= a->pos == Noun;
+                finite |= a->pos == Verb && (a->modes & Finite);
+            }
+            if (!participle || (noun && !pronoun) || (t.lower == "la" && (!pronoun || (finite && s[next].lower != "dit")))) continue;
             Finding &f = found[size_t(i)];
             f.start = t.start;
             f.length = int(t.text.size());
@@ -1752,7 +2018,7 @@ std::vector<Finding> Corrector::check(const QString &text) const
 
 // --- Entraînement -----------------------------------------------------------
 
-void Corrector::train(const std::vector<QString> &sentences, int epochs, double errorRate, int threads, double dropout)
+void Corrector::train(const std::vector<TrainingText> &sentences, int epochs, double errorRate, int threads, double dropout)
 {
     resolveIds();
     m_weights.assign(size_t(1) << (64 - m_shift), 0);
@@ -1761,88 +2027,103 @@ void Corrector::train(const std::vector<QString> &sentences, int epochs, double 
     constexpr int seenBits = 28;
     constexpr float rate = 0.3f;
     m_seen.assign(size_t(1) << seenBits, 0);
-    // Les fils se marchent dessus et la fin du corpus marque trop : on garde la moyenne des poids
-    // relevés au long du dernier passage, bien plus stable d'un entraînement à l'autre.
+    // Chaque phrase est analysée en parallèle. Appliquer les gradients
+    // dans l'ordre du corpus rend le résultat indépendant du nombre de
+    // fils et évite les écritures concurrentes sur les mêmes poids.
+    struct Example { Context context; int written, right; uint64_t hidden; };
     constexpr int kParts = 12, kAveraged = 8;
+    constexpr size_t batch = 8192;
     std::vector<float> sums(m_weights.size(), 0);
+    std::vector<std::array<uint64_t, kMax>> f;
+    std::vector<int> counts;
+    std::vector<float> p;
     for (int step = 0; step < epochs * kParts; ++step) {
         const size_t part = size_t(step % kParts), end = sentences.size() * (part + 1) / kParts;
-        std::atomic<size_t> next{sentences.size() * part / kParts};
-        const auto work = [&](int id) { // sans verrou, à la façon de Hogwild
-            std::mt19937 random(unsigned(step * 1000 + id));
-            std::vector<std::array<uint64_t, kMax>> f(64); // au plus 41 confusions par mot
-            std::vector<int> counts(64);
-            std::uniform_real_distribution<double> unit(0, 1);
-            std::vector<float> p(64);
-            for (size_t block; (block = next.fetch_add(200)) < end;)
-                for (size_t k = block; k < std::min(block + 200, end); ++k)
-                    for (const Sentence &gold : tokenize(sentences[k], m_lexicon)) {
-                        if (gold.size() > 70)
-                            continue;
-                        Sentence s = gold;
-                        corrupt(s, m_lexicon, m_confusions, errorRate, random);
+        for (size_t first = sentences.size() * part / kParts; first < end; first += batch) {
+            const size_t stop = std::min(first + batch, end);
+            std::vector<std::vector<Example>> examples(stop - first);
+            std::atomic<size_t> next{first};
+            const auto work = [&] {
+                std::uniform_real_distribution<double> unit(0, 1);
+                for (size_t k; (k = next.fetch_add(1)) < stop;) {
+                    std::mt19937 random(unsigned(mix(step, k)));
+                    const auto &text = sentences[k];
+                    const auto clean = tokenize(text.clean, m_lexicon);
+                    const auto noisy = tokenize(text.noisy, m_lexicon);
+                    if (!text.noisy.isEmpty() && noisy.size() != clean.size()) continue;
+                    for (size_t j = 0; j < clean.size(); ++j) {
+                        const Sentence &gold = clean[j];
+                        if (gold.size() > 70) continue;
+                        Sentence s = text.noisy.isEmpty() ? gold : noisy[j];
+                        if (s.size() != gold.size()) continue;
+                        if (text.noisy.isEmpty()) corrupt(s, m_lexicon, m_confusions, errorRate, random);
                         m_parser.parse(s);
-                        const Links links(s);
+                        const Readings readings(s, m_lexicon, m_parser);
                         for (int i = 0; i < int(s.size()); ++i) {
-                            if (!eligible(s, i))
-                                continue;
-                            const auto &options = m_confusions.of(s[size_t(i)].form);
-                            const int right = gold[size_t(i)].form;
-                            const Context c = contextOf(s, links, i);
-                            // On cache souvent une partie des mots voisins : sinon le modèle retient les
-                            // phrases par cœur au lieu d'apprendre les accords.
+                            if (!eligible(s, i) || (!text.noisy.isEmpty() && s[i].form == gold[i].form)) continue;
+                            const auto view = readings.at(i);
+                            const auto c = contextOf(view.sentence, view.links, view.index);
+                            // Masquer parfois le vocabulaire pour apprendre les accords.
                             uint64_t hidden = 0;
-                            const double draw = unit(random);
-                            for (int k = 0; k < c.count; ++k) {
-                                if (draw < dropout && aboutWords(k))
-                                    hidden |= 3ull << (kFirstGram + 2 * k);
-                            }
-                            int good = -1;
-                            float top = -1e30f, total = 0;
-                            const int m = int(options.size());
-                            for (int o = 0; o < m; ++o) {
-                                if (options[size_t(o)] == right) good = o;
-                                counts[size_t(o)] = features(c, options[size_t(o)], s[size_t(i)].form, f[size_t(o)].data());
-                                for (int q = kFirstGram; q < kFirstGram + 2 * c.count; ++q)
-                                    if (hidden >> q & 1)
-                                        f[size_t(o)][size_t(q)] = kHidden;
-                                for (int q = 0; q < counts[size_t(o)]; ++q) {
-                                    uint8_t &seen = m_seen[size_t(f[size_t(o)][size_t(q)] * 0xd6e8feb86659fd93ull >> (64 - seenBits))];
-                                    if (seen < 6) {
-                                        ++seen;
-                                        f[size_t(o)][size_t(q)] = kHidden;
-                                    }
-                                }
-                                float x = 0;
-                                for (int q = 0; q < counts[size_t(o)]; ++q)
-                                    if (f[size_t(o)][size_t(q)] != kHidden)
-                                        x += m_weights[slot(f[size_t(o)][size_t(q)])];
-                                p[size_t(o)] = x;
-                                top = std::max(top, x);
-                            }
-                            if (good < 0)
-                                continue;
-                            for (int o = 0; o < m; ++o)
-                                total += p[size_t(o)] = std::exp(p[size_t(o)] - top);
-                            for (int o = 0; o < m; ++o) {
-                                const float g = (o == good ? 1.f : 0.f) - p[size_t(o)] / total;
-                                if (std::abs(g) < 0.002f)
-                                    continue;
-                                for (int q = 0; q < counts[size_t(o)]; ++q) {
-                                    if (f[size_t(o)][size_t(q)] == kHidden)
-                                        continue;
-                                    const size_t w = slot(f[size_t(o)][size_t(q)]);
-                                    m_squares[w] += g * g;
-                                    m_weights[w] += rate * g / std::sqrt(m_squares[w]);
-                                }
-                            }
+                            if (unit(random) < dropout)
+                                for (int g = 0; g < c.count; ++g)
+                                    if (aboutWords(g)) hidden |= 3ull << (kFirstGram + 2 * g);
+                            examples[k - first].push_back({c, s[i].form, gold[i].form, hidden});
                         }
                     }
-        };
-        std::vector<std::jthread> pool;
-        for (int id = 0; id < threads; ++id)
-            pool.emplace_back(work, id);
-        pool.clear(); // attend la fin
+                }
+            };
+            std::vector<std::jthread> pool;
+            for (int id = 0; id < threads; ++id) pool.emplace_back(work);
+            pool.clear();
+            for (const auto &sentence : examples) {
+                for (const auto &[c, written, right, hidden] : sentence) {
+                    const auto &options = m_confusions.of(written);
+                    f.resize(options.size());
+                    counts.resize(options.size());
+                    p.resize(options.size());
+                    int good = -1;
+                    float top = -1e30f, total = 0;
+                    const int m = int(options.size());
+                    for (int o = 0; o < m; ++o) {
+                        if (options[size_t(o)] == right) good = o;
+                        counts[size_t(o)] = features(c, options[size_t(o)], written, f[size_t(o)].data());
+                        for (int q = kFirstGram; q < kFirstGram + 2 * c.count; ++q)
+                            if (hidden >> q & 1)
+                                f[size_t(o)][size_t(q)] = kHidden;
+                        for (int q = 0; q < counts[size_t(o)]; ++q) {
+                            uint8_t &seen = m_seen[size_t(f[size_t(o)][size_t(q)] * 0xd6e8feb86659fd93ull >> (64 - seenBits))];
+                            if (seen < 6) {
+                                ++seen;
+                                f[size_t(o)][size_t(q)] = kHidden;
+                            }
+                        }
+                        float x = 0;
+                        for (int q = 0; q < counts[size_t(o)]; ++q)
+                            if (f[size_t(o)][size_t(q)] != kHidden)
+                                x += m_weights[slot(f[size_t(o)][size_t(q)])];
+                        p[size_t(o)] = x;
+                        top = std::max(top, x);
+                    }
+                    if (good < 0)
+                        continue;
+                    for (int o = 0; o < m; ++o)
+                        total += p[size_t(o)] = std::exp(p[size_t(o)] - top);
+                    for (int o = 0; o < m; ++o) {
+                        const float g = (o == good ? 1.f : 0.f) - p[size_t(o)] / total;
+                        if (std::abs(g) < 0.002f)
+                            continue;
+                        for (int q = 0; q < counts[size_t(o)]; ++q) {
+                            if (f[size_t(o)][size_t(q)] == kHidden)
+                                continue;
+                            const size_t w = slot(f[size_t(o)][size_t(q)]);
+                            m_squares[w] += g * g;
+                            m_weights[w] += rate * g / std::sqrt(m_squares[w]);
+                        }
+                    }
+                }
+            }
+        }
         if (step >= epochs * kParts - kAveraged)
             for (size_t w = 0; w < sums.size(); ++w)
                 sums[w] += m_weights[w] / kAveraged;

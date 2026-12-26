@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
-#include "parser.h"
+#include "associations.h"
+#include "subject.h"
+#include "spelling.h"
 #include "words.h"
 #include <functional>
 #include <string>
@@ -30,6 +32,8 @@ public:
     struct Choice { int form = -1; float confidence = 0; float written = 1; uint32_t pattern = 0; bool certain = false; std::vector<std::pair<float, int>> ranking; };
     // Meilleure forme pour le mot i d'une phrase déjà analysée.
     Choice choose(const Sentence &s, int i) const;
+    std::vector<Choice> choices(const Sentence &s, const Sentence *changed = nullptr) const;
+    void loadAssociations(const QByteArray &data) { m_associations.load(data); }
     void setKnownWords(const Words *words) { m_known = words; }
     bool eligible(const Sentence &s, int i) const;
     std::vector<Finding> check(const QString &text) const;
@@ -46,7 +50,8 @@ public:
     Kind kind(int written, int candidate) const;
     bool accepts(const Choice &c) const { return c.form >= 0 && (c.certain || c.confidence > threshold(c.pattern)); }
 
-    void train(const std::vector<QString> &sentences, int epochs, double errorRate, int threads, double dropout = 0);
+    struct TrainingText { QString clean, noisy; };
+    void train(const std::vector<TrainingText> &sentences, int epochs, double errorRate, int threads, double dropout = 0);
     void prune(float smallest);
     // Un seuil par situation (type de faute et indices) ; à défaut, celui de sa famille.
     static uint32_t similar(uint32_t pattern) { return pattern | 0xffff00u; } // même nombre d'indices
@@ -58,7 +63,6 @@ public:
     bool load(const QByteArray &in, qsizetype &pos);
 
 private:
-    struct Links;
     struct Context;
     struct Readings;
     int imposedMood(const Context &c, int written, const std::vector<std::pair<float, int>> &ranking) const;
@@ -84,6 +88,8 @@ private:
     std::vector<int8_t> m_packed;
     float m_unit = 1;
     std::unordered_map<uint32_t, float> m_thresholds;
+    Associations m_associations;
+    SpellingIndex m_spelling{m_lexicon};
     const Words *m_known = nullptr;
     int m_shift = 64 - 25;
     struct {

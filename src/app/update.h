@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+#include <QCryptographicHash>
+#include <QFile>
+#include <QNetworkAccessManager>
+#include <QPointer>
+#include <QTemporaryDir>
+#include <memory>
+
+class QWidget;
+
+namespace Update {
+
+struct Package {
+    QString name, architecture, version, fileName;
+    QUrl url;
+    qint64 size = 0;
+    QByteArray sha256;
+};
+
+struct Release {
+    QString version;
+    QList<Package> packages;
+    qint64 size() const;
+};
+
+QString architecture();
+Release parse(const QByteArray &json, const QString &installed, const QString &arch, QString *error);
+bool packageMatches(const Package &package, const QString &path);
+QStringList installArguments(const QStringList &files);
+
+// Une consultation à la demande. Le téléchargement ne commence qu'après
+// confirmation. Les fichiers restent disponibles pendant la vie de la session.
+class Session final : public QObject {
+    Q_OBJECT
+public:
+    explicit Session(QNetworkAccessManager &network);
+    ~Session() override;
+    void check(const QString &installed, const QString &arch);
+    void download();
+    const Release &release() const { return m_release; }
+
+signals:
+    void checked();
+    void failed(const QString &message);
+    void progress(qint64 bytes, qint64 total);
+    void ready(const QStringList &files);
+
+private:
+    void request(const QUrl &url, int redirects = 0);
+    void next();
+    void consume();
+    void fail(const QString &message);
+    void stop();
+
+    QNetworkAccessManager &m_network;
+    QPointer<QNetworkReply> m_reply;
+    QString m_installed, m_arch;
+    QByteArray m_json;
+    Release m_release;
+    std::unique_ptr<QTemporaryDir> m_directory;
+    QFile m_output;
+    QCryptographicHash m_hash{QCryptographicHash::Sha256};
+    QStringList m_files;
+    qint64 m_completed = 0;
+    int m_index = -1;
+};
+
+void showDialog(QWidget *parent);
+
+} // namespace Update

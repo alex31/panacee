@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "rules.h"
+#include "usage.h"
 #include <memory>
 
 namespace Moteur {
@@ -17,6 +18,8 @@ public:
 private:
     English() = default;
     Lexicon m_lexicon;
+    std::unique_ptr<Usage> m_usage;
+    Words m_words;
     Parser m_parser{m_lexicon, Lang::English};
     Rules m_rules{m_lexicon, m_parser, Lang::English};
 };

@@ -28,6 +28,7 @@ struct Token {
     int tag = 0;        // nature décidée par l'analyseur
     int head = -1;      // -1 : racine
     int label = 0;
+    uint8_t referent = 0; // genre et nombre d’un antécédent local non ambigu
 
     void set(const QString &t, const Lexicon &lexicon);
 };

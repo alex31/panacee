@@ -5,3 +5,12 @@ CMakeUserPresets.json
 .claude/
 data/dico/
 __pycache__/
+/dist/
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/panacee/
+/debian/panacee-data/
+/debian/tmp/

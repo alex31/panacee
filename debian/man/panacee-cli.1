@@ -1,0 +1,45 @@
+.TH PANACEE-CLI 1 "Décembre 2026" "Panacée"
+.SH NOM
+panacee-cli \- corriger des textes et évaluer les moteurs de Panacée en ligne de commande
+.SH SYNOPSIS
+.B panacee-cli check
+.RI [ options ] " fichier"
+.br
+.B panacee-cli style
+.RB [ \-\-json ]
+.I fichier
+.br
+.B panacee-cli bench
+.RI [ options ] " corpus..."
+.br
+.B panacee-cli texte
+.I corpus...
+.SH DESCRIPTION
+La commande check propose des corrections. Le chemin \- lit l'entrée standard.
+La commande style relève les problèmes de typographie et de style en français.
+La commande bench évalue des corpus TSV annotés. La commande texte affiche le texte sans annotations.
+.SH OPTIONS
+.TP
+.BI \-\-moteur " nom"
+Le moteur local (par défaut) ajoute Grammalecte au moteur maison pour le français.
+Les autres choix sont maison, grammalecte et ia.
+.TP
+.B \-\-json
+Écrire le résultat de check ou style en JSON.
+.TP
+.BI \-\-out " fichier"
+Enregistrer les réponses du banc.
+.TP
+.BI \-\-replay " fichier"
+Rejouer les réponses enregistrées, sans appel au moteur.
+.TP
+.BR \-h ", " \-\-help
+Afficher les options, y compris celles réservées aux modèles d'IA.
+.SH EXEMPLE
+.EX
+panacee-cli check \-\-moteur local lettre.txt
+.EE
+.SH CONFIDENTIALITÉ
+Le moteur ia transmet le texte à OpenAI et utilise la clé de l'application.
+.SH VOIR AUSSI
+.BR panacee (1)

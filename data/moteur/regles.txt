@@ -701,6 +701,7 @@ ni-impératif : ^ [ ni ] v:#imper&@VERB|NOUN|ADJ pas|plus|jamais|rien => n'y ## 
 n-y-pour-ni : ni _* [ n' y ] @DET|NOUN|PROPN|ADJ/moi|toi => ni ## « Ni » relie deux négations.
 
 # --- la, l'a, là ; les, l'ai
+quand-inversion : ^ [ qu' en ] <penser|compter|vouloir|devoir|pouvoir> -tu|-il|-elle|-vous|-ils|-elles|-on|-t-il|-t-elle #inf => quand ## Ici, l'interrogation porte sur le moment.
 la-participe : il|elle|on|qui [ la|là ] pas|déjà|bien|toujours|jamais? p:#part&!#conjugué&!#nom&!#adj&!#inf&!lui => l'a ## Pronom et auxiliaire « avoir ».
 les-participe : je|j' [ les ] pas|déjà|bien|toujours|jamais? p:#part&!#conjugué&!#nom&!#adj&!#inf&!lui => l'ai ## Pronom et auxiliaire « avoir ».
 là-participe : il|elle|on [ là ] pas|déjà|bien|toujours|jamais? p:@VERB-Part&!lui => l'a ## Pronom et auxiliaire « avoir ».
@@ -826,7 +827,27 @@ jusque-élidé : [ jusque ] p:à|au|aux|en|ici|où => jusqu' ## « Jusque » s'�
 j-élidé : [ je ] v:#1s&#voyelle => j' ## « Je » s'élide devant une voyelle.
 ne-élidé : %sujets [ ne ] v:#voyelle&@VERB|AUX => n' ## « Ne » s'élide devant une voyelle.
 
+== motifs ; conjugaison ; Construction du verbe.
+modal-inf : je|j'|tu|il|elle|on|nous|vous|ils|elles ne|n'? <pouvoir|devoir|vouloir>&#conjugué pas|plus|encore|alors? %pronoms* [ v:#pres&!#part&!#inf&!#adj&!#nom&!#adv&!#det&!être|avoir|bien&@VERB|VERB-Inf ] => {v.inf} ## Après un verbe modal, le verbe qui suit se met à l'infinitif.
+aux-tomber : je|j'|tu|il|elle|on|nous|vous|ils|elles/@NOUN n'? [ a:<avoir>&#conjugué ] pas|plus|jamais|déjà|encore? tombé|tombée|tombés|tombées dans|sur|par|du|des|de|au|aux|à => {a=être} ## Sans objet direct, « tomber » se conjugue avec « être ».
+part-faillir : <avoir>&#conjugué pas|déjà|bien? [ faillit|faillis|faillie ] #inf => failli ## Le participe de « faillir » suivi d'un infinitif est « failli ».
+perception-inf : <entendre|voir|regarder|écouter>&#conjugué au loin [ v:#part&!#conjugué&!#nom&!#adj ] un|une|les|des|le|la => {v.inf} ## Avec un sujet de l'action placé après le verbe de perception, employer l'infinitif.
+dès-que-futur : ^ dès que|qu' %sujets [ v:#cond ] pas|plus|enfin? #part? , #imper => {v.futur} ## Dans cette proposition de temps, on attend le futur de l'indicatif.
+
+== motifs ; accord ; Accord du groupe nominal et du participe.
+se-rendre-compte : me|m'|te|t'|se|s'|nous|vous <être> pas|plus|toujours|enfin|déjà|vite|bien* [ rendus|rendue|rendues ] compte => rendu ## Dans « se rendre compte », le complément direct « compte » suit le participe, qui reste invariable.
+part-indirect : me|m'|te|t'|se|s'|nous|vous <être> pas|plus|jamais|souvent|longtemps* [ succédés|succédées|succédée ] => succédé ## On succède à quelqu'un. Le participe reste invariable.
+possessif-singulier : [ leurs ] #nom&#sing&!#plur&!#conjugué @ADJ&!#plur/#3s&!#3p => leur ## Devant un seul nom au singulier, le possessif s'écrit « leur ».
+part-groupe-pluriel : <ensemble|totalité|majorité|plupart> des n:@NOUN&#plur [ p:#part&!#conjugué&!#nom&#plur ] @AUX|VERB => {p~n} ## Le participe au pluriel s'accorde avec le nom pluriel qu'il qualifie.
+
+== motifs ; orthographe ; Homophones en contexte.
+ont-participe : %pluriels @ADJ? @NOUN&#plur [ on ] déjà|toujours|bien|enfin|encore? #part&!#conjugué&!#nom => ont ## Le sujet pluriel est suivi de l'auxiliaire « avoir ».
+on-verbe : ^ [ ont ] ne|se|s'|lui|y|en? #3s&!#part&!#nom&!#3p&!#adj => on ## Devant le verbe au singulier, le pronom sujet s'écrit « on ».
+et-adjectifs : il|elle|on|ce|c' est très|trop|assez? @ADJ [ est ] très|trop|assez? @ADJ => et ## Les deux adjectifs sont reliés par la conjonction « et ».
+possessif-propre : il|elle|on <avoir>&#3s #part [ ces ] propres @NOUN&#plur => ses ## Pour désigner ce qui appartient au sujet, employer le possessif « ses ».
+
 == exceptions
+couleur-nuancée : @NOUN [ %couleurs %nuances ]
 combien-sujet-après : ^ combien de|d' @ADJ? @NOUN [ <avoir> #part ] @DET? @NOUN|PROPN/#majuscule $
 # Adresses : « 2, avenue Léo Ferré », « 12 bis rue des Lilas ». Mais « j'ai réservé 3 place » reste une faute.
 adresse-virgule : !%pluriels [ #numéro bis|ter|quater|a|b|c|d? , %devant-voie? %voies ] !@NUM

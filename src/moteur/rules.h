@@ -18,6 +18,8 @@ public:
     std::vector<Finding> check(const QString &text, QStringList *names = nullptr) const;
     // Remet les suggestions de la seconde passe aux positions du texte initial.
     std::vector<Finding> checkThen(const QString &text, const std::function<std::vector<Finding>(const QString &)> &second) const;
+    static std::vector<Finding> afterEdits(const QString &text, std::vector<Finding> found,
+                                           const std::function<std::vector<Finding>(const QString &)> &rest);
     // Tournures justes, à laisser telles quelles : [début, fin[ de chacune.
     std::vector<std::pair<int, int>> correct(const QString &text) const;
     int size() const { return int(m_patterns.size() + m_phrases.size()); }

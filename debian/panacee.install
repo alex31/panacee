@@ -1,0 +1,8 @@
+usr/bin/panacee
+usr/bin/panacee-cli
+usr/bin/panacee-connecteur
+usr/share/applications/panacee.desktop
+usr/share/icons/hicolor/scalable/apps/panacee.svg
+usr/share/panacee/panacee-firefox.xpi
+usr/share/panacee/panacee-thunderbird.xpi
+usr/share/panacee/panacee-libreoffice.oxt

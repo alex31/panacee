@@ -1,0 +1,8 @@
+panacee (0.1.0-0ubuntu1) resolute; urgency=medium
+
+  * Première distribution pour Ubuntu 26.04.
+  * Séparation de l'application et des données linguistiques.
+  * Correction locale bilingue, dictionnaires et connecteurs.
+  * Vérification des mises à jour GitHub depuis la fenêtre de correction.
+
+ -- Alexandre Bustico <1742527+alex31@users.noreply.github.com>  Sat, 26 Dec 2026 07:25:00 +0100

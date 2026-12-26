@@ -4,6 +4,7 @@
 #include "connector.h"
 #include "correctoredit.h"
 #include "settings.h"
+#include "update.h"
 #include <QApplication>
 #include <QClipboard>
 #include <QCloseEvent>
@@ -279,6 +280,11 @@ void CorrectorWindow::buildUi()
     statusBar()->addWidget(m_state, 1);
     statusBar()->addPermanentWidget(m_counts);
     statusBar()->addPermanentWidget(m_cost);
+    auto *updateButton = new QPushButton(icon("system-software-update"), tr("Mettre à jour…"));
+    updateButton->setObjectName(u"miseAJour"_s);
+    updateButton->setToolTip(tr("Vérifier sur GitHub si une nouvelle version de Panacée est disponible."));
+    connect(updateButton, &QPushButton::clicked, this, [this] { Update::showDialog(this); });
+    statusBar()->addPermanentWidget(updateButton);
 }
 
 void CorrectorWindow::buildActions()

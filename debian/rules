@@ -1,0 +1,30 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: GPL-3.0-or-later
+include /usr/share/dpkg/pkg-info.mk
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export QT_QPA_PLATFORM = offscreen
+
+%:
+	dh $@ --buildsystem=cmake+ninja --builddirectory=build-debian
+
+override_dh_auto_configure:
+	python3 -I outils/release/verifier_donnees.py data
+	dh_auto_configure -- -DPANACEE_PACKAGE_VERSION=$(DEB_VERSION_UPSTREAM)
+
+override_dh_auto_install:
+	dh_auto_install --destdir=debian/tmp
+ifneq (,$(PANACEE_FIREFOX_XPI))
+	python3 -I outils/release/verifier_xpi.py "$(PANACEE_FIREFOX_XPI)"
+	install -m 0644 "$(PANACEE_FIREFOX_XPI)" debian/tmp/usr/share/panacee/panacee-firefox.xpi
+endif
+
+# Conserver l'archive Mozilla octet pour octet.
+override_dh_strip_nondeterminism:
+	dh_strip_nondeterminism -Xpanacee-firefox.xpi
+
+# Éviter la création d'un troisième paquet de débogage et d'un fichier .dwz orphelin.
+override_dh_dwz:
+
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym

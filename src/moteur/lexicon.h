@@ -40,7 +40,7 @@ struct Form {
     uint32_t analyses; // première analyse
     uint8_t count;
     uint8_t frequency; // indice de 0 à 9
-    uint16_t reserved = 0;
+    uint16_t countable = 0; // emploi prédicatif dénombrable attesté en anglais
 };
 
 static_assert(sizeof(Analysis) == 12 && sizeof(Form) == 16);

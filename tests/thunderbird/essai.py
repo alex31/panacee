@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Essai de bout en bout : vrai Thunderbird invisible, profil et dossier personnel jetables.
 
-    python3 tests/thunderbird/essai.py build/panacee-thunderbird.xpi build/hote-essai [programme thunderbird]
+    python3 tests/thunderbird/essai.py build/panacee-thunderbird.xpi build/hote-essai [programme thunderbird] [--permanent]
 """
 import json, os, pathlib, shutil, socket, subprocess, sys, tempfile, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from marionette import Marionette, attendre
 
+permanent = sys.argv[-1] == "--permanent"
+if permanent:
+    sys.argv.pop()
 xpi, hote = (os.path.abspath(a) for a in sys.argv[1:3])
 programme = sys.argv[3] if len(sys.argv) > 3 else "thunderbird"
 base = tempfile.mkdtemp(prefix="panacee-thunderbird-")
@@ -68,7 +71,9 @@ thunderbird = subprocess.Popen([programme, "--headless", "--no-remote", "--profi
 try:
     m = Marionette(port)
     m("WebDriver:NewSession", capabilities={})
-    m("Addon:Install", path=xpi, temporary=True)
+    m("Addon:Install", path=xpi, temporary=not permanent)
+    if permanent:
+        print("Installation permanente acceptée dans le profil temporaire.")
     m("Marionette:SetContext", value="chrome")
     corps = lambda: m.js(FENETRE + "return d?.body?.innerHTML || ''")
     texte = lambda: m.js(FENETRE + "return d.body.innerText")

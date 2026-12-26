@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 #include "rules.h"
+#include "usage.h"
 #include "words.h"
 #include <memory>
 
@@ -26,6 +27,7 @@ private:
     Engine() = default;
     bool read(const QString &directory);
     Lexicon m_lexicon;
+    std::unique_ptr<Usage> m_usage;
     std::unique_ptr<Confusions> m_confusions;
     Parser m_parser{m_lexicon};
     std::unique_ptr<Corrector> m_corrector;

@@ -1,0 +1,41 @@
+.TH PANACEE 1 "Décembre 2026" "Panacée"
+.SH NOM
+panacee \- vérifier en français et en anglais le texte d'un document ou du presse-papiers
+.SH SYNOPSIS
+.B panacee
+.RI [ options ] " [fichier]"
+.br
+.B panacee \-\-dictionnaire
+.RI [ mot ]
+.SH DESCRIPTION
+Panacée propose des corrections en laissant à l'utilisateur le choix de les appliquer.
+Le mode local utilise les modèles installés et, en français, Grammalecte.
+Ctrl+K ou F7 lance la correction. Ctrl+Maj+D ouvre les dictionnaires.
+Les connecteurs s'activent dans Édition, Réglages.
+Le bouton « Mettre à jour » consulte GitHub sur demande. Panacée vérifie
+les deux paquets puis sudo demande l'authentification avant l'installation.
+.SH OPTIONS
+.TP
+.BR \-p ", " \-\-presse\-papiers
+Charger le texte du presse-papiers.
+.TP
+.BR \-c ", " \-\-corriger
+Vérifier le texte dès l'ouverture.
+.TP
+.B \-\-dictionnaire
+Consulter les dictionnaires français.
+.TP
+.B \-\-message
+Ouvrir un message pour le connecteur Claws Mail.
+.TP
+.BR \-h ", " \-\-help
+Afficher l'aide.
+.TP
+.BR \-v ", " \-\-version
+Afficher la version.
+.SH CONFIDENTIALITÉ
+Le mode local fonctionne sans envoyer le texte à un service distant.
+La correction par IA et la reformulation transmettent le texte choisi à OpenAI.
+.SH VOIR AUSSI
+.BR panacee-cli (1),
+.BR panacee-connecteur (1)

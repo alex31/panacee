@@ -1,0 +1,42 @@
+Panacée
+https://github.com/alex31/panacee
+
+Copyright 2026 Alexandre Bustico
+Programme, connecteurs, règles et scripts sous GNU GPL version 3 ou ultérieure.
+
+Ce programme est un logiciel libre. Vous pouvez le redistribuer et le modifier
+selon les termes de la GNU General Public License publiée par la Free Software
+Foundation, version 3 ou toute version ultérieure. Il est distribué sans
+garantie. Le texte de la licence figure dans /usr/share/common-licenses/GPL-3.
+
+Le paquet panacee-data contient des données de plusieurs origines. Les
+attributions détaillées, les transformations et les liens vers les licences
+figurent dans /usr/share/panacee/moteur/ORIGINES.md.
+
+Lexique français Grammalecte / Dicollecte 7.7, MPL 2.0
+https://grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip
+La licence est disponible dans /usr/share/common-licenses/MPL-2.0.
+
+Base des dictionnaires, liste de mots et indices lexicaux français
+Contributeurs du Wiktionnaire français, extraits par Kaikki et Wiktextract.
+La base dérivée est diffusée sous CC BY-SA 4.0.
+https://fr.wiktionary.org/ — https://kaikki.org/frwiktionary/
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Modèles et lexiques
+Universal Dependencies r2.16, équipes French GSD, ParisStories, Rhapsodie
+et English EWT, CC BY-SA 4.0. French Sequoia, LGPL-LR.
+https://universaldependencies.org/
+https://github.com/UniversalDependencies/UD_French-Sequoia/blob/r2.16/LICENSE.txt
+UniMorph English, contributeurs d'UniMorph, CC BY-SA 3.0.
+https://github.com/unimorph/eng — https://creativecommons.org/licenses/by-sa/3.0/
+
+Exemples et fréquences
+Contributeurs de Tatoeba, CC BY 2.0.
+https://tatoeba.org/ — https://creativecommons.org/licenses/by/2.0/
+Europarl v10, Philipp Koehn et collaborateurs, débats du Parlement européen.
+https://www.statmt.org/europarl/
+
+CMU Pronouncing Dictionary, copyright 1993–2015 Carnegie Mellon University.
+Les conditions de redistribution et la clause de limitation de responsabilité
+sont reproduites dans /usr/share/panacee/moteur/en/CMUdict-LICENSE.

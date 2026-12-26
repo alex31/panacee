@@ -1,4 +1,6 @@
-# Correction locale bilingue
+# Correction locale bilingue, première étape
+
+Ce document décrit la version `33789e3`. Pour le moteur actuel, consulter le [nouveau plan et les mesures](syntaxe-locale.md) et la [comparaison indépendante](duel-antidote.md). Les commandes de cette page se rapportent aux scripts de la révision historique.
 
 La version de référence est `eb60ee7`. Le [tableau comparatif](comparaison-locale.md) porte sur le parcours « Corriger en local », avec Grammalecte 2.1.2 pour le français. Toutes les corrections ont été obtenues hors ligne, sans Antidote ni API d’IA.
 

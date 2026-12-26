@@ -75,7 +75,30 @@ std::vector<Sentence> tokenize(const QString &text, const Lexicon &lexicon, Lang
         else if (!closing)
             closed = false;
         if (language == Lang::English) {
-            push(w, start);
+            // Les morceaux gardent exactement leur orthographe et leur
+            // position, y compris « wo|n't », « she'd|’ve » et « O’Neil|’s ».
+            static const QRegularExpression contracted(uR"((?:n['’]t|['’](?:s|ll|re|ve|[dm]))$)"_s,
+                                                        QRegularExpression::CaseInsensitiveOption);
+            qsizetype end = w.size();
+            if (w.compare(u"cannot", Qt::CaseInsensitive) == 0) {
+                push(w.left(3), start);
+                push(w.mid(3), start + 3);
+            } else if (w.contains(u'\'') || w.contains(QChar(0x2019))) {
+                std::vector<qsizetype> cuts;
+                while (end > 2) {
+                    const auto suffix = contracted.matchView(QStringView(w).left(end));
+                    if (!suffix.hasMatch() || suffix.capturedStart() == 0) break;
+                    cuts.push_back(end);
+                    end = suffix.capturedStart();
+                }
+                push(w.left(end), start);
+                for (auto k = cuts.rbegin(); k != cuts.rend(); ++k) {
+                    push(w.mid(end, *k - end), start + end);
+                    end = *k;
+                }
+            } else {
+                push(w, start);
+            }
             continue;
         }
         // « donne-t-il », mais pas « rendez-vous » s'il est au dictionnaire.

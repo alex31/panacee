@@ -2,13 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Essai de bout en bout : vrai Firefox invisible, profil et dossier personnel jetables.
 
-    python3 tests/firefox/essai.py build/panacee-firefox.xpi build/hote-essai
+    python3 tests/firefox/essai.py build/panacee-firefox.xpi build/hote-essai [--permanent]
 """
 import functools, http.server, json, os, pathlib, shutil, socket, subprocess, sys, tempfile, threading, time
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from marionette import Marionette, attendre
 
+permanent = sys.argv[-1] == "--permanent"
+if permanent:
+    sys.argv.pop()
 xpi, hote = (os.path.abspath(a) for a in sys.argv[1:3])
 ici = pathlib.Path(__file__).parent
 base = tempfile.mkdtemp(prefix="panacee-firefox-")
@@ -54,7 +57,9 @@ firefox = subprocess.Popen(["firefox", "--headless", "--no-remote", "--profile",
 try:
     m = Marionette(port)
     m("WebDriver:NewSession", capabilities={})
-    m("Addon:Install", path=xpi, temporary=True)
+    m("Addon:Install", path=xpi, temporary=not permanent)
+    if permanent:
+        print("Installation permanente acceptée dans le profil temporaire.")
     m("WebDriver:Navigate", url=url)
 
     def corriger(champ, lire, change):

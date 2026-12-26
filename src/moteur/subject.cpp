@@ -176,7 +176,7 @@ private:
             const auto f = strong.find(w(p));
             return f == strong.end() ? g : Group{p + 1, p, f->second, false};
         }
-        if (is(p, u"PROPN"_s) && s[size_t(p)].text[0].isUpper() && s[size_t(p)].form < 0) {
+        if (is(p, u"PROPN"_s) && s[size_t(p)].text[0].isUpper() && properNumber(s, p, m_parser) == Sing) {
             int e = p + 1;
             while (is(e, u"PROPN"_s)) ++e;
             return {e, p, 4, false};
@@ -196,7 +196,7 @@ private:
             return g;
         const std::string &determiner = w(p);
         while (is(i, u"ADJ"_s) && qualifies(i) && !(numberOf(i, 1u << Noun) && i + 1 < v && tag(i + 1) != u"NOUN")) ++i;
-        if (i >= v || tag(i) != u"NOUN" || !(numberOf(i, 1u << Noun) & number) || kTimes.contains(w(i)))
+        if (i >= v || tag(i) != u"NOUN" || !(numberOf(i, 1u << Noun | 1u << Adj) & number) || kTimes.contains(w(i)))
             return g;
         if ((number == Sing && kCollectives.contains(w(i))) || kFractions.contains(w(i)))
             return g;
@@ -314,6 +314,132 @@ private:
 
 } // namespace
 
+Links::Links(const Sentence &s) : children(s.size())
+{
+    for (size_t i = 0; i < s.size(); ++i)
+        if (s[i].head >= 0)
+            children[s[i].head].push_back(int(i));
+}
+
+bool Links::single(const Sentence &s, int subject, const Parser &parser) const
+{
+    // « les projets de Paul et de Marie » : seul le niveau du sujet compte.
+    for (int d : children[subject]) {
+        const auto &label = parser.labels()[s[d].label];
+        if (label == u"conj" || label == u"cc" || label == u"case") return false;
+    }
+    return true;
+}
+
+SubjectLink Links::subject(const Sentence &s, int word, const Lexicon &lexicon, const Parser &parser) const
+{
+    const auto relation = [&](int k) -> const QString & { return parser.labels()[s[k].label]; };
+    const bool helper = relation(word) == u"cop" || relation(word).startsWith(u"aux");
+    int holder = helper && s[word].head >= 0 ? s[word].head : word;
+    bool raised = false;
+    for (int steps = 0; steps < 8; ++steps) {
+        int sub = -1;
+        for (int k : children[holder]) {
+            if (!relation(k).startsWith(u"nsubj") && relation(k) != u"expl:subj") continue;
+            // Une alternative de flexion peut faire remonter le deuxième
+            // terme de « entre A et B » au niveau du premier sujet.
+            if (sub >= 0 && k < word) {
+                int between = 0, ands = 0;
+                for (int j = sub + 1; j < k; ++j) {
+                    const auto &w = s[j].lower;
+                    if (w == "entre" || w == "between") ++between;
+                    if (w == "et" || w == "and") ++ands;
+                    if (w == "," || w == ";" || w == "ou" || w == "or") { between = 0; break; }
+                }
+                if (between == 1 && ands == 1) continue;
+            }
+            if (sub >= 0) return {holder};
+            if (k < word && !children[k].empty()
+                && std::any_of(children[k].begin(), children[k].end(), [&](int j) {
+                    return relation(j) == u"case" && parser.tags()[s[j].tag] == u"ADP";
+                })) continue;
+            sub = k;
+        }
+        if (sub >= 0) {
+            const auto &w = s[sub].lower;
+            const bool relative = relation(holder) == u"acl:relcl" && s[holder].head >= 0
+                && (w == "qui" || w == "who" || w == "that" || w == "which");
+            return {holder, sub, relative ? s[holder].head : sub, raised};
+        }
+        // Après un complément de lieu en tête, l'analyseur peut
+        // confondre le sujet postposé avec un objet. Ne retenir qu'un
+        // groupe nominal, sans pronom de reprise ni autre sujet possible.
+        if (parser.language() == Lang::French && holder == word && holder >= 2 && s[word].form >= 0
+            && parser.tags()[s[0].tag] == u"ADP" && parser.tags()[s[word].tag] == u"VERB") {
+            static const Words place = {"dans", "sur", "sous", "devant", "derrière", "au", "aux", "près", "entre"};
+            static const Words movement = {"arriver", "venir", "sortir", "entrer", "pousser", "courir", "apparaître", "disparaître",
+                "demeurer", "vivre", "figurer", "régner", "fleurir", "tomber", "monter", "descendre", "passer", "naître"};
+            int candidate = -1;
+            bool locative = false;
+            for (int d : children[holder]) {
+                if (d < word && (relation(d) == u"obl" || relation(d) == u"nsubj"))
+                    locative |= std::find(children[d].begin(), children[d].end(), 0) != children[d].end();
+                if (d > word && (relation(d) == u"obj" || relation(d) == u"xcomp")) {
+                    if (candidate >= 0) return {holder};
+                    candidate = d;
+                }
+            }
+            if (locative && candidate > word + 1 && place.contains(s[0].lower) && s[candidate].form >= 0
+                && std::any_of(lexicon.begin(s[word].form), lexicon.end(s[word].form), [&](const Analysis &a) {
+                    return a.pos == Verb && movement.contains(lexicon.lemma(a.lemma));
+                }) && std::any_of(lexicon.begin(s[candidate].form), lexicon.end(s[candidate].form),
+                                   [](const Analysis &a) { return a.pos == Noun; }))
+                return {holder, candidate, candidate};
+        }
+        const int parent = s[holder].head;
+        if (parent < 0) break;
+        if (relation(holder) == u"xcomp") {
+            // Le sujet de « semblent être » se transmet à l'attribut.
+            // Dans « elle trouve ses voisins charmants », le COD intervient.
+            static const Words lifting = {"sembler", "paraître", "être", "demeurer", "devenir", "rester", "devoir", "pouvoir",
+                "aller", "venir", "vouloir", "finir", "continuer", "risquer", "be", "seem", "appear", "remain"};
+            const int f = s[parent].form;
+            if (f < 0 || !std::any_of(lexicon.begin(f), lexicon.end(f), [&](const Analysis &a) {
+                    return a.pos == Verb && lifting.contains(lexicon.lemma(a.lemma));
+                })) break;
+            for (int d : children[parent])
+                if (relation(d) == u"obj" || relation(d) == u"iobj") return {holder};
+            raised = true;
+        } else if (relation(holder) != u"conj") {
+            break;
+        } else if (parser.tags()[s[holder].tag] == u"VERB") {
+            // Si une conjonction introduit un autre groupe nominal
+            // complet, ne pas reporter le sujet du verbe précédent.
+            bool coordination = false, comma = false;
+            for (int k = parent + 1; k < holder; ++k) {
+                comma |= s[k].lower == ",";
+                const auto &tag = parser.tags()[s[k].tag];
+                if (tag == u"CCONJ") coordination = true;
+                if (coordination && (tag == u"NOUN" || tag == u"PROPN")) return {holder};
+            }
+            if (!coordination && !comma) return {holder};
+        }
+        holder = parent;
+    }
+    return {holder};
+}
+
+uint8_t properNumber(const Sentence &s, int sub, const Parser &parser)
+{
+    if (!s[sub].text[0].isUpper()) return 0;
+    const auto &word = s[sub].lower;
+    if (parser.language() == Lang::French) {
+        static const Words plural = {"états-unis", "etats-unis", "pays-bas", "philippines", "antilles", "alpes", "pyrénées"};
+        if (plural.contains(word)) return Plur;
+        if (sub && (s[sub - 1].lower == "les" || s[sub - 1].lower == "des")) return Plur;
+    } else {
+        static const Words plural = {"democrats", "republicans", "americans", "europeans", "britons", "russians", "germans"};
+        if (plural.contains(word)) return Plur;
+        if (word.ends_with("s") && !s[sub].text.isUpper() && !word.ends_with("ss")) return 0;
+    }
+    return Sing;
+}
+
 ClearSubject clearSubject(const Sentence &s, int verb, const Lexicon &lexicon, const Parser &parser)
 {
     static const Words attributes = {"les", "des", "ces", "mes", "tes", "ses", "nos", "vos", "leurs"};
@@ -326,49 +452,68 @@ ClearSubject clearSubject(const Sentence &s, int verb, const Lexicon &lexicon, c
 
 uint8_t supportedSubject(const Sentence &s, int subject, int verb, const Lexicon &lexicon, const Parser &parser)
 {
-    if (subject < 0 || subject >= verb) return 0;
-    const auto tag = [&](int i) -> const QString & { return parser.tags()[s[size_t(i)].tag]; };
-    const auto word = [&](int i) -> const std::string & { return s[size_t(i)].lower; };
+    if (subject < 0 || subject == verb) return 0;
+    const auto tag = [&](int i) -> const QString & { return parser.tags()[s[i].tag]; };
+    const auto word = [&](int i) -> const std::string & { return s[i].lower; };
     if (tag(verb) != u"VERB" && tag(verb) != u"AUX") return 0;
     if (verb + 1 < int(s.size()) && word(verb + 1).starts_with("-")) return 0;
-    if (subject == verb - 1 && tag(subject) == u"PRON" && s[size_t(subject)].head == verb
-        && (subject == 0 || tag(subject - 1) == u"PUNCT" || tag(subject - 1) == u"SCONJ")) {
+    const Links links(s);
+    const auto link = links.subject(s, verb, lexicon, parser);
+    if (link.head != subject || link.raised || !links.single(s, subject, parser)) return 0;
+    for (int d : links.children[subject])
+        if (parser.labels()[s[d].label] == u"nummod" && word(d) != "un" && word(d) != "une" && word(d) != "1")
+            return 0; // « quatre candidat » : c'est le nom qui est fautif
+    for (int d : links.children[verb])
+        if (parser.labels()[s[d].label].startsWith(u"aux")) return 0;
+    if (word(verb) == "soit" || word(verb) == "soient") return 0;
+    if (verb + 1 < int(s.size()) && tag(verb + 1) == u"DET" && (word(verb) == "sont" || word(verb) == "étaient")) return 0;
+    if (subject < verb && tag(subject) == u"PRON") {
         if (word(subject) == "nous") return 8;
         if (word(subject) == "vous") return 16;
+        if (word(subject) == "je" || word(subject) == "j'") return 1;
+        if (word(subject) == "tu") return 2;
+        if (word(subject) == "elles" || word(subject) == "ils" || word(subject) == "ceux" || word(subject) == "celles") return 32;
+        if (word(subject) == "il" || word(subject) == "elle" || word(subject) == "on" || word(subject) == "cela") return 4;
+        return 0;
     }
-    if (subject == 0 || (tag(subject) != u"NOUN" && tag(subject) != u"PROPN")) return 0;
+    const bool name = tag(subject) == u"PROPN";
+    if (!name && tag(subject) != u"NOUN" && !(subject > verb && tag(subject) == u"ADJ")) return 0;
     if (kCollectives.contains(word(subject)) || kFractions.contains(word(subject)) || kTimes.contains(word(subject))) return 0;
-    const auto number = [&](int i, unsigned allowed) {
-        const int f = s[size_t(i)].form;
+    const auto number = [&](int i, Pos pos) {
+        const int f = s[i].form;
         int result = 0;
         if (f >= 0)
             for (auto a = lexicon.begin(f); a != lexicon.end(f); ++a)
-                if (allowed & (1u << a->pos)) result |= a->gn & (Sing | Plur);
+                if (a->pos == pos) result |= a->gn & (Sing | Plur);
         return result;
     };
-    int d = subject - 1;
-    while (d > 0 && (tag(d) == u"ADJ" || tag(d) == u"NUM")) --d;
-    if (tag(d) != u"DET" || (d > 0 && (tag(d - 1) == u"ADP" || tag(d - 1) == u"CCONJ"))) return 0;
-    if (word(d) == "des" || word(d) == "du" || word(d) == "de" || word(d) == "d'") return 0;
-    const int det = number(d, 1u << Det);
-    int own = number(subject, tag(subject) == u"PROPN" ? 1u << Name : 1u << Noun);
-    if (!own && s[size_t(subject)].text[0].isUpper()) own = det;
-    const int wanted = own & det;
+    int det = 0;
+    for (int d : links.children[subject]) {
+        if (parser.labels()[s[d].label] != u"det") continue;
+        if (word(d) == "du" || word(d) == "d'" || (word(d) == "des" && d && subject < verb)) return 0;
+        if (d && tag(d - 1) == u"ADP") return 0;
+        det = number(d, Det);
+        if (subject > verb && word(d) == "de" && d + 1 < subject && tag(d + 1) == u"ADJ"
+            && number(d + 1, Adj) == Plur) det = Plur;
+    }
+    int own = number(subject, name ? Name : Noun);
+    if (name && (!own || own == (Sing | Plur))) own = properNumber(s, subject, parser);
+    if (!own && s[subject].text[0].isUpper()) own = det;
+    const int wanted = det ? own & det : own;
     if (wanted != Sing && wanted != Plur) return 0;
+    if (subject > verb) {
+        // « Dans la cour jouent les enfants » : exiger une véritable
+        // inversion locative, sans impersonnel ni pronom de reprise.
+        if (verb < 2 || tag(0) != u"ADP" || tag(verb) != u"VERB" || !det || link.holder != verb) return 0;
+        for (int j = 0; j < verb; ++j)
+            if (tag(j) == u"PRON" || tag(j) == u"AUX" || tag(j) == u"VERB") return 0;
+    }
     if (tag(verb) != u"AUX") {
-        const int f = s[size_t(verb)].form;
+        const int f = s[verb].form;
         if (f < 0 || std::any_of(lexicon.begin(f), lexicon.end(f), [&](const Analysis &a) {
             return (a.pos == Noun || a.pos == Adj || (a.pos == Verb && (a.modes & PastPart))) && (a.gn & wanted);
         })) return 0;
     }
-    for (int j = subject + 1; j < verb; ++j) {
-        const auto &t = tag(j);
-        if (t == u"VERB" || t == u"AUX" || t == u"CCONJ" || t == u"SCONJ" || t == u"PUNCT" || t == u"VERB-Inf"
-            || word(j) == "qui" || word(j) == "que" || word(j) == "qu'" || word(j) == "dont"
-            || (t == u"PRON" && !kClitics.contains(word(j)))) return 0;
-    }
-    if (word(verb) == "soit" || word(verb) == "soient") return 0;
-    if (verb + 1 < int(s.size()) && tag(verb + 1) == u"DET" && (word(verb) == "sont" || word(verb) == "étaient")) return 0;
     return wanted == Sing ? 4 : 32;
 }
 
