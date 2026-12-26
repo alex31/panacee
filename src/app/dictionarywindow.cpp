@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "dictionarywindow.h"
+#include "helpdialog.h"
 #include <QAbstractItemView>
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -203,6 +204,9 @@ void DictionaryWindow::buildUi()
     m_forward = bar->addAction(QIcon::fromTheme(u"go-next"_s, style()->standardIcon(QStyle::SP_ArrowForward)), tr("Mot suivant"), this, [this] { step(1); });
     m_forward->setShortcuts({QKeySequence(Qt::ALT | Qt::Key_Right), QKeySequence(Qt::Key_Forward)});
     bar->addWidget(m_search);
+    auto *help = bar->addAction(QIcon::fromTheme(u"help-contents"_s, style()->standardIcon(QStyle::SP_DialogHelpButton)),
+                                tr("Aide des dictionnaires"), this, [this] { HelpDialog::showFor(this, HelpDialog::Dictionary); });
+    help->setShortcut(Qt::Key_F1);
 
     m_title = new QLabel;
     m_title->setTextFormat(Qt::PlainText);

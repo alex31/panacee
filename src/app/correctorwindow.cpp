@@ -4,6 +4,7 @@
 #include "connector.h"
 #include "correctoredit.h"
 #include "correctionpreview.h"
+#include "helpdialog.h"
 #include "settings.h"
 #include "update.h"
 #include <QApplication>
@@ -390,6 +391,11 @@ void CorrectorWindow::buildActions()
     QMenu *view = menuBar()->addMenu(tr("Affic&hage"));
     QAction *smaller = add(view, "format-font-size-less", tr("Texte plus &petit"), QKeySequence::ZoomOut, [this] { setZoom(-1); });
     QAction *bigger = add(view, "format-font-size-more", tr("Texte plus &grand"), QKeySequence::ZoomIn, [this] { setZoom(1); });
+
+    QMenu *help = menuBar()->addMenu(tr("&Aide"));
+    add(help, "help-contents", tr("&Aide de Panacée"), Qt::Key_F1, [this] { HelpDialog::showFor(this); });
+    add(help, "preferences-desktop-keyboard", tr("Raccourcis &clavier"), {}, [this] { HelpDialog::showFor(this, HelpDialog::Keyboard); });
+    add(help, "input-mouse", tr("Clics de &souris"), {}, [this] { HelpDialog::showFor(this, HelpDialog::Mouse); });
 
     QToolBar *bar = addToolBar(tr("Correction"));
     bar->setObjectName(u"correction"_s);

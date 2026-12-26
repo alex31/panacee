@@ -110,8 +110,14 @@ réservés à votre compte.
 
 ### Raccourcis
 
+Ouvrez **Aide → Aide de Panacée** ou appuyez sur **F1** pour consulter le guide
+hors ligne sans quitter votre texte. Les rubriques **Raccourcis clavier** et
+**Clics de souris** sont aussi accessibles directement dans ce menu. Dans l’aide,
+**Ctrl+F** recherche un mot ou une combinaison de touches dans toutes les rubriques.
+
 | Raccourci | Action |
 |---|---|
+| F1 | Ouvrir le guide du correcteur ou l’aide des dictionnaires |
 | Ctrl+K ou F7 | Corriger avec le moteur actif ou arrêter le traitement |
 | Ctrl+Entrée | Accepter la suggestion en cours de relecture |
 | Ctrl+I | Ignorer la suggestion |

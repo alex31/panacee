@@ -6,6 +6,7 @@
 #include "connector.h"
 #include "correctorwindow.h"
 #include "dictionarywindow.h"
+#include "helpdialog.h"
 #include "mailfile.h"
 #include "settings.h"
 #include <QAction>
@@ -22,6 +23,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMenu>
+#include <QMenuBar>
 #include <QProcess>
 #include <QPushButton>
 #include <QSettings>
@@ -117,6 +119,98 @@ private slots:
         auto *button = m_w->findChild<QPushButton *>(u"miseAJour"_s);
         QVERIFY(button && button->isVisible() && button->isEnabled());
         QVERIFY(button->toolTip().contains(u"GitHub"));
+    }
+
+    void helpFromEditor()
+    {
+        const QString text = u"Voici mon texte."_s;
+        m_w->setText(text);
+        m_w->m_edit->selectAll();
+        m_w->activateWindow();
+        m_w->m_edit->setFocus();
+        QVERIFY(QTest::qWaitForWindowActive(m_w.get()));
+        QTest::keyClick(m_w->m_edit, Qt::Key_F1);
+        auto *help = m_w->findChild<HelpDialog *>();
+        QVERIFY(help && help->isVisible() && !help->isModal());
+        auto *page = help->findChild<QTextBrowser *>();
+        auto *search = help->findChild<QLineEdit *>();
+        auto *topics = help->findChild<QListWidget *>();
+        QVERIFY(page && search && topics);
+        QVERIFY(page->toPlainText().contains(u"Corriger en local"));
+        QVERIFY(page->toPlainText().contains(u"Passer en revue"));
+        // Qt peut déclarer une boîte non modale active avant le transfert du focus.
+        QTRY_VERIFY(topics->hasFocus());
+        QTest::keyClick(topics, Qt::Key_F, Qt::ControlModifier);
+        QTRY_VERIFY(search->hasFocus());
+        search->setText(u"ctrl + maj + entree"_s);
+        QVERIFY(page->toPlainText().contains(u"Ctrl+Maj+Entrée"));
+        QVERIFY(!page->toPlainText().contains(u"Premiers pas"));
+        search->setText(u"double clic"_s);
+        QVERIFY(page->toPlainText().contains(u"double-clic"));
+        search->setText(u"zzzzzzz"_s);
+        QVERIFY(page->toPlainText().contains(u"Aucun résultat"));
+        search->clear();
+        QVERIFY(page->toPlainText().contains(u"Premiers pas"));
+        QTest::keyClick(search, Qt::Key_Escape);
+        QTRY_VERIFY(!help->isVisible());
+        QCOMPARE(m_w->m_edit->textCursor().selectedText(), text);
+        QVERIFY(!m_w->m_edit->document()->isModified());
+        QVERIFY(m_engines.isEmpty());
+    }
+
+    void helpMenuDuringReview()
+    {
+        checkText(u"Une pomme."_s);
+        QVERIFY(m_w->m_preview->isVisible());
+        QMenu *menu = nullptr;
+        for (auto *action : m_w->menuBar()->actions())
+            if (action->text().remove(u'&') == u"Aide")
+                menu = action->menu();
+        QVERIFY(menu);
+        QCOMPARE(menu->actions().size(), 3);
+        QCOMPARE(menu->actions().first()->shortcut(), QKeySequence(Qt::Key_F1));
+        m_w->activateWindow();
+        m_w->m_preview->setFocus();
+        QTRY_VERIFY(m_w->m_preview->hasFocus());
+        QTest::keyClick(m_w->m_preview, Qt::Key_F1);
+        auto *help = m_w->findChild<HelpDialog *>();
+        QVERIFY(help && help->isVisible());
+        auto *page = help->findChild<QTextBrowser *>();
+        QVERIFY(page->toPlainText().contains(u"Premiers pas"));
+        menu->actions().at(1)->trigger();
+        QVERIFY(page->toPlainText().contains(u"Ctrl+K"));
+        QVERIFY(page->toPlainText().contains(u"F7"));
+        menu->actions().at(2)->trigger();
+        QCOMPARE(m_w->findChildren<HelpDialog *>().size(), 1);
+        QVERIFY(page->toPlainText().contains(u"Clic gauche"));
+        QVERIFY(page->toPlainText().contains(u"Clic droit"));
+        auto *topics = help->findChild<QListWidget *>();
+        QTRY_VERIFY(topics->hasFocus());
+        QTest::keyClick(topics, Qt::Key_Escape);
+        QTRY_VERIFY(!help->isVisible());
+        QVERIFY(m_w->m_preview->isVisible());
+        QCOMPARE(m_w->text(), u"Une pomme."_s);
+        QCOMPARE(m_fake->texts.size(), 1);
+    }
+
+    void dictionaryHelp()
+    {
+        DictionaryWindow dictionary(m_dir.filePath(u"absente.sqlite"_s));
+        dictionary.show();
+        dictionary.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&dictionary));
+        QTest::keyClick(dictionary.m_search, Qt::Key_F1);
+        auto *help = dictionary.findChild<HelpDialog *>();
+        QVERIFY(help && help->isVisible());
+        auto *page = help->findChild<QTextBrowser *>();
+        QVERIFY(page->toPlainText().contains(u"Alt+4"));
+        QVERIFY(page->toPlainText().contains(u"cooccurrences"));
+        auto *topics = help->findChild<QListWidget *>();
+        QTRY_VERIFY(topics->hasFocus());
+        QTest::keyClick(topics, Qt::Key_F, Qt::ControlModifier);
+        QTRY_VERIFY(help->findChild<QLineEdit *>()->hasFocus());
+        help->close();
+        QVERIFY(dictionary.isVisible());
     }
 
     void apiKeyFile()

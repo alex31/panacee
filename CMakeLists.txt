@@ -83,6 +83,7 @@ add_library(panacee_ui STATIC
   src/app/connector.cpp src/app/connector.h
   src/app/issuelist.cpp src/app/issuelist.h
   src/app/mailfile.cpp src/app/mailfile.h
+  src/app/helpdialog.cpp src/app/helpdialog.h
   src/app/dictionarywindow.cpp src/app/dictionarywindow.h
   src/app/correctorwindow.cpp src/app/correctorwindow.h)
 target_include_directories(panacee_ui PUBLIC src/app)
