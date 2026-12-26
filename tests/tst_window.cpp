@@ -469,6 +469,36 @@ private slots:
         m_w->m_accept->trigger();
         QCOMPARE(m_w->text(), u"Oui. Une pommes."_s);
     }
+    // Écrire pendant et après la correction : aucune lettre ne doit se perdre.
+    void typingWhileCheckEnds_data()
+    {
+        QTest::addColumn<bool>("style");
+        QTest::newRow("langue") << false;
+        QTest::newRow("style") << true;
+    }
+    void typingWhileCheckEnds()
+    {
+        QFETCH(bool, style);
+        if (style)
+            m_w->m_style->trigger();
+        m_fake->delay = 60;
+        m_w->setText(style ? u"Il faut monter en haut. "_s : u"Une pomme. "_s);
+        m_w->m_edit->setFocus();
+        m_w->m_edit->moveCursor(QTextCursor::End);
+        m_w->run();
+        const QString typed = u"Je continue."_s;
+        for (const QChar c : typed) {
+            QTest::keyClicks(m_w->focusWidget(), QString(c));
+            QTest::qWait(20);
+        }
+        QTRY_VERIFY(!m_w->m_session.running() && !m_w->m_items.isEmpty());
+        QVERIFY(m_w->text().endsWith(typed));
+        QCOMPARE(m_w->m_center->currentWidget(), m_w->m_edit);
+        // L'aperçu reste à un clic.
+        QVERIFY(m_w->m_togglePreview->isVisible());
+        m_w->m_togglePreview->click();
+        QCOMPARE(m_w->m_center->currentWidget(), m_w->m_preview);
+    }
     void longTextIsSplitWithContext()
     {
         QString t;

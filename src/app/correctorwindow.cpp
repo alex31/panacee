@@ -784,6 +784,7 @@ void CorrectorWindow::startCheck()
     // Seule la sélection est transmise, sans ce qui l'entoure.
     const bool partial = m_checkScope.hasSelection();
     const int offset = partial ? m_checkScope.selectionStart() : 0;
+    m_checkRevision = m_edit->document()->revision();
     m_session.check(std::move(engine), partial ? CorrectorEdit::normalized(m_checkScope.selectedText()) : text());
     // Un curseur par morceau : on peut continuer à écrire pendant la correction.
     for (const auto &chunk : m_session.chunks()) {
@@ -802,8 +803,10 @@ void CorrectorWindow::setStyle(bool on)
     Settings::setStyleEnabled(on);
     ++m_styleRun;
     m_items.removeIf([](const Item &i) { return i.optional; });
-    if (on && m_checked)
+    if (on && m_checked) {
+        m_checkRevision = m_edit->document()->revision();
         startStyle();
+    }
     refresh();
 }
 
@@ -825,7 +828,7 @@ void CorrectorWindow::startStyle()
 
 void CorrectorWindow::addStyle(int offset, const QList<Issue> &issues)
 {
-    const bool first = m_checked && !m_session.running() && m_items.isEmpty() && m_center->currentWidget() == m_edit;
+    const bool first = m_checked && !m_session.running() && m_items.isEmpty() && m_center->currentWidget() == m_edit && !editedSinceCheck();
     for (const Issue &issue : issues) {
         const int start = int(offset + issue.start), end = int(offset + issue.end());
         // Une faute de langue passe avant une remarque au même endroit.
@@ -971,7 +974,7 @@ void CorrectorWindow::onFinished(const QString &failure, double cost)
         m_message = tr("Échec, résultat incomplet : %1").arg(failure);
     } else if (m_center->currentWidget() == m_edit) {
         m_checked = true;
-        if (m_currentId == 0 && !m_items.isEmpty())
+        if (m_currentId == 0 && !m_items.isEmpty() && !editedSinceCheck())
             return showOverview();
     }
     refresh();
@@ -1014,6 +1017,9 @@ const CorrectorWindow::Item *CorrectorWindow::currentItem() const
             return i;
     return nullptr;
 }
+
+// L'aperçu ne se modifie pas : l'ouvrir pendant que l'utilisateur écrit perdrait sa frappe.
+bool CorrectorWindow::editedSinceCheck() const { return m_edit->document()->revision() != m_checkRevision; }
 
 void CorrectorWindow::showOverview()
 {

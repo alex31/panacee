@@ -88,6 +88,7 @@ private:
 
     void refresh();       // retire les fautes périmées et met l'affichage à jour
     void updateMarks();
+    bool editedSinceCheck() const;
     void showOverview();
     void updateControls();
     void updateStatus();
@@ -114,6 +115,7 @@ private:
     int m_nextId = 1, m_currentId = 0;
     std::optional<Family> m_filter;
     bool m_checked = false; // une correction complète a eu lieu
+    int m_checkRevision = 0; // du texte, au lancement de la correction
     Config::Engine m_checkedWith = Config::Engine::Local;
     Config::Engine m_active = Config::Engine::Local; // celui de Ctrl+K : le dernier utilisé
     std::shared_ptr<Provider> m_local; // gardé : son démarrage prend du temps
