@@ -12,6 +12,29 @@ Sur le contrôle français de 230 fautes, le passage de 177 à 184 corrections e
 
 En anglais, le premier essai indépendant montrait une forte lacune dans l’accord en nombre du nom. Après correction, le second essai passe de 1 à 73 bonnes réponses sur 80 pour cette famille, avec 20 changements sur les 439 témoins anglais toutes familles confondues, contre 15 avant cet ajout.
 
+## Prudence sur le texte courant
+
+Les chiffres ci-dessus et ceux des documents liés décrivent la version 0.1.1. Sur des articles de Wikipédia, cette version modifiait trop d’accords justes : l’arbre rattache parfois le verbe à un nom éloigné, et la règle passait outre l’avis du modèle statistique. Désormais, l’arbre seul ne suffit plus :
+
+- en français, le modèle statistique doit juger la correction plausible, sauf quand la construction ne laisse pas de doute (pronom ou nom collé au verbe, inversion, « entre… et… ») ;
+- en anglais, le sujet doit être reconnu par la structure de la phrase, ou garder son lien avec le verbe quand on essaie l’autre flexion.
+
+Mesures du moteur maison sur des articles qui n’ont pas servi au réglage. Chaque alerte a été jugée une à une, sans savoir quelle version l’avait produite. L’orthographe des mots inconnus et la typographie ne sont pas comptées.
+
+| Texte | Mots | Fausses alertes | Vraies fautes signalées |
+|---|---:|---:|---:|
+| Français | 17 653 | 23 → 18 | 7 → 7 |
+| Anglais | 17 469 | 16 → 8 | 1 → 1 |
+
+Le prix, mesuré avec le mode local sur les fautes d’accord ajoutées aux corpus publics :
+
+| Fautes d’accord ajoutées | Fautes | Corrigées, version 0.1.1 | Corrigées maintenant |
+|---|---:|---:|---:|
+| Français | 1 372 | 1 202 (87,6 %) | 1 152 (84,0 %) |
+| Français, accords éloignés | 298 | 232 (77,9 %) | 212 (71,1 %) |
+| Anglais | 766 | 624 (81,5 %) | 581 (75,8 %) |
+| Anglais, accords éloignés | 53 | 36 (67,9 %) | 30 (56,6 %) |
+
 ## Plan d’action et choix techniques
 
 | Étape | Réalisation | Vérification |

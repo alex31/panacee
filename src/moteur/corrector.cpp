@@ -22,6 +22,9 @@ namespace {
 
 constexpr int kMax = 104;
 constexpr float kCertain = 0.99999f; // règle de grammaire : ne passe par aucun seuil
+// En deçà, le modèle statistique croit trop à la forme écrite pour que l'arbre suffise à la contester.
+// Réglés sur les corpus de développement et sur du texte courant, sans les jeux de contrôle.
+constexpr float kPlausibleAgreement = 0.5f, kPlausibleVerb = 0.1f;
 constexpr int kFirstGram = 7; // rang du premier trait de contexte
 constexpr uint64_t kHidden = 0;
 constexpr bool aboutWords(int gram) { return gram < 7 || (gram >= 12 && gram <= 14); } // contextes faits de mots précis
@@ -1280,6 +1283,27 @@ static int inflectPerson(const Lexicon &lexicon, int written, uint8_t person, bo
     return match;
 }
 
+// « Dans la cour jouent les enfants », « nous repartirent », « la discordance entre
+// les résultats et le discours » : le sujet se reconnaît sans l'aide de l'arbre.
+bool Corrector::unmistakable(const Sentence &s, int subject, int verb) const
+{
+    if (subject > verb) return true;
+    if (m_parser.tags()[s[size_t(subject)].tag] == u"PRON") return verb - subject <= 3;
+    if (s[size_t(subject) + 1].lower != "entre") return false;
+    return std::count_if(s.begin() + subject + 2, s.begin() + verb, [](const Token &t) { return t.lower == "et"; }) == 1
+        && std::none_of(s.begin() + subject + 2, s.begin() + verb, [&](const Token &t) { return t.tag == m_ids.punct || m_ids.verbal[size_t(t.tag)]; });
+}
+
+// « Votre demande a bien été pris en compte » : rien d'autre que l'auxiliaire et des
+// adverbes entre le sujet et le participe, et le sujet ouvre la proposition.
+bool Corrector::adjacentSubject(const Sentence &s, int subject, int i) const
+{
+    const int adverb = m_parser.findTag(u"ADV"_s);
+    if (subject < 1 || subject >= i - 1 || s[size_t(subject)].tag != m_ids.noun || !gnOf(m_lexicon, s[size_t(subject) - 1].form, 1u << Det)) return false;
+    if (subject > 1 && s[size_t(subject) - 2].tag != m_ids.punct) return false;
+    return std::all_of(s.begin() + subject + 1, s.begin() + i, [&](const Token &t) { return t.tag == adverb || m_parser.tags()[t.tag].startsWith(u"AUX"); });
+}
+
 Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i) const
 {
     const int written = s[size_t(i)].form;
@@ -1316,7 +1340,7 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
                 if (match >= 0) { match = -1; break; }
                 match = f;
             }
-            if (match >= 0) {
+            if (match >= 0 && (c.perception || r.confidence >= kPlausibleAgreement || adjacentSubject(s, c.subject, i))) {
                 r.form = match;
                 r.certain = true;
             }
@@ -1459,6 +1483,13 @@ Corrector::Choice Corrector::choose(const Sentence &s, const Links &links, int i
                     trial[size_t(i)].set(QString::fromUtf8(m_lexicon.text(candidate).data()), m_lexicon);
                     m_parser.parse(trial);
                     confirmed = supportedSubject(trial, c.subject, i, m_lexicon, m_parser) == wanted;
+                }
+                // Sans pronom, le sujet ne tient qu'à l'arbre, qui rattache parfois le
+                // verbe à un nom éloigné. Sauf construction sans équivoque, le modèle
+                // statistique doit lui aussi la juger plausible.
+                if (confirmed && !person && !unmistakable(s, c.subject, i)) {
+                    const auto p = std::find_if(ranking.begin(), ranking.end(), [&](const auto &x) { return x.second == candidate; });
+                    confirmed = p != ranking.end() && p->first >= kPlausibleVerb;
                 }
                 if (confirmed) {
                     r.form = candidate;

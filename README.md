@@ -284,8 +284,8 @@ après l’amélioration de l’accord du nom anglais.
 
 | Langue | Fautes | Panacée local | Antidote 10 | Originaux modifiés par Panacée | Originaux modifiés par Antidote |
 |---|---:|---:|---:|---:|---:|
-| Français | 414 | 340 (82,1 %) | 336 (81,2 %) | 30 sur 414 | 60 sur 414 |
-| Anglais | 439 | 353 (80,4 %) | 356 (81,1 %) | 20 sur 439 | 130 sur 439 |
+| Français | 414 | 339 (81,9 %) | 336 (81,2 %) | 29 sur 414 | 60 sur 414 |
+| Anglais | 439 | 336 (76,5 %) | 356 (81,1 %) | 15 sur 439 | 130 sur 439 |
 
 Le pourcentage indique la part des fautes corrigées exactement à l’endroit attendu.
 Un changement sur un original peut aussi corriger une erreur préexistante ou relever de
@@ -297,13 +297,17 @@ classer les deux logiciels pour tous les textes.
 | Correcteur | 54 fautes | 230 fautes | Fausses alertes sur les deux jeux |
 |---|---:|---:|---:|
 | Panacée local avant les améliorations | 40 (74,1 %) | 177 (77,0 %) | 0 / 11 |
-| Panacée local actuel | 42 (77,8 %) | 184 (80,0 %) | 0 / 16 |
+| Panacée local actuel | 41 (75,9 %) | 184 (80,0 %) | 0 / 13 |
 | Antidote 10 seul | 44 (81,5 %) | 180 (78,3 %) | 1 / 10 |
 
 Sur le contrôle de 230 fautes, le gain de sept corrections par rapport à la version
-précédente s’accompagne de cinq fausses alertes supplémentaires. Sur un banc distinct
+précédente s’accompagne de deux fausses alertes supplémentaires. Sur un banc distinct
 d’accords avec au moins cinq unités syntaxiques entre le sujet et le verbe, Panacée
-passe de **47,0 % à 77,9 % en français** et de **34,0 % à 67,9 % en anglais**.
+passe de **47,0 % à 71,1 % en français** et de **34,0 % à 56,6 % en anglais**.
+
+Ces chiffres tiennent compte d’un [réglage plus prudent des accords](docs/syntaxe-locale.md#prudence-sur-le-texte-courant) :
+un peu moins de fautes corrigées que dans la version 0.1.1, mais nettement moins de
+fausses alertes sur du texte courant. Les documents ci-dessous décrivent la version 0.1.1.
 
 [Protocole et résultats détaillés](docs/duel-antidote.md) · [Comparaison avant/après](docs/comparaison-syntaxe.md) · [Tableau interactif à télécharger puis ouvrir hors ligne](https://raw.githubusercontent.com/alex31/panacee/main/docs/duel-interactif.html)
 

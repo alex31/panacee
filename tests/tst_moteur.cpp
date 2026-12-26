@@ -247,6 +247,15 @@ private slots:
         row("élision devant un participe", u"Ils mon répondu ce matin."_s, u"Ils m'ont répondu ce matin."_s);
         row("adverbe ou modal", u"Ce médicament peut être dangereux."_s);
         row("sujet de la deuxième proposition", u"Il pleut, et la rivière et le lac débordent."_s);
+        // Phrases justes où l'arbre choisit un autre nom que le sujet.
+        row("autre nom avant le sujet", u"L'année suivante, en 1924, l'avantage est porté à trois minutes pour chaque vainqueur."_s);
+        row("proposition après comme", u"Les départements frontaliers lui sont restés fidèles et, comme le soulèvement est plus développé en surface qu'en profondeur, le pouvoir ne tarde pas à réagir."_s);
+        row("comparaison après comme", u"Certaines espèces, comme l'abeille, ont une vie communautaire."_s);
+        row("relative au nom propre", u"Les exploits de Lance Armstrong, qui remporte sept fois le Tour, sont annulés."_s);
+        row("sujets coordonnés éloignés", u"L'affaiblissement des factions rivales ainsi que l'entente entre les deux comités modifient la situation."_s);
+        row("exemple au singulier", u"Des composés organiques tels que le glucose sont oxydés en eau."_s);
+        row("complément du sujet", u"Des concrétions détachées des parois du canal ont été utilisées par les riverains."_s);
+        row("sujet collé au participe", u"Votre demande a bien été pris en compte."_s, u"Votre demande a bien été prise en compte."_s);
     }
     void clauses()
     {
@@ -294,6 +303,24 @@ private slots:
         const auto row = [](const char *name, const QString &t, const QString &e = {}) {
             QTest::newRow(name) << t << (e.isEmpty() ? t : e);
         };
+        // Phrases justes : le nom voisin n'est pas le sujet, ou le verbe supposé est un nom.
+        row("noun in a complement", u"All code examples in this file are hereby placed into the public domain."_s);
+        row("compound subject noun", u"Most high level programming languages have their own macros."_s);
+        row("adjacent subject", u"Removal is only possible when all pending dependency issues are resolved."_s);
+        row("initialism", u"CUPS uses the Internet Printing Protocol."_s);
+        row("quantified noun", u"If both versions match, send a message to that address."_s);
+        row("quantified subject", u"Several scholars cite varying influences on the guitar."_s);
+        row("infinitive list", u"You can find them, generate the documentation and have fun."_s);
+        row("object pronoun", u"Two common methods of accomplishing this are described below."_s);
+        row("coordinated groups", u"Mining, nuclear explosions, and nuclear waste disposal are all prohibited."_s);
+        row("compound noun", u"The spread of wine culture around the sea was slow."_s);
+        row("invariable noun", u"Many subspecies have adapted to the climate."_s);
+        row("causative", u"This package makes the management system believe that everything is installed."_s);
+        row("eu- sound", u"A eusocial insect lives in a colony."_s);
+        row("clause after and", u"The food was excellent and the service were terrific."_s, u"The food was excellent and the service was terrific."_s);
+        row("coordinated chocolate", u"White and dark chocolate were developed in the last century."_s);
+        row("adverb after the pronoun", u"They also has rights to alter it."_s, u"They also have rights to alter it."_s);
+        row("prepositional subject", u"The mud at the edge of the sidewalk are different."_s, u"The mud at the edge of the sidewalk is different."_s);
         row("relative", u"The list of items that were on the table are missing."_s,
             u"The list of items that were on the table is missing."_s);
         row("zero relative", u"The files the director reviewed is missing."_s, u"The files the director reviewed are missing."_s);

@@ -66,6 +66,8 @@ private:
     struct Context;
     struct Readings;
     int imposedMood(const Context &c, int written, const std::vector<std::pair<float, int>> &ranking) const;
+    bool unmistakable(const Sentence &s, int subject, int verb) const;
+    bool adjacentSubject(const Sentence &s, int subject, int i) const;
     int moodAfter(const Sentence &s, int j) const;
     int moodOfMain(const Sentence &s, int i) const;
     Context contextOf(const Sentence &s, const Links &links, int i) const;

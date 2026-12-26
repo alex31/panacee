@@ -109,8 +109,8 @@ private:
                 if (comparing.contains(w(k)) && !(k == p - 2 && w(k) == "bien"))
                     return false;
         }
-        if (before == "comme")
-            return p == 1;
+        if (before == "comme") // « et, comme le soulèvement est… », mais « certaines espèces, comme l'abeille »
+            return p == 1 || (p > 2 && w(p - 2) == "," && (w(p - 3) == "et" || w(p - 3) == "mais" || w(p - 3) == "or" || w(p - 3) == "car"));
         if (openers.contains(before))
             return before != "," || !afterList(p - 1);
         if (before == "et" || before == "ou") // « il rit et sa sœur pleure », mais « Paul et sa sœur pleurent »

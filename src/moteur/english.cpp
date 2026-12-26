@@ -188,6 +188,11 @@ private:
         if (w == "number" && sub > 0 && word(sub - 1) == "the") return Sing;
         if (w == "number" && sub > 0 && word(sub - 1) == "a" && sub + 1 < n && word(sub + 1) == "of") return Plur;
         if (collectives.contains(w)) return 0;
+        if (w.ends_with("species") || w.ends_with("series")) return 0;
+        // « CUPS is », « "sensors" reads », « 300 °C » : un sigle, un nom cité ou un symbole.
+        if (s[sub].text.isUpper() && (w.size() == 1 || w.ends_with("s"))) return 0;
+        static const Words quotes = {"\"", "“", "”", "`", "'", "‘", "’"};
+        if (sub > 0 && sub + 1 < n && quotes.contains(word(sub - 1)) && quotes.contains(word(sub + 1))) return 0;
         if (sub > 0 && word(sub - 1) == "united" && (w == "states" || w == "nations")) return Sing;
         if (sub > 0 && s[sub].text[0].isUpper() && w.ends_with("s") && !determiner(sub - 1)
             && tag(sub - 1) != u"ADJ" && tag(sub - 1) != u"PUNCT" && !s[sub].text.isUpper()) return 0;
@@ -243,6 +248,7 @@ private:
         int start = i;
         while (start && tag(start - 1) != u"PUNCT" && (tag(start - 1) != u"SCONJ" || prepositions.contains(word(start - 1)))) --start;
         if (start >= i || (start > 0 && word(start - 1) == "," && tag(0) != u"ADP" && tag(0) != u"ADV")) return -1;
+        if (start > 0 && word(start - 1) == ".") return -1; // « from M. tuberculosis include »
         int k = start, head = -1;
         if (word(k) == "one" && k + 1 < i && word(k + 1) == "of") {
             head = k++;
@@ -381,6 +387,9 @@ private:
     }
 
     Suggestion nounAgreement(int i, const Moteur::Words &known);
+    bool grounded(int i, int sub) const;
+    bool linked(int i, int sub) const;
+    bool doubtful(int i, int sub, bool paired) const;
     Suggestion agreement(int i) const;
     Suggestion governed(int i) const;
     Suggestion usage(int i) const;
@@ -417,6 +426,11 @@ Reader::Suggestion Reader::nounAgreement(int i, const Moteur::Words &known)
                || ((tag(d) == u"NOUN" || tag(d) == u"PROPN") && tag(i) == u"NOUN" && s[d].head == i)))
         --d;
     const int target = wanted(d);
+    // « several scholars cite », « both versions match » : le nom attendu est déjà là.
+    for (int k = d + 1; k < i; ++k)
+        if (target == Plur && tag(k) == u"NOUN" && numberOf(k) == Plur) return {};
+    // « both settlement and cemetery sites »
+    if (word(d) == "both" && i + 1 < n && word(i + 1) == "and") return {};
     if (!target || (s[d].head != i && i > d + 1 && tag(i) != u"NOUN")) return {};
     if (target == Sing && d + 1 < i) {
         static const Words amounts = {"couple", "dozen", "pair", "hundred", "thousand", "million", "billion"};
@@ -494,6 +508,81 @@ Reader::Suggestion Reader::nounAgreement(int i, const Moteur::Words &known)
     return {utf(answer), QCoreApplication::translate("Moteur", "Le nombre du nom anglais est indiqué par « %1 ».").arg(s[d].text)};
 }
 
+// Le sujet se reconnaît-il à la structure de la phrase, ou à un lien solide dans l'arbre ?
+bool Reader::grounded(int i, int sub) const
+{
+    if (resumed[size_t(i)] >= 0 || nominalSubject(i) == sub) return true;
+    if (sub == i - 1 && (simpleSubjects.contains(word(sub)) || word(sub) == "this" || (i == 1 && word(sub) == "that"))) return true;
+    if (sub == i - 2 && word(i - 1) == "who") return true;
+    // « they also has », « if anyone else have »
+    static const Words pronouns = {"they", "we", "he", "she", "it", "these", "those", "anyone", "anybody", "someone", "somebody", "everyone",
+        "everybody", "something", "everything", "nothing"};
+    if (pronouns.contains(word(sub)) && !(sub && (tag(sub - 1) == u"ADP" || tag(sub - 1) == u"CCONJ"))
+        && std::all_of(s.begin() + sub + 1, s.begin() + i, [&](const Token &t) { return parser.tags()[t.tag] == u"ADV" || t.lower == "else"; })) return true;
+    // « the discordance between the results and the rhetoric are »
+    return word(sub + 1) == "between" || linked(i, sub);
+}
+
+// L'arbre seul désigne le sujet, et il rattache souvent le verbe à un nom d'une autre
+// proposition. Ne le croire que si aucun autre groupe ne peut commander le verbe et
+// si le lien subsiste avec l'autre flexion.
+bool Reader::linked(int i, int sub) const
+{
+    if ((tag(sub) != u"NOUN" && !(tag(sub) == u"PROPN" && sub == i - 1 && tag(sub - 1) != u"PROPN")) || !label(sub).startsWith(u"nsubj")) return false;
+    const auto &w = word(i);
+    const bool plural = w == "are" || w == "were" || w == "have" || w == "do" || !w.ends_with("s");
+    const auto introduced = [&](int start) { return start > 0 && (tag(start - 1) == u"ADP" || prepositions.contains(word(start - 1))); };
+    const auto groupStart = [&](int k) {
+        while (k > 0 && (tag(k - 1) == u"NOUN" || tag(k - 1) == u"PROPN" || tag(k - 1) == u"ADJ" || tag(k - 1) == u"NUM" || label(k - 1) == u"amod")) --k;
+        return k > 0 && determiner(k - 1) ? k - 1 : k;
+    };
+    const int start = groupStart(sub);
+    if (introduced(start)) return false;
+    // « White and dark chocolate were », mais « the food was good and the service were »
+    if (plural && start > 1 && tag(start - 1) == u"CCONJ" && word(start - 1) != "but"
+        && (tag(start - 2) == u"NOUN" || tag(start - 2) == u"PROPN" || tag(start - 2) == u"PRON" || tag(start - 2) == u"NUM"
+            || word(start - 2) == "," || (tag(start - 2) == u"ADJ" && !determiner(start)))) return false;
+    if ((sub + 1 < i && tag(sub + 1) == u"NOUN") || tag(i - 1) == u"CCONJ" || tag(i - 1) == u"PUNCT") return false;
+    static const Words relatives = {"which", "that", "who", "whom", "whose", "what"};
+    if (relatives.contains(word(i - 1))) return false;
+    // « possible only when all pending issues are resolved »
+    if (tag(i - 1) == u"NOUN" || tag(i - 1) == u"PROPN") {
+        const int from = groupStart(i - 1), number = numberOf(i - 1);
+        if (from > sub + 1 && !introduced(from) && (!number || number == (plural ? Plur : Sing))) return false;
+    }
+    const auto pair = std::find_if(std::begin(auxiliaries), std::end(auxiliaries), [&](const Pair &p) { return w == p.first || w == p.second; });
+    const QString form = pair == std::end(auxiliaries) ? inflect(i, Pres, Pres, plural ? 4 : 32) : utf(w == pair->first ? pair->second : pair->first);
+    if (form.isEmpty()) return false;
+    Sentence trial = s;
+    trial[size_t(i)].set(form, lexicon);
+    parser.parse(trial);
+    return Links(trial).subject(trial, i, lexicon, parser).head == sub;
+}
+
+// Même avec un sujet reconnu, ces tournures trompent l'analyse.
+bool Reader::doubtful(int i, int sub, bool paired) const
+{
+    const auto &w = word(i);
+    const bool noun = has(i, [](const Analysis &a) { return a.pos == Noun; });
+    const bool plural = w == "are" || w == "were" || w == "have" || w == "do" || (!paired && !w.ends_with("s"));
+    static const Words personal = {"i", "you", "he", "she", "it", "we", "they"};
+    if (personal.contains(word(sub)) && i > sub + 3) return true;
+    // « Two methods of accomplishing this are », « this patch exports »
+    if (word(i - 1) == "this" && (label(i - 1) == u"obj" || (i > 1 && tag(i - 2) == u"VERB-PPres") || (!paired && noun))) return true;
+    // Un nom pris pour un verbe : « wine culture around… ».
+    if (!paired && noun && (tag(i - 1) == u"NOUN" || tag(i - 1) == u"PROPN" || tag(i - 1) == u"ADJ")
+        && (i + 1 >= n || (tag(i + 1) != u"DET" && tag(i + 1) != u"PRON" && tag(i + 1) != u"PUNCT"))) return true;
+    for (int k = sub + 1; k < i; ++k) {
+        // « makes the system believe »
+        static const Words causative = {"make", "makes", "made", "let", "lets", "help", "helps", "helped", "see", "sees", "saw", "watch", "hear", "heard"};
+        if (plural && !be.contains(w) && k + 1 < i && causative.contains(word(k))) return true;
+        // « oases, which, with one exception, are »
+        if (word(k) == "which" && word(k + 1) == "," && word(i - 1) == ",") return true;
+    }
+    // « amplified sound and sonic power have »
+    return plural && resumed[size_t(i)] >= 0 && word(sub + 1) == "and";
+}
+
 Reader::Suggestion Reader::agreement(int i) const
 {
     const auto &w = word(i);
@@ -512,6 +601,7 @@ Reader::Suggestion Reader::agreement(int i) const
         return {};
     }
     int sub = (question || existential) && paired ? postposed(i) : subject(i);
+    bool sure = question || existential;
     if (sub < 0 && paired && i > 0 && !question && !existential && !w.starts_with("were")
         && (tag(i) == u"AUX" || tag(i) == u"VERB") && !modals.contains(word(i - 1))
         && !simpleSubjects.contains(word(i - 1)) && word(i - 1) != "anyone" && word(i - 1) != "anybody") {
@@ -520,12 +610,19 @@ Reader::Suggestion Reader::agreement(int i) const
         Sentence trial = s;
         trial[size_t(i)].set(utf(pair->first == w ? pair->second : pair->first), lexicon);
         parser.parse(trial);
-        const int other = Reader(trial, lexicon, parser).subject(i);
-        if (other >= 0 && trial[size_t(other)].tag == s[size_t(other)].tag)
+        const Reader retry(trial, lexicon, parser);
+        const int other = retry.subject(i);
+        if (other >= 0 && trial[size_t(other)].tag == s[size_t(other)].tag && retry.grounded(i, other)) {
             sub = other;
+            sure = true;
+        }
     }
-    if (sub < 0 && paired && i >= 5 && !question && !existential && !w.starts_with("were")) sub = outerGroup(i);
+    if (sub < 0 && paired && i >= 5 && !question && !existential && !w.starts_with("were")) {
+        sub = outerGroup(i);
+        sure = true;
+    }
     if (sub < 0) return {};
+    if (!question && !existential && ((!sure && !grounded(i, sub)) || doubtful(i, sub, paired))) return {};
     if (i > sub + 1 && resumed[i] < 0 && !question && !existential) {
         if (word(sub) == "i" && i > sub + 3) return {};
         for (int j = sub + 1; j < i; ++j)
@@ -641,7 +738,7 @@ std::optional<bool> Reader::vowel(int i) const
             return std::string_view("AEIOU").find(sound[1]) != std::string_view::npos;
     }
     if (w.starts_with("hour") || w.starts_with("honest") || w.starts_with("honour") || w.starts_with("heir")) return true;
-    if (w.starts_with("euro") || w.starts_with("use") || w.starts_with("one-") || w.starts_with("univers")) return false;
+    if (w.starts_with("eu") || w.starts_with("use") || w.starts_with("one-") || w.starts_with("univers")) return false;
     if (w.starts_with("u") || w.starts_with("one")) return {};
     return std::string_view("aeio").find(w[0]) != std::string_view::npos;
 }
