@@ -56,8 +56,9 @@ public:
     const Form &form(int i) const { return m_forms[i]; }
     std::string_view text(int i) const { return m_strings.data() + m_forms[i].text; }
     std::string_view lemma(uint32_t id) const { return m_strings.data() + id; }
-    const Analysis *begin(int i) const { return m_analyses.data() + m_forms[i].analyses; }
-    const Analysis *end(int i) const { return begin(i) + m_forms[i].count; }
+    // Un mot inconnu (-1) n'a aucune analyse.
+    const Analysis *begin(int i) const { return i < 0 ? nullptr : m_analyses.data() + m_forms[i].analyses; }
+    const Analysis *end(int i) const { return i < 0 ? nullptr : begin(i) + m_forms[i].count; }
 
     // Formes d'un même lemme, et formes qui se prononcent pareil.
     std::pair<const int *, const int *> lemmaForms(uint32_t lemma) const;

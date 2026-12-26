@@ -477,6 +477,14 @@ private slots:
         QVERIFY(rules.load({}, &error));
         QVERIFY(rules.check(u"Rien à dire."_s).empty());
     }
+    void unknownWords()
+    {
+        // Un mot inconnu n'a aucune analyse ; il peut gouverner un adjectif coordonné.
+        QVERIFY(!m_engine->lexicon().begin(-1) && !m_engine->lexicon().end(-1));
+        for (const QString &t : {u"portugais queijo et roumain"_s, u"Elle est queijo et contente."_s, u"Elle est plus queijo que lui mais moins forte."_s})
+            for (const Finding &f : m_engine->check(t))
+                QVERIFY2(f.error == u"queijo", qPrintable(t + u" : "_s + f.error + u" -> "_s + f.correction));
+    }
     void foreignWordIsNotReplaced()
     {
         for (const Finding &f : m_engine->check(u"Il regarde des movies le soir."_s))
