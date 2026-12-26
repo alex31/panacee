@@ -3,6 +3,7 @@
 #include "busybanner.h"
 #include "connector.h"
 #include "correctoredit.h"
+#include "correctionpreview.h"
 #include "settings.h"
 #include "update.h"
 #include <QApplication>
@@ -27,6 +28,7 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QSettings>
+#include <QShortcut>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
@@ -125,6 +127,7 @@ CorrectorWindow::CorrectorWindow(ProviderFactory factory, QWidget *parent)
         selectItem(0);
     });
     connect(m_list, &IssueList::activatedId, this, &CorrectorWindow::selectItem);
+    connect(m_preview, &CorrectionPreview::reviewRequested, this, &CorrectorWindow::selectItem);
     // Différé : la liste est reconstruite pendant qu'elle émet le signal.
     connect(m_list, &IssueList::acceptedId, this, &CorrectorWindow::acceptItem, Qt::QueuedConnection);
 
@@ -172,15 +175,17 @@ void CorrectorWindow::buildUi()
     proposalButtons->addStretch();
     proposalButtons->addWidget(reject);
     proposalButtons->addWidget(adopt);
-    auto *proposalPage = new QWidget;
-    auto *proposalLayout = new QVBoxLayout(proposalPage);
+    m_proposalPage = new QWidget;
+    auto *proposalLayout = new QVBoxLayout(m_proposalPage);
     proposalLayout->addWidget(m_proposalTitle);
     proposalLayout->addWidget(m_proposalView, 1);
     proposalLayout->addLayout(proposalButtons);
 
     m_center = new QStackedWidget;
     m_center->addWidget(m_edit);
-    m_center->addWidget(proposalPage);
+    m_center->addWidget(m_proposalPage);
+    m_preview = new CorrectionPreview(m_edit);
+    m_center->addWidget(m_preview);
 
     m_list = new IssueList;
     m_list->setFrameShape(QFrame::NoFrame);
@@ -231,6 +236,35 @@ void CorrectorWindow::buildUi()
     m_busy = new BusyBanner;
     layout->addLayout(band);
     layout->addWidget(m_busy);
+    m_choices = new QWidget;
+    auto *choices = new QHBoxLayout(m_choices);
+    choices->setContentsMargins(8, 2, 8, 8);
+    m_summary = new QLabel;
+    m_summary->setTextFormat(Qt::PlainText);
+    m_togglePreview = new QPushButton;
+    m_review = new QPushButton(icon("go-next"), tr("Passer en revue"));
+    m_review->setToolTip(tr("Examiner les propositions une par une (Alt+↓)"));
+    m_acceptGroup = new QPushButton(icon("dialog-ok-apply"), tr("Tout accepter"));
+    setBold(m_acceptGroup, true);
+    choices->addWidget(m_summary);
+    choices->addStretch();
+    choices->addWidget(m_togglePreview);
+    choices->addWidget(m_review);
+    choices->addWidget(m_acceptGroup);
+    connect(m_togglePreview, &QPushButton::clicked, this, [this] {
+        if (m_center->currentWidget() == m_preview) {
+            selectItem(0);
+            m_edit->setFocus();
+        } else {
+            showOverview();
+        }
+    });
+    connect(m_review, &QPushButton::clicked, this, [this] {
+        step(1);
+        m_edit->setFocus();
+    });
+    connect(m_acceptGroup, &QPushButton::clicked, this, [this] { acceptAll(); });
+    layout->addWidget(m_choices);
     layout->addWidget(splitter, 1);
     setCentralWidget(central);
 
@@ -257,10 +291,16 @@ void CorrectorWindow::buildUi()
             [this](const QString &link) { acceptAlternative(link.toInt()); }, Qt::QueuedConnection);
     m_bubbleAccept = new QPushButton(icon("dialog-ok-apply"), tr("Corriger"));
     connect(m_bubbleAccept, &QPushButton::clicked, this, [this] { acceptItem(m_currentId); });
+    m_bubbleSimilar = new QPushButton;
+    m_bubbleSimilar->setToolTip(tr("Appliquer la même correction aux occurrences signalées avec la même proposition."));
+    connect(m_bubbleSimilar, &QPushButton::clicked, this, [this] {
+        if (const Item *item = currentItem())
+            acceptAll(item);
+    });
     auto *ignore = new QPushButton(icon("dialog-cancel"), tr("Ignorer"));
     connect(ignore, &QPushButton::clicked, this, [this] { ignoreItem(m_currentId); });
-    for (QPushButton *b : {m_bubbleAccept, ignore})
-        b->setFocusPolicy(Qt::NoFocus);
+    for (QPushButton *b : {m_bubbleAccept, m_bubbleSimilar, ignore})
+        b->setFocusPolicy(Qt::TabFocus);
     auto *bubbleButtons = new QHBoxLayout;
     bubbleButtons->addWidget(m_bubbleAccept);
     bubbleButtons->addWidget(ignore);
@@ -270,6 +310,7 @@ void CorrectorWindow::buildUi()
     bubbleLayout->addWidget(m_bubbleText);
     bubbleLayout->addWidget(m_bubbleOthers);
     bubbleLayout->addLayout(bubbleButtons);
+    bubbleLayout->addWidget(m_bubbleSimilar);
     m_bubble->hide();
 
     m_state = new QLabel;
@@ -335,8 +376,10 @@ void CorrectorWindow::buildActions()
     m_previous = add(corrector, "go-previous", tr("Faute &précédente"), Qt::ALT | Qt::Key_Up, [this] { step(-1); });
     m_next = add(corrector, "go-next", tr("Faute &suivante"), Qt::ALT | Qt::Key_Down, [this] { step(1); });
     corrector->addSeparator();
-    m_acceptAll = add(corrector, "tools-check-spelling", tr("&Tout corriger"), Qt::CTRL | Qt::SHIFT | Qt::Key_Return,
+    m_acceptAll = add(corrector, "tools-check-spelling", tr("&Tout accepter"), Qt::CTRL | Qt::SHIFT | Qt::Key_Return,
                       [this] { acceptAll(); });
+    auto *escape = new QShortcut(Qt::Key_Escape, m_choices);
+    connect(escape, &QShortcut::activated, m_togglePreview, &QPushButton::click);
 
     corrector->addSeparator();
     m_style = add(corrector, "draw-text", tr("Typographie et &style"), Qt::CTRL | Qt::Key_T, [this] { setStyle(m_style->isChecked()); });
@@ -373,6 +416,7 @@ void CorrectorWindow::loadText(const QString &text)
 {
     stop();
     closeProposal();
+    m_preview->clear();
     ++m_styleRun;
     m_items.clear();
     m_currentId = 0;
@@ -465,7 +509,7 @@ void CorrectorWindow::leaveConnector(const QString &message)
     const QString application = m_connector->application();
     m_connector = nullptr;
     m_replyTimeout.stop();
-    m_edit->setReadOnly(m_center->currentIndex() == 1);
+    m_edit->setReadOnly(m_center->currentWidget() == m_proposalPage);
     m_edit->document()->setModified(true);
     m_done->setIcon(icon("edit-copy"));
     m_done->setText(tr("Copier et fermer"));
@@ -601,7 +645,7 @@ void CorrectorWindow::openSettings()
 void CorrectorWindow::openDictionary(const QString &word)
 {
     QString wanted = word;
-    if (const QTextCursor c = m_edit->textCursor(); wanted.isEmpty()) {
+    if (const QTextCursor c = activeCursor(); wanted.isEmpty()) {
         const QString selected = c.selectedText().simplified();
         wanted = !selected.isEmpty() && selected.size() <= 60 ? selected : DictionaryWindow::wordAt(c.block().text(), c.positionInBlock());
     }
@@ -665,9 +709,16 @@ std::shared_ptr<Provider> CorrectorWindow::provider(Config::Engine engine, const
     return created;
 }
 
+QTextCursor CorrectorWindow::activeCursor() const
+{
+    if (m_center->currentWidget() == m_preview && m_preview->textCursor().hasSelection())
+        return m_preview->sourceSelection();
+    return m_edit->textCursor();
+}
+
 QTextCursor CorrectorWindow::selectedWords() const
 {
-    QTextCursor c = m_edit->textCursor();
+    QTextCursor c = activeCursor();
     if (c.selectedText().trimmed().isEmpty())
         return QTextCursor(m_edit->document());
     const QTextDocument *d = m_edit->document();
@@ -696,6 +747,7 @@ void CorrectorWindow::startCheck()
     m_currentId = 0;
     m_checked = false;
     m_message.clear();
+    m_filters->setCurrentRow(0);
     m_chunkCursors.clear();
     const QTextCursor selected = selectedWords();
     if (selected.hasSelection())
@@ -746,6 +798,7 @@ void CorrectorWindow::startStyle()
 
 void CorrectorWindow::addStyle(int offset, const QList<Issue> &issues)
 {
+    const bool first = m_checked && !m_session.running() && m_items.isEmpty() && m_center->currentWidget() == m_edit;
     for (const Issue &issue : issues) {
         const int start = int(offset + issue.start), end = int(offset + issue.end());
         // Une faute de langue passe avant une remarque au même endroit.
@@ -757,6 +810,8 @@ void CorrectorWindow::addStyle(int offset, const QList<Issue> &issues)
         m_items << Item{m_nextId++, c, issue, true};
     }
     std::stable_sort(m_items.begin(), m_items.end(), [](const Item &l, const Item &r) { return l.cursor.selectionStart() < r.cursor.selectionStart(); });
+    if (first && !m_items.isEmpty())
+        return showOverview();
     refresh();
 }
 
@@ -811,7 +866,7 @@ void CorrectorWindow::onRewritten(const QString &rewritten)
 {
     m_proposal = rewritten;
     m_proposalTitle->setText(tr("Directive : %1").arg(m_directive->text().trimmed()));
-    m_center->setCurrentIndex(1);
+    m_center->setCurrentWidget(m_proposalPage);
     showProposal();
 }
 
@@ -858,7 +913,9 @@ void CorrectorWindow::adoptProposal()
 
 void CorrectorWindow::closeProposal()
 {
-    m_center->setCurrentIndex(0);
+    if (m_center->currentWidget() == m_preview)
+        m_edit->setTextCursor(activeCursor());
+    m_center->setCurrentWidget(m_edit);
     m_edit->setReadOnly(false);
     m_proposal.clear();
     m_original.clear();
@@ -881,14 +938,14 @@ void CorrectorWindow::onFinished(const QString &failure, double cost)
 {
     if (cost > 0)
         m_totalCost += cost;
-    if (m_center->currentIndex() == 0)
+    if (m_center->currentWidget() == m_edit)
         m_edit->setReadOnly(false);
     if (!failure.isEmpty()) {
         m_message = tr("Échec, résultat incomplet : %1").arg(failure);
-    } else if (m_center->currentIndex() == 0) {
+    } else if (m_center->currentWidget() == m_edit) {
         m_checked = true;
         if (m_currentId == 0 && !m_items.isEmpty())
-            selectItem(shownItems().isEmpty() ? 0 : shownItems().first()->id);
+            return showOverview();
     }
     refresh();
 }
@@ -904,6 +961,25 @@ QList<const CorrectorWindow::Item *> CorrectorWindow::shownItems() const
     return out;
 }
 
+QList<const CorrectorWindow::Item *> CorrectorWindow::groupedItems(const Item *sameAs) const
+{
+    QList<const Item *> out;
+    for (const Item *i : shownItems()) {
+        const Issue &issue = i->issue;
+        if (issue.correction == issue.error)
+            continue;
+        if (sameAs) {
+            if (issue.error != sameAs->issue.error || issue.correction != sameAs->issue.correction
+                || issue.category != sameAs->issue.category)
+                continue;
+        } else if (familyOf(issue) == Family::Style && m_filter != Family::Style) {
+            continue; // Le style reste un choix explicite.
+        }
+        out << i;
+    }
+    return out;
+}
+
 const CorrectorWindow::Item *CorrectorWindow::currentItem() const
 {
     for (const Item *i : shownItems())
@@ -912,20 +988,48 @@ const CorrectorWindow::Item *CorrectorWindow::currentItem() const
     return nullptr;
 }
 
+void CorrectorWindow::showOverview()
+{
+    m_currentId = 0;
+    m_center->setCurrentWidget(m_preview);
+    refresh();
+    // Dans un long document, rendre visible la première faute de la sélection.
+    const auto items = shownItems();
+    if (!items.isEmpty()) {
+        QTextCursor first(m_preview->document());
+        first.setPosition(items.first()->cursor.selectionStart());
+        m_preview->setTextCursor(first);
+        m_preview->ensureCursorVisible();
+    }
+    m_preview->setFocus();
+}
+
+void CorrectorWindow::updateMarks()
+{
+    QList<QTextEdit::ExtraSelection> marks;
+    for (const Item *i : shownItems())
+        marks << QTextEdit::ExtraSelection{i->cursor, CorrectorEdit::errorFormat(m_edit->palette(), i->id == m_currentId)};
+    m_edit->setExtraSelections(marks);
+}
+
 void CorrectorWindow::refresh()
 {
     m_items.removeIf([](const Item &i) { return !i.valid(); });
     if (!currentItem())
         m_currentId = 0;
 
-    QList<CorrectorEdit::Mark> marks;
+    updateMarks();
     QList<IssueList::Entry> entries;
     for (const Item *i : shownItems()) {
-        marks << CorrectorEdit::Mark{i->cursor.selectionStart(), i->cursor.selectionEnd(),
-                                     familyColor(familyOf(i->issue)), i->id == m_currentId};
         entries << IssueList::Entry{i->id, i->issue};
+        entries.last().issue.start = i->cursor.selectionStart(); // position dans le document entier, après édition
     }
-    m_edit->setMarks(marks);
+    if (m_center->currentWidget() == m_preview) {
+        if (m_items.isEmpty())
+            m_center->setCurrentWidget(m_edit);
+        else
+            m_preview->setIssues(entries);
+    }
     m_list->setEntries(entries, m_currentId);
 
     int counts[4] = {};
@@ -951,17 +1055,37 @@ void CorrectorWindow::refresh()
 
 void CorrectorWindow::updateControls()
 {
-    const bool editing = m_center->currentIndex() == 0;
+    const bool editing = m_center->currentWidget() != m_proposalPage;
+    const bool preview = m_center->currentWidget() == m_preview;
     const bool running = m_session.running();
     const bool rewriting = running && m_edit->isReadOnly();
     const Item *current = editing && !rewriting ? currentItem() : nullptr;
     m_accept->setEnabled(current && current->issue.correction != current->issue.error);
     m_ignore->setEnabled(current);
     m_learn->setEnabled(current && !current->issue.error.contains(u' '));
-    const bool any = editing && !rewriting && !shownItems().isEmpty();
+    const auto items = shownItems();
+    const bool any = editing && !rewriting && !items.isEmpty();
     m_previous->setEnabled(any);
     m_next->setEnabled(any);
-    m_acceptAll->setEnabled(any && !running);
+    const auto count = groupedItems().size();
+    m_acceptAll->setEnabled(any && !running && count > 0 && !m_edit->isReadOnly());
+    m_choices->setVisible(editing && !running && !m_items.isEmpty() && !m_edit->isReadOnly());
+    m_togglePreview->setText(preview ? tr("Modifier le texte") : tr("Vue d’ensemble"));
+    m_togglePreview->setToolTip(preview ? tr("Revenir au texte sans appliquer les propositions (Échap)")
+                                       : tr("Revoir toutes les propositions dans le texte (Échap)"));
+    m_review->setVisible(!current);
+    m_review->setEnabled(any);
+    m_acceptGroup->setEnabled(m_acceptAll->isEnabled());
+    const bool styleAside = !m_filter && std::any_of(items.cbegin(), items.cend(), [](const Item *i) {
+        return familyOf(i->issue) == Family::Style && i->issue.error != i->issue.correction;
+    });
+    m_acceptGroup->setText(m_filter ? tr("Accepter le groupe (%1)").arg(count)
+                           : styleAside ? tr("Accepter hors style (%1)").arg(count) : tr("Tout accepter (%1)").arg(count));
+    m_acceptGroup->setToolTip(m_filter ? tr("Accepter les corrections de cette famille (Ctrl+Maj+Entrée)")
+                                       : tr("Accepter les corrections proposées, hors remarques de style (Ctrl+Maj+Entrée)"));
+    m_summary->setText(current ? tr("Relecture · %1 sur %2").arg(items.indexOf(current) + 1).arg(items.size())
+                       : preview ? (m_checkScope.hasSelection() ? tr("Aperçu de la sélection") : tr("Aperçu des corrections"))
+                                 : tr("Édition du texte"));
     m_undo->setEnabled(editing && !rewriting);
     m_redo->setEnabled(editing && !rewriting);
     m_list->setEnabled(editing && !rewriting);
@@ -1005,7 +1129,7 @@ void CorrectorWindow::updateStatus()
                           .arg(t.size()).arg(m_items.size()));
     m_cost->setText(m_totalCost > 0 ? tr("%1 $").arg(QLocale().toString(m_totalCost, 'f', 4)) : QString());
     m_state->setText(m_session.running() ? QString()
-                     : m_center->currentIndex() == 1 ? tr("Proposition à relire avant de l'adopter.")
+                     : m_center->currentWidget() == m_proposalPage ? tr("Proposition à relire avant de l'adopter.")
                      : selected.hasSelection() && !(m_checked && selected == m_checkScope) ? tr("Seule la sélection sera corrigée.")
                      : !m_message.isEmpty() ? m_message
                      : m_checked && m_checkedWith == Config::Engine::Local
@@ -1019,6 +1143,11 @@ void CorrectorWindow::updateStatus()
 
 void CorrectorWindow::selectItem(int id)
 {
+    if (m_center->currentWidget() == m_preview) {
+        if (!id)
+            m_edit->setTextCursor(activeCursor());
+        m_center->setCurrentWidget(m_edit);
+    }
     m_currentId = id;
     if (const Item *item = currentItem()) {
         QTextCursor c = item->cursor;
@@ -1026,11 +1155,7 @@ void CorrectorWindow::selectItem(int id)
         m_edit->setTextCursor(c);
         m_edit->ensureCursorVisible();
     }
-    QList<CorrectorEdit::Mark> marks;
-    for (const Item *i : shownItems())
-        marks << CorrectorEdit::Mark{i->cursor.selectionStart(), i->cursor.selectionEnd(),
-                                     familyColor(familyOf(i->issue)), i->id == m_currentId};
-    m_edit->setMarks(marks);
+    updateMarks();
     m_list->setCurrentId(id);
     placeBubble();
     updateControls();
@@ -1098,23 +1223,42 @@ void CorrectorWindow::acceptAlternative(int index)
         }
 }
 
-void CorrectorWindow::acceptAll()
+void CorrectorWindow::acceptAll(const Item *sameAs)
 {
+    if (m_session.running() || m_edit->isReadOnly())
+        return;
     QList<std::pair<QTextCursor, QString>> edits;
     QSet<int> ids;
-    for (const Item *i : shownItems()) {
-        if (i->issue.correction == i->issue.error)
-            continue; // signalée sans remède : reste à l'écran
-        if (familyOf(i->issue) == Family::Style && m_filter != Family::Style)
-            continue; // affaire de goût : jamais d'office
+    for (const Item *i : groupedItems(sameAs)) {
         edits << std::pair(i->cursor, i->issue.correction);
         ids << i->id;
+    }
+    if (edits.isEmpty())
+        return;
+    m_center->setCurrentWidget(m_edit);
+    // En relecture, passer à la première faute restante après celle qu'on traitait.
+    int next = 0;
+    if (sameAs) {
+        const auto items = shownItems();
+        const auto index = items.indexOf(sameAs);
+        for (qsizetype k = 1; k < items.size(); ++k) {
+            const int id = items[(index + k) % items.size()]->id;
+            if (!ids.contains(id)) {
+                next = id;
+                break;
+            }
+        }
     }
     m_items.removeIf([&](const Item &i) { return ids.contains(i.id); });
     m_currentId = 0;
     apply(edits);
-    m_message = tr("%1 corrections appliquées. Ctrl+Z pour revenir en arrière.").arg(edits.size());
+    m_message = edits.size() == 1 ? tr("Une correction appliquée. Ctrl+Z pour revenir en arrière.")
+                                  : tr("%1 corrections appliquées. Ctrl+Z pour revenir en arrière.").arg(edits.size());
     refresh();
+    if (next)
+        selectItem(next);
+    else
+        m_edit->setFocus();
 }
 
 void CorrectorWindow::ignoreItem(int id)
@@ -1150,6 +1294,10 @@ void CorrectorWindow::placeBubble()
                                     : (family == Family::Typography ? u"%1 → <b>%2</b>"_s : u"<s>%1</s> → <b>%2</b>"_s)
                                           .arg(html(shownText(i.error, family)), html(shownText(i.correction, family))));
     m_bubbleAccept->setVisible(fixable);
+    const auto similar = fixable && !m_session.running() ? groupedItems(item).size() : 0;
+    m_bubbleSimilar->setVisible(similar > 1);
+    if (similar > 1)
+        m_bubbleSimilar->setText(tr("Corriger les %1 occurrences").arg(similar));
     QStringList others;
     for (int k = 0; k < std::min<int>(6, int(i.alternatives.size())); ++k)
         others << u"<a href='%1'>%2</a>"_s.arg(k).arg(html(i.alternatives[k]));
@@ -1173,6 +1321,7 @@ void CorrectorWindow::placeBubble()
     int y = word.bottom() + 6;
     if (y + m_bubble->height() > view.bottom() && word.top() - 6 - m_bubble->height() >= 0)
         y = word.top() - 6 - m_bubble->height();
+    y = std::clamp(y, 0, std::max(0, view.height() - m_bubble->height()));
     m_bubble->move(std::clamp(word.left(), 4, std::max(4, view.width() - m_bubble->width() - 8)), y);
     m_bubble->show();
     m_bubble->raise();
@@ -1187,6 +1336,7 @@ void CorrectorWindow::setZoom(int delta)
     if (f.pointSizeF() > 0)
         f.setPointSizeF(std::max(5.0, f.pointSizeF() + zoom));
     m_edit->setFont(f);
+    m_preview->setFont(f);
     m_proposalView->setFont(f);
     placeBubble();
 }

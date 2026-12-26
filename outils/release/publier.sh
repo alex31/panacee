@@ -34,6 +34,10 @@ cat > "$dossier/NOTES.md" <<EOF
 **Panacée $amont pour Ubuntu 26.04 LTS ($arch)**
 
 Correction locale du français et de l’anglais, dictionnaires et connecteurs.
+Le premier clic affiche les fautes soulignées et les corrections encadrées.
+Vous pouvez ensuite tout accepter, examiner les propositions une par une
+ou corriger ensemble les occurrences identiques.
+
 Les deux paquets fonctionnent ensemble. Téléchargez les deux fichiers .deb ci-dessous,
 puis lancez cette commande depuis leur dossier.
 

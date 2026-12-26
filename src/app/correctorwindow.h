@@ -12,6 +12,7 @@
 class BusyBanner;
 class Connector;
 class CorrectorEdit;
+class CorrectionPreview;
 class QFrame;
 class QLabel;
 class QLineEdit;
@@ -69,6 +70,7 @@ private:
     void showEditMenu(const QPoint &position);
 
     void startCheck();
+    QTextCursor activeCursor() const;
     QTextCursor selectedWords() const; // la sélection, étendue aux mots entiers
     std::shared_ptr<Provider> provider(Config::Engine engine, const QString &title);
     void startRewrite(const QString &directive);
@@ -85,9 +87,12 @@ private:
     void closeProposal();
 
     void refresh();       // retire les fautes périmées et met l'affichage à jour
+    void updateMarks();
+    void showOverview();
     void updateControls();
     void updateStatus();
     QList<const Item *> shownItems() const;
+    QList<const Item *> groupedItems(const Item *sameAs = nullptr) const;
     const Item *currentItem() const;
     void selectItem(int id);
     void step(int direction);
@@ -95,7 +100,7 @@ private:
     void apply(QList<std::pair<QTextCursor, QString>> edits);
     void acceptItem(int id);
     void acceptAlternative(int index);
-    void acceptAll();
+    void acceptAll(const Item *sameAs = nullptr);
     void ignoreItem(int id);
     void learnItem(int id);
     void removeAndAdvance(int id);
@@ -135,12 +140,17 @@ private:
     QLineEdit *m_directive;
     QPushButton *m_withLocal, *m_withAi, *m_done;
     QStackedWidget *m_center;
+    CorrectionPreview *m_preview;
+    QWidget *m_choices;
+    QLabel *m_summary;
+    QPushButton *m_togglePreview, *m_review, *m_acceptGroup;
+    QWidget *m_proposalPage;
     QTextBrowser *m_proposalView;
     QLabel *m_proposalTitle;
     QToolButton *m_diffToggle;
     QFrame *m_bubble;
     QLabel *m_bubbleTitle, *m_bubbleText, *m_bubbleOthers;
-    QPushButton *m_bubbleAccept;
+    QPushButton *m_bubbleAccept, *m_bubbleSimilar;
     QLabel *m_counts, *m_state, *m_cost;
     QAction *m_correct, *m_accept, *m_ignore, *m_learn, *m_previous, *m_next, *m_acceptAll;
     QAction *m_style;

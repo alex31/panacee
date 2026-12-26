@@ -2,6 +2,7 @@
 #include "config.h"
 #include "busybanner.h"
 #include "correctoredit.h"
+#include "correctionpreview.h"
 #include "connector.h"
 #include "correctorwindow.h"
 #include "dictionarywindow.h"
@@ -31,6 +32,7 @@
 #include <QScopeGuard>
 #include <QTest>
 #include <QTextBrowser>
+#include <QTextBlock>
 #include <QTimer>
 #include <QToolButton>
 #include <unistd.h>
@@ -157,6 +159,7 @@ private slots:
         const QString t = u"Les enfants a mangé les pomme.\nRoutes sèches !"_s;
         checkText(t);
         QCOMPARE(m_w->m_items.size(), 3);
+        m_w->m_review->click();
         QVERIFY(m_w->m_bubble->isVisible());
         QVERIFY(m_w->m_bubbleText->text().contains(u"&lt;b&gt;"_s)); // le HTML du modèle est neutralisé
         m_w->m_accept->trigger();
@@ -170,6 +173,143 @@ private slots:
         m_w->m_edit->undo();
         m_w->m_edit->undo();
         QCOMPARE(m_w->text(), t);
+    }
+    void overviewBeforeAnyChange()
+    {
+        const QString t = u"😀 Les enfants a mangé les pomme.\nRoutes\u00a0sèches !"_s;
+        m_w->setText(t);
+        m_w->m_withLocal->click();
+        QTRY_VERIFY(!m_w->m_session.running());
+        auto *preview = m_w->m_preview;
+        QVERIFY(preview->isVisible() && preview->isReadOnly());
+        QVERIFY(!m_w->m_bubble->isVisible());
+        QVERIFY(m_w->m_review->isVisible() && m_w->m_review->isEnabled());
+        QVERIFY(m_w->m_acceptGroup->isVisible() && m_w->m_acceptGroup->isEnabled());
+        QVERIFY(!m_w->m_accept->isEnabled());
+        QCOMPARE(m_w->text(), t);
+        QVERIFY(!m_w->m_edit->document()->isModified());
+        QVERIFY(!m_w->m_edit->document()->isUndoAvailable());
+        QStringList errors, labels;
+        int lastFrame = 0;
+        for (auto block = preview->document()->begin(); block.isValid(); block = block.next()) {
+            for (auto it = block.begin(); !it.atEnd(); ++it) {
+                const auto f = it.fragment().charFormat();
+                if (f.underlineStyle() == QTextCharFormat::WaveUnderline) {
+                    errors << it.fragment().text();
+                    QVERIFY(f.underlineColor().red() > f.underlineColor().green());
+                }
+                if (f.objectType() >= QTextFormat::UserObject) {
+                    labels << f.stringProperty(QTextFormat::UserProperty);
+                    lastFrame = it.fragment().position();
+                }
+            }
+        }
+        QCOMPARE(errors, QStringList({u"a mangé"_s, u"pomme"_s, u"sèches"_s}));
+        QCOMPARE(labels, QStringList({u"ont mangé"_s, u"pommes"_s, u"mouillées"_s}));
+        preview->selectAll();
+        preview->copy();
+        QCOMPARE(QApplication::clipboard()->text(), t);
+        QTextCursor c(preview->document());
+        c.setPosition(lastFrame);
+        preview->setTextCursor(c);
+        const QPoint begin = preview->cursorRect(c).center();
+        c.movePosition(QTextCursor::NextCharacter);
+        const QPoint end = preview->cursorRect(c).center();
+        QVERIFY(end.x() - begin.x() > 10);
+        QTest::mouseClick(preview->viewport(), Qt::LeftButton, Qt::NoModifier, (begin + end) / 2);
+        QTRY_VERIFY(m_w->m_bubble->isVisible());
+        QCOMPARE(m_w->currentItem()->issue.error, u"sèches"_s);
+        QCOMPARE(m_w->m_edit->extraSelections().size(), 3);
+        QCOMPARE(m_w->m_edit->extraSelections().last().format.underlineStyle(), QTextCharFormat::WaveUnderline);
+        m_w->m_togglePreview->click();
+        QVERIFY(preview->isVisible());
+        m_w->m_togglePreview->click();
+        QVERIFY(m_w->m_edit->isVisible() && !m_w->m_bubble->isVisible());
+        QCOMPARE(m_w->text(), t);
+        QCOMPARE(m_fake->texts.size(), 1);
+        checkText(u"Tout va bien."_s);
+        QVERIFY(!preview->isVisible() && !m_w->m_choices->isVisible());
+        QVERIFY(m_w->m_edit->extraSelections().isEmpty());
+    }
+    void identicalCorrectionsOnly()
+    {
+        const QString t = u"Une pomme. Une pomme. Une pomme. Une pomme. Une pomme."_s;
+        // La première occurrence est hors sélection.
+        m_w->receive(t, {}, 11, t.size() - 11);
+        m_w->run();
+        QTRY_VERIFY(!m_w->m_session.running());
+        QCOMPARE(m_w->m_items.size(), 4);
+        m_w->m_items[1].issue.correction = u"poire"_s;
+        m_w->m_items[3].issue.category = u"sens"_s;
+        m_w->refresh();
+        m_w->m_review->click();
+        QVERIFY(m_w->m_bubbleSimilar->isVisible());
+        QVERIFY(m_w->m_bubbleSimilar->text().contains(u'2'));
+        m_w->m_bubbleSimilar->click();
+        QCOMPARE(m_w->text(), u"Une pomme. Une pommes. Une pomme. Une pommes. Une pomme."_s);
+        QCOMPARE(m_w->m_items.size(), 2);
+        QCOMPARE(m_w->currentItem()->issue.correction, u"poire"_s);
+        QVERIFY(!m_w->m_bubbleSimilar->isVisible());
+        m_w->m_edit->undo();
+        QCOMPARE(m_w->text(), t);
+    }
+    void selectionInPreview()
+    {
+        const QString privatePart = u"Une pomme. 😀\u2060\ufffc\n"_s;
+        const QString middle = u"Ma pomme et la pomme."_s;
+        const QString t = privatePart + middle + u" Une autre pomme."_s;
+        checkText(t);
+        auto *preview = m_w->m_preview;
+        preview->selectAll();
+        preview->copy();
+        QCOMPARE(QApplication::clipboard()->text(), t);
+        const auto displayed = preview->toPlainText();
+        QTextCursor c(preview->document());
+        c.setPosition(displayed.indexOf(u"Ma "_s));
+        c.setPosition(displayed.indexOf(u" Une autre"_s), QTextCursor::KeepAnchor);
+        preview->setTextCursor(c);
+        preview->copy();
+        QCOMPARE(QApplication::clipboard()->text(), middle);
+        m_w->m_withAi->click(); // moteur factice, seule la partie sélectionnée lui parvient
+        QTRY_VERIFY(!m_w->m_session.running());
+        QCOMPARE(m_fake->texts.last(), middle);
+        QCOMPARE(m_w->m_items.size(), 2);
+        QTextCursor label(preview->document());
+        label.setPosition(preview->toPlainText().lastIndexOf(QChar::ObjectReplacementCharacter));
+        label.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
+        preview->setTextCursor(label);
+        QCOMPARE(m_w->activeCursor().selectedText(), u"pomme"_s);
+        m_w->m_acceptGroup->click();
+        QCOMPARE(m_w->text(), privatePart + u"Ma pommes et la pommes. Une autre pomme."_s);
+    }
+    void overviewKeyboard()
+    {
+        m_w->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(m_w.get()));
+        checkText(u"Une pomme. Une pomme."_s);
+        QTest::keyClick(m_w->m_preview, Qt::Key_Down, Qt::AltModifier);
+        QVERIFY(m_w->m_bubble->isVisible());
+        QTest::keyClick(m_w->m_edit, Qt::Key_Escape);
+        QVERIFY(m_w->m_preview->isVisible());
+        QTest::keyClick(m_w->m_preview, Qt::Key_Return, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(m_w->text(), u"Une pommes. Une pommes."_s);
+        QTest::keyClick(m_w->m_edit, Qt::Key_Z, Qt::ControlModifier);
+        QCOMPARE(m_w->text(), u"Une pomme. Une pomme."_s);
+    }
+    void reviewOneAtATime()
+    {
+        checkText(u"Une pomme, une pomme, une pomme."_s);
+        m_w->m_next->trigger();
+        QVERIFY(m_w->m_bubbleSimilar->isVisible());
+        m_w->m_ignore->trigger();
+        m_w->m_bubbleAccept->click();
+        QCOMPARE(m_w->text(), u"Une pomme, une pommes, une pomme."_s);
+        QVERIFY(!m_w->m_bubbleSimilar->isVisible());
+        m_w->m_togglePreview->click();
+        QCOMPARE(m_w->m_preview->toPlainText(), u"Une pomme, une pommes, une pomme\u2060\ufffc."_s);
+        m_w->m_acceptGroup->click();
+        QCOMPARE(m_w->text(), u"Une pomme, une pommes, une pommes."_s);
+        QVERIFY(m_w->m_edit->isVisible() && !m_w->m_choices->isVisible());
     }
     void acceptAllIsOneUndo()
     {
@@ -186,8 +326,13 @@ private slots:
         m_w->m_filter = Family::Meaning;
         m_w->refresh();
         QCOMPARE(m_w->shownItems().size(), 1);
+        QCOMPARE(m_w->m_preview->toPlainText().count(QChar::ObjectReplacementCharacter), 1);
         m_w->m_acceptAll->trigger(); // ne touche que ce qui est affiché
         QCOMPARE(m_w->text(), u"Une pomme, routes mouillées."_s);
+        m_w->m_filters->setCurrentRow(2);
+        checkText(u"Une pomme."_s);
+        QCOMPARE(m_w->shownItems().size(), 1);
+        QCOMPARE(m_w->m_filters->currentRow(), 0);
     }
     void editingKeepsPositions()
     {
@@ -211,6 +356,7 @@ private slots:
         c.insertText(u"Oui. "_s);
         QTRY_VERIFY(!m_w->m_session.running());
         QCOMPARE(m_w->m_items.size(), 1);
+        m_w->m_review->click();
         m_w->m_accept->trigger();
         QCOMPARE(m_w->text(), u"Oui. Une pommes."_s);
     }
@@ -318,6 +464,8 @@ private slots:
         m_w->m_items[0].issue.alternatives = {u"poire"_s, u"prune"_s};
         m_w->m_items[1].issue.correction = m_w->m_items[1].issue.error; // sans remède
         m_w->refresh();
+        QCOMPARE(m_w->m_preview->toPlainText().count(QChar::ObjectReplacementCharacter), 1);
+        m_w->m_review->click();
         QVERIFY(m_w->m_bubbleOthers->text().contains(u"prune"_s));
         m_w->acceptAlternative(1);
         QCOMPARE(m_w->text(), u"Une prune sèches."_s);
@@ -329,6 +477,7 @@ private slots:
     void personalWord()
     {
         checkText(u"Panassée et Panassée."_s);
+        m_w->m_review->click();
         m_w->m_learn->trigger();
         QVERIFY(m_w->m_items.isEmpty());
         checkText(u"Panassée."_s);
@@ -474,6 +623,7 @@ private slots:
         f.close();
         m_w->run();
         QTRY_COMPARE(m_w->m_items.size(), 1);
+        m_w->m_review->click();
         m_w->m_accept->trigger();
         QVERIFY(m_w->save());
         QVERIFY(f.open(QIODevice::ReadOnly));
@@ -610,6 +760,7 @@ private slots:
         send(QJsonDocument(QJsonObject{{u"type"_s, u"corriger"_s}, {u"texte"_s, u"Été : une pomme.\nFin"_s},
                                        {u"titre"_s, u"Courriel"_s}}).toJson());
         QTRY_COMPARE(m_w->m_items.size(), 1);
+        m_w->m_review->click();
         m_w->m_accept->trigger();
         m_w->sendBack();
         quint32 n = 0;

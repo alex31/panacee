@@ -67,13 +67,27 @@ a changé.
 
 ## Première correction
 
-1. Collez du texte dans la fenêtre ou ouvrez un fichier avec **Ctrl+O**.
-2. Cliquez sur **Corriger en local**. Par exemple, dans « Les travaux devraient être terminé »,
-   Panacée propose « terminés » et explique l’accord avec « travaux ».
-3. Sélectionnez une suggestion dans le texte ou dans la liste de droite. Acceptez-la avec
-   **Ctrl+Entrée** ou ignorez-la avec **Ctrl+I**. **Ctrl+Z** annule la dernière modification.
-4. Enregistrez le fichier, choisissez **Copier et fermer** ou renvoyez le texte à l’application
-   d’origine si vous utilisez un connecteur.
+1. Collez du texte ou ouvrez un fichier avec **Ctrl+O**. Pour vérifier seulement un passage,
+   sélectionnez-le avant de lancer la correction.
+2. Cliquez sur **Corriger en local**. Un trait rouge ondulé souligne chaque faute détectée.
+   La correction proposée apparaît juste à côté, dans un cadre vert. À ce stade, le texte
+   reste intact. **Modifier le texte** permet de reprendre la saisie.
+3. Choisissez **Tout accepter** pour appliquer les corrections en une fois ou **Passer en revue**
+   pour les examiner une par une. Vous pouvez aussi cliquer directement sur un mot souligné,
+   son cadre ou une ligne de la liste de droite pour lire l’explication.
+4. En relecture, choisissez **Corriger** ou **Ignorer**. Dans l’exemple ci-dessous, Panacée
+   propose deux fois de remplacer « envoyé » par « envoyées ». **Corriger les 2 occurrences**
+   applique ces deux accords et laisse la phrase anglaise à examiner. La **Vue d’ensemble**
+   permet de revoir les propositions restantes.
+5. **Ctrl+Z** annule la dernière action, y compris un groupe entier. Enregistrez le fichier,
+   choisissez **Copier et fermer** ou renvoyez le texte à l’application d’origine.
+
+![La bulle explique l’accord et permet de corriger une ou deux occurrences](docs/relecture.png)
+
+Les corrections groupées respectent la sélection et la famille choisie à gauche. Seules
+les occurrences signalées avec la même graphie, la même catégorie et la même correction
+sont regroupées. Les remarques sans solution restent à examiner. Pour accepter les
+suggestions de style en groupe, sélectionnez explicitement **Style**.
 
 ```bash
 panacee lettre.txt
@@ -99,13 +113,15 @@ réservés à votre compte.
 | Raccourci | Action |
 |---|---|
 | Ctrl+K ou F7 | Corriger avec le moteur actif ou arrêter le traitement |
-| Ctrl+Entrée | Accepter la suggestion |
+| Ctrl+Entrée | Accepter la suggestion en cours de relecture |
 | Ctrl+I | Ignorer la suggestion |
 | Ctrl+D | Ajouter un mot au dictionnaire personnel |
 | Ctrl+T | Activer la typographie et le style en français |
 | Ctrl+Maj+D | Rechercher un mot dans les dictionnaires |
-| Alt+↑ ou Alt+↓ | Passer à la faute précédente ou suivante |
-| Ctrl+Maj+Entrée | Tout corriger |
+| Alt+↑ ou Alt+↓ | Ouvrir la relecture ou passer à la faute précédente ou suivante |
+| Échap | Revenir à la vue d’ensemble depuis la relecture, puis au texte |
+| Ctrl+Maj+Entrée | Accepter les corrections du groupe affiché |
+| Ctrl+Z | Annuler la dernière modification |
 | Ctrl+Maj+C | Copier et fermer |
 
 ## Dictionnaires

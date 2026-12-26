@@ -2,9 +2,6 @@
 #include "correctoredit.h"
 #include <QMimeData>
 #include <QMouseEvent>
-#include <QPainter>
-#include <QTextBlock>
-#include <QTextLayout>
 
 CorrectorEdit::CorrectorEdit(QWidget *parent) : QPlainTextEdit(parent)
 {
@@ -18,51 +15,17 @@ QString CorrectorEdit::normalized(QString text)
 
 QString CorrectorEdit::rawText() const { return normalized(document()->toRawText()); }
 
-void CorrectorEdit::setMarks(const QList<Mark> &marks)
+QTextCharFormat CorrectorEdit::errorFormat(const QPalette &palette, bool current)
 {
-    m_marks = marks;
-    viewport()->update();
-}
-
-void CorrectorEdit::paintEvent(QPaintEvent *event)
-{
-    // Appelle `draw` pour chaque morceau de ligne visible couvert par la marque.
-    const auto eachRect = [this, event](const Mark &mark, auto draw) {
-        QPointF offset = contentOffset();
-        for (QTextBlock b = firstVisibleBlock(); b.isValid(); b = b.next()) {
-            const QRectF box = blockBoundingGeometry(b).translated(offset);
-            if (box.top() > event->rect().bottom() || b.position() >= mark.end)
-                break;
-            const int from = std::max(mark.start - b.position(), 0);
-            const int to = std::min(mark.end - b.position(), b.length() - 1);
-            if (!b.isVisible() || from >= to)
-                continue;
-            const QTextLayout *layout = b.layout();
-            for (int i = 0; i < layout->lineCount(); ++i) {
-                const QTextLine line = layout->lineAt(i);
-                const int l = std::max(from, line.textStart());
-                const int r = std::min(to, line.textStart() + line.textLength());
-                if (l >= r)
-                    continue;
-                const qreal x1 = line.cursorToX(l), x2 = line.cursorToX(r);
-                draw(QRectF(box.left() + x1, box.top() + line.y(), x2 - x1, line.height()));
-            }
-        }
-    };
-    {
-        QPainter painter(viewport());
-        QColor back = palette().color(QPalette::Highlight);
+    QTextCharFormat format;
+    format.setUnderlineStyle(QTextCharFormat::WaveUnderline);
+    format.setUnderlineColor(palette.color(QPalette::Base).lightness() < 128 ? QColor(0xff7777) : QColor(0xd22232));
+    if (current) {
+        QColor back = palette.color(QPalette::Highlight);
         back.setAlpha(70);
-        for (const Mark &m : std::as_const(m_marks))
-            if (m.current)
-                eachRect(m, [&](const QRectF &r) { painter.fillRect(r, back); });
+        format.setBackground(back);
     }
-    QPlainTextEdit::paintEvent(event);
-    QPainter painter(viewport());
-    for (const Mark &m : std::as_const(m_marks))
-        eachRect(m, [&](const QRectF &r) {
-            painter.fillRect(QRectF(r.left(), r.bottom() - 1, r.width(), 2), m.color);
-        });
+    return format;
 }
 
 void CorrectorEdit::mouseReleaseEvent(QMouseEvent *event)

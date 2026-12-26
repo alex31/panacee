@@ -78,6 +78,7 @@ add_library(panacee_ui STATIC
   src/app/settings.cpp src/app/settings.h
   src/app/update.cpp src/app/update.h
   src/app/correctoredit.cpp src/app/correctoredit.h
+  src/app/correctionpreview.cpp src/app/correctionpreview.h
   src/app/busybanner.cpp src/app/busybanner.h
   src/app/connector.cpp src/app/connector.h
   src/app/issuelist.cpp src/app/issuelist.h
