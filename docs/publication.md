@@ -103,7 +103,9 @@ La [visibilité GitHub](https://docs.github.com/en/repositories/creating-and-man
 
 ## Mise à jour depuis l’application
 
-Le bouton **Mettre à jour…** interroge [la dernière release stable](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) à la demande. Il sélectionne la paire de fichiers de la distribution et de l’architecture courantes, y compris pour le paquet `all`. Un système non pris en charge, une révision différente ou un paquet manquant empêche l’installation. La version 0.1.0 déjà distribuée reconnaît les noms Ubuntu et ignore les noms Debian.
+Panacée consulte [la dernière release stable](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) en arrière-plan. La date de vérification et le numéro de version sont conservés 24 heures pour la version exécutée, la distribution et l’architecture. Le bouton **Mettre à jour…** reste masqué si la version est à jour, si la vérification échoue ou si les deux paquets compatibles manquent. Le menu **Aide** permet de désactiver ce contrôle ou de le relancer immédiatement.
+
+Un clic sur le bouton vérifie de nouveau la publication avant de proposer le téléchargement. La distribution et l’architecture déterminent la paire à installer, y compris pour le paquet `all`. Une révision différente ou un paquet manquant empêche l’installation. La version 0.1.0 déjà distribuée reconnaît les noms Ubuntu et ignore les noms Debian.
 
 Après confirmation, Panacée télécharge les deux paquets dans un répertoire temporaire privé. Il contrôle leur taille, leur [empreinte SHA-256 fournie par GitHub](https://docs.github.com/en/rest/releases/assets#get-a-release-asset), leur nom, leur architecture et leur version Debian. Ces contrôles reposent sur la confiance accordée au dépôt GitHub et à HTTPS. Ils ne constituent pas une signature indépendante du mainteneur.
 

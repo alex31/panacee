@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "update.h"
 #include <QBuffer>
+#include <QDateTime>
 #include <QDir>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
 #include <QProcess>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
@@ -107,7 +109,19 @@ QByteArray makeDeb(const QString &name, const QString &arch, const QString &vers
 
 class TestUpdate : public QObject {
     Q_OBJECT
+    QTemporaryDir m_settings;
+
 private slots:
+    void initTestCase()
+    {
+        QVERIFY(m_settings.isValid());
+        qputenv("XDG_CONFIG_HOME", m_settings.path().toUtf8());
+        QCoreApplication::setOrganizationName(u"panacee-test"_s);
+        QSettings::setPath(QSettings::NativeFormat, QSettings::UserScope, m_settings.path());
+    }
+
+    void init() { QSettings().clear(); }
+
     void distribution()
     {
         QCOMPARE(Update::distribution(u"debian"_s, u"13"_s), Distribution::Debian13);
@@ -194,6 +208,93 @@ private slots:
         QVERIFY(checked.wait());
         QCOMPARE(network.urls, QList<QUrl>{QUrl(u"https://api.github.com/repos/alex31/panacee/releases/latest"_s)});
         QVERIFY(network.readOnly);
+    }
+
+    void automaticCheck_data()
+    {
+        QTest::addColumn<QString>("version");
+        QTest::addColumn<QByteArray>("metadata");
+        QTest::addColumn<QString>("expected");
+        const auto pair = QJsonArray{asset(appFile), asset(dataFile)};
+        const auto old = u"1.9.9"_s;
+        QTest::newRow("nouvelle") << old << release(pair) << u"1.10.0"_s;
+        QTest::newRow("identique") << u"1.10.0"_s << release(pair) << QString();
+        QTest::newRow("plus ancienne") << u"1.11.0"_s << release(pair) << QString();
+        QTest::newRow("autre système") << old << release({asset(debianApp), asset(debianData)}) << QString();
+        QTest::newRow("incomplète") << old << release({asset(appFile)}) << QString();
+        QTest::newRow("préversion") << old << release(pair, true) << QString();
+        QTest::newRow("échec réseau") << old << QByteArray() << QString();
+    }
+
+    void automaticCheck()
+    {
+        QFETCH(QString, version);
+        QFETCH(QByteArray, metadata);
+        QFETCH(QString, expected);
+        Network network;
+        if (!metadata.isEmpty())
+            network.answers << Answer{metadata, 200, {}};
+        Update::Monitor monitor(network, version, u"amd64"_s, Distribution::Ubuntu2604);
+        QSignalSpy offered(&monitor, &Update::Monitor::available);
+        monitor.start();
+        QVERIFY(offered.isEmpty());
+        QVERIFY(offered.wait());
+        QCOMPARE(offered.first().first().toString(), expected);
+        QCOMPARE(network.urls.size(), 1);
+        QVERIFY(network.readOnly);
+    }
+
+    void automaticCache()
+    {
+        Network network;
+        const auto json = release({asset(appFile), asset(dataFile)});
+        network.answers << Answer{json, 200, {}} << Answer{json, 200, {}} << Answer{json, 200, {}};
+        const auto target = Distribution::Ubuntu2604;
+        Update::Monitor first(network, u"1.9.0"_s, u"amd64"_s, target);
+        QSignalSpy checked(&first, &Update::Monitor::available);
+        first.start();
+        QVERIFY(checked.wait());
+        Update::Monitor second(network, u"1.9.0"_s, u"amd64"_s, target);
+        QSignalSpy cached(&second, &Update::Monitor::available);
+        second.start();
+        QCOMPARE(cached.size(), 1);
+        QCOMPARE(cached.takeFirst().first().toString(), u"1.10.0"_s);
+        QCOMPARE(network.urls.size(), 1);
+        // Une nouvelle installation ne réutilise pas l'annonce de l'ancienne.
+        Update::Monitor upgraded(network, u"1.10.0"_s, u"amd64"_s, target);
+        QSignalSpy current(&upgraded, &Update::Monitor::available);
+        upgraded.start();
+        QVERIFY(current.wait());
+        QVERIFY(current.first().first().toString().isEmpty());
+        QCOMPARE(network.urls.size(), 2);
+        QSettings settings;
+        const auto yesterday = QDateTime::currentDateTimeUtc().addDays(-2).toMSecsSinceEpoch();
+        for (const auto &key : settings.allKeys())
+            if (key.startsWith(u"miseAJour/controle-"))
+                settings.setValue(key, QStringList{QString::number(yesterday), u"1.10.0"_s});
+        second.start();
+        QVERIFY(cached.wait());
+        QCOMPARE(network.urls.size(), 3);
+    }
+
+    void automaticOptOut()
+    {
+        Network network;
+        network.answers << Answer{release({asset(appFile), asset(dataFile)}), 200, {}};
+        Update::Monitor monitor(network, u"1.9.0"_s, u"amd64"_s, Distribution::Ubuntu2604);
+        monitor.setAutomatic(false);
+        monitor.start();
+        QVERIFY(network.urls.isEmpty());
+        monitor.setAutomatic(true);
+        QCOMPARE(network.urls.size(), 1);
+        QSignalSpy offered(&monitor, &Update::Monitor::available);
+        monitor.setAutomatic(false); // la réponse en vol ne doit pas faire réapparaître le bouton
+        QCoreApplication::processEvents();
+        QCOMPARE(offered.size(), 1);
+        QVERIFY(offered.first().first().toString().isEmpty());
+        Update::Monitor other(network, u"1.9.0"_s, u"amd64"_s, Distribution::Ubuntu2604);
+        other.start();
+        QCOMPARE(network.urls.size(), 1);
     }
 
     void refuseDownload_data()

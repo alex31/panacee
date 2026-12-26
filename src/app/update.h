@@ -5,6 +5,7 @@
 #include <QNetworkAccessManager>
 #include <QPointer>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <memory>
 
 class QWidget;
@@ -31,7 +32,7 @@ Release parse(const QByteArray &json, const QString &installed, const QString &a
 bool packageMatches(const Package &package, const QString &path);
 QStringList installArguments(const QStringList &files);
 
-// Une consultation à la demande. Le téléchargement ne commence qu'après
+// Une consultation des métadonnées. Le téléchargement ne commence qu'après
 // confirmation. Les fichiers restent disponibles pendant la vie de la session.
 class Session final : public QObject {
     Q_OBJECT
@@ -69,6 +70,29 @@ private:
     int m_index = -1;
 };
 
-void showDialog(QWidget *parent);
+// Les vérifications automatiques restent silencieuses. Seule une demande
+// explicite peut ouvrir la fenêtre de téléchargement et d'installation.
+class Monitor final : public QObject {
+    Q_OBJECT
+public:
+    Monitor(QNetworkAccessManager &network, QString installed, QString arch, Distribution system, QObject *parent = nullptr);
+    bool automatic() const;
+    void setAutomatic(bool enabled);
+    void start();
+    void showDialog(QWidget *parent);
+
+signals:
+    void available(const QString &version); // vide si rien à proposer
+
+private:
+    void check(Session &session);
+    QNetworkAccessManager &m_network;
+    const QString m_installed, m_arch;
+    const Distribution m_system;
+    const QString m_cacheKey;
+    QTimer m_timer;
+    std::unique_ptr<Session> m_background;
+    bool m_updated = false;
+};
 
 } // namespace Update

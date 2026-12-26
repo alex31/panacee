@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "update.h"
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -10,11 +11,13 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLocale>
+#include <QMessageBox>
 #include <QNetworkReply>
 #include <QProcess>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QSettings>
 #include <QSysInfo>
 #include <QVBoxLayout>
 #include <QVersionNumber>
@@ -264,11 +267,12 @@ namespace {
 
 class UpdateDialog final : public QDialog {
 public:
-    explicit UpdateDialog(QWidget *parent) : QDialog(parent), session(network)
+    bool updated = false;
+    UpdateDialog(QWidget *parent, Session &request, const QString &installed) : QDialog(parent), session(request)
     {
         setWindowTitle(tr("Mise à jour de Panacée"));
         auto *layout = new QVBoxLayout(this);
-        layout->addWidget(new QLabel(tr("Version actuelle · %1").arg(QCoreApplication::applicationVersion())));
+        layout->addWidget(new QLabel(tr("Version actuelle · %1").arg(installed)));
         status = new QLabel(tr("Recherche de la dernière version sur GitHub…"));
         status->setTextFormat(Qt::PlainText);
         status->setWordWrap(true);
@@ -322,13 +326,13 @@ public:
             if (error == QProcess::FailedToStart) finish(tr("Impossible de démarrer sudo. Utilisez la page GitHub."));
         });
         connect(&sudo, &QProcess::finished, this, [this](int code, QProcess::ExitStatus exit) {
-            if (exit == QProcess::NormalExit && code == 0)
+            updated = exit == QProcess::NormalExit && code == 0;
+            if (updated)
                 finish(tr("Mise à jour installée. Enregistrez votre travail puis relancez Panacée depuis /usr/bin/panacee."));
             else
                 finish(tr("Installation annulée ou refusée par le système. Vérifiez vos droits et la disponibilité d'APT.\n%1")
                            .arg(QString::fromLocal8Bit(sudo.readAllStandardError().right(600)).trimmed()));
         });
-        session.check(QCoreApplication::applicationVersion(), architecture(), distribution(QSysInfo::productType(), QSysInfo::productVersion()));
     }
 
     void reject() override
@@ -347,8 +351,7 @@ private:
         adjustSize();
     }
 
-    QNetworkAccessManager network;
-    Session session;
+    Session &session;
     QProcess sudo;
     QLabel *status;
     QProgressBar *bar;
@@ -357,10 +360,93 @@ private:
 
 } // namespace
 
-void showDialog(QWidget *parent)
+static constexpr int hour = 60 * 60 * 1000;
+static constexpr int day = 24 * hour;
+static const QString autoKey = u"miseAJour/automatique"_s;
+
+Monitor::Monitor(QNetworkAccessManager &network, QString installed, QString arch, Distribution system, QObject *parent)
+    : QObject(parent), m_network(network), m_installed(std::move(installed)), m_arch(std::move(arch)), m_system(system),
+      m_cacheKey(u"miseAJour/controle-%1-%2-%3"_s.arg(int(system)).arg(m_arch, m_installed))
 {
-    UpdateDialog dialog(parent);
+    m_timer.setSingleShot(true);
+    connect(&m_timer, &QTimer::timeout, this, &Monitor::start);
+}
+
+bool Monitor::automatic() const
+{
+    return QSettings().value(autoKey, true).toBool();
+}
+
+void Monitor::setAutomatic(bool enabled)
+{
+    QSettings().setValue(autoKey, enabled);
+    if (enabled)
+        return start();
+    m_timer.stop();
+    m_background.reset();
+    emit available({});
+}
+
+void Monitor::start()
+{
+    if (!automatic() || m_updated || m_installed.isEmpty() || m_arch.isEmpty() || m_system == Distribution::Unsupported)
+        return;
+    // Partager le résultat entre les ouvertures de Panacée, y compris les
+    // fenêtres créées par les connecteurs. Ne conserver ni URL ni fichier.
+    const auto cache = QSettings().value(m_cacheKey).toStringList();
+    const auto age = QDateTime::currentMSecsSinceEpoch() - cache.value(0).toLongLong();
+    if (cache.size() == 2 && age >= 0 && age < day) {
+        const auto version = QVersionNumber::fromString(cache.at(1));
+        emit available(version > QVersionNumber::fromString(m_installed) ? version.toString() : QString());
+        m_timer.start(int(day - age));
+        return;
+    }
+    m_background = std::make_unique<Session>(m_network);
+    check(*m_background);
+}
+
+void Monitor::check(Session &session)
+{
+    connect(&session, &Session::checked, this, [this, &session] {
+        const auto &release = session.release();
+        const auto now = QString::number(QDateTime::currentMSecsSinceEpoch());
+        QSettings().setValue(m_cacheKey, QStringList{now, release.version});
+        emit available(release.packages.isEmpty() ? QString() : release.version);
+        if (automatic())
+            m_timer.start(day);
+    });
+    connect(&session, &Session::failed, this, [this] {
+        QSettings().remove(m_cacheKey);
+        emit available({});
+        if (automatic())
+            m_timer.start(hour);
+    });
+    session.check(m_installed, m_arch, m_system);
+}
+
+void Monitor::showDialog(QWidget *parent)
+{
+    if (m_updated) {
+        QMessageBox::information(parent, tr("Mise à jour de Panacée"),
+                                 tr("La mise à jour est installée. Relancez Panacée depuis /usr/bin/panacee."));
+        return;
+    }
+    // Revalider la publication avant de proposer le téléchargement, même
+    // si le bouton provient du résultat d'une vérification précédente.
+    m_timer.stop();
+    m_background.reset();
+    Session session(m_network);
+    UpdateDialog dialog(parent, session, m_installed);
+    check(session);
     dialog.exec();
+    if (dialog.updated) {
+        m_updated = true;
+        m_timer.stop();
+        QSettings().remove(m_cacheKey);
+        emit available({});
+    } else if (automatic() && !m_timer.isActive()) {
+        m_timer.start(hour); // consultation annulée avant la réponse
+    }
 }
 
 } // namespace Update

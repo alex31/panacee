@@ -36,6 +36,7 @@
 #include <QStringDecoder>
 #include <QStringListModel>
 #include <QStyle>
+#include <QSysInfo>
 #include <QTextBlock>
 #include <QTextBrowser>
 #include <QTimer>
@@ -322,11 +323,6 @@ void CorrectorWindow::buildUi()
     statusBar()->addWidget(m_state, 1);
     statusBar()->addPermanentWidget(m_counts);
     statusBar()->addPermanentWidget(m_cost);
-    auto *updateButton = new QPushButton(icon("system-software-update"), tr("Mettre à jour…"));
-    updateButton->setObjectName(u"miseAJour"_s);
-    updateButton->setToolTip(tr("Vérifier sur GitHub si une nouvelle version de Panacée est disponible."));
-    connect(updateButton, &QPushButton::clicked, this, [this] { Update::showDialog(this); });
-    statusBar()->addPermanentWidget(updateButton);
 }
 
 void CorrectorWindow::buildActions()
@@ -396,6 +392,31 @@ void CorrectorWindow::buildActions()
     add(help, "help-contents", tr("&Aide de Panacée"), Qt::Key_F1, [this] { HelpDialog::showFor(this); });
     add(help, "preferences-desktop-keyboard", tr("Raccourcis &clavier"), {}, [this] { HelpDialog::showFor(this, HelpDialog::Keyboard); });
     add(help, "input-mouse", tr("Clics de &souris"), {}, [this] { HelpDialog::showFor(this, HelpDialog::Mouse); });
+
+    auto *network = new QNetworkAccessManager;
+    auto *updates = new Update::Monitor(*network, QCoreApplication::applicationVersion(), Update::architecture(),
+                                        Update::distribution(QSysInfo::productType(), QSysInfo::productVersion()), this);
+    network->setParent(updates);
+    help->addSeparator();
+    const auto check = [this, updates] { updates->showDialog(this); };
+    auto *manual = add(help, "system-software-update", tr("Rechercher des &mises à jour…"), {}, check);
+    manual->setObjectName(u"verifierMisesAJour"_s);
+    auto *automatic = help->addAction(tr("Vérifier automatiquement les mises à jour"));
+    automatic->setObjectName(u"misesAJourAutomatiques"_s);
+    automatic->setCheckable(true);
+    automatic->setChecked(updates->automatic());
+    connect(automatic, &QAction::toggled, updates, &Update::Monitor::setAutomatic);
+
+    auto *updateButton = new QPushButton(icon("system-software-update"), tr("Mettre à jour…"));
+    updateButton->setObjectName(u"miseAJour"_s);
+    updateButton->hide();
+    statusBar()->addPermanentWidget(updateButton);
+    connect(updateButton, &QPushButton::clicked, this, check);
+    connect(updates, &Update::Monitor::available, updateButton, [updateButton](const QString &version) {
+        updateButton->setToolTip(QObject::tr("Panacée %1 est disponible sur GitHub.").arg(version));
+        updateButton->setVisible(!version.isEmpty());
+    });
+    QTimer::singleShot(0, updates, &Update::Monitor::start);
 
     QToolBar *bar = addToolBar(tr("Correction"));
     bar->setObjectName(u"correction"_s);

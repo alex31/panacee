@@ -60,11 +60,17 @@ du paquet et réactivez les connecteurs si le chemin a changé.
 
 ### Mettre à jour
 
-1. Cliquez sur **Mettre à jour…** en bas à droite. Panacée consulte la dernière version
-   stable sur GitHub uniquement à votre demande. Aucun texte du document n’est envoyé.
-2. Panacée identifie la distribution et l’architecture de l’ordinateur. Si une version
-   plus récente est disponible, vérifiez son numéro et la taille du téléchargement
-   puis cliquez sur **Télécharger et installer**.
+Panacée vérifie en arrière-plan la dernière version stable sur GitHub. Le résultat
+est conservé 24 heures entre les ouvertures de l’application. Aucun texte du document
+n’est envoyé. Pour désactiver cette consultation, décochez **Aide → Vérifier
+automatiquement les mises à jour**. Pour lancer une vérification immédiate, utilisez
+**Aide → Rechercher des mises à jour…**.
+
+1. Le bouton **Mettre à jour…** apparaît en bas à droite uniquement si une version
+   plus récente propose les deux paquets adaptés à votre distribution et à votre
+   architecture.
+2. Cliquez sur ce bouton, vérifiez le numéro de version et la taille du téléchargement
+   puis choisissez **Télécharger et installer**.
 3. Panacée contrôle les deux paquets et leurs empreintes SHA-256 publiées sur GitHub.
    `sudo` demande votre mot de passe administrateur via l’assistant graphique du système
    et lance APT. Panacée ne reçoit et ne conserve pas le mot de passe.

@@ -9,6 +9,7 @@
 #include "helpdialog.h"
 #include "mailfile.h"
 #include "settings.h"
+#include "update.h"
 #include <QAction>
 #include <QClipboard>
 #include <QFile>
@@ -117,8 +118,22 @@ private slots:
     void updateButton()
     {
         auto *button = m_w->findChild<QPushButton *>(u"miseAJour"_s);
-        QVERIFY(button && button->isVisible() && button->isEnabled());
+        auto *manual = m_w->findChild<QAction *>(u"verifierMisesAJour"_s);
+        auto *automatic = m_w->findChild<QAction *>(u"misesAJourAutomatiques"_s);
+        auto *updates = m_w->findChild<Update::Monitor *>();
+        QVERIFY(button && button->isHidden());
+        QVERIFY(manual && manual->isEnabled() && automatic && automatic->isChecked());
+        QVERIFY(updates);
+        updates->available(u"1.2.3"_s);
+        QVERIFY(button->isVisible() && button->isEnabled());
         QVERIFY(button->toolTip().contains(u"GitHub"));
+        QVERIFY(button->toolTip().contains(u"1.2.3"));
+        updates->available({});
+        QVERIFY(button->isHidden());
+        updates->available(u"1.2.3"_s);
+        automatic->trigger();
+        QVERIFY(!updates->automatic());
+        QVERIFY(button->isHidden() && manual->isEnabled());
     }
 
     void helpFromEditor()
@@ -167,7 +182,7 @@ private slots:
             if (action->text().remove(u'&') == u"Aide")
                 menu = action->menu();
         QVERIFY(menu);
-        QCOMPARE(menu->actions().size(), 3);
+        QVERIFY(menu->actions().contains(m_w->findChild<QAction *>(u"verifierMisesAJour"_s)));
         QCOMPARE(menu->actions().first()->shortcut(), QKeySequence(Qt::Key_F1));
         m_w->activateWindow();
         m_w->m_preview->setFocus();
