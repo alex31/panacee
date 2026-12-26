@@ -66,6 +66,13 @@ private slots:
         QTest::newRow("élision") << u"Si je serais riche, je voyagerais davantage."_s << u"je serais"_s << u"j'étais"_s;
         QTest::newRow("m'a") << u"Son voisin ma prêté une échelle."_s << u"ma"_s << u"m'a"_s;
         QTest::newRow("orthographe") << u"Il habite dans une grande maisson."_s << u"maisson"_s << u"maison"_s;
+        QTest::newRow("nom après un adjectif") << u"Le premier essay s'est bien passé."_s << u"essay"_s << u"essai"_s;
+        QTest::newRow("nom entre deux déterminants") << u"Il écrit un essay le soir."_s << u"essay"_s << u"essai"_s;
+        QTest::newRow("nom pluriel") << u"Ils ont fait plusieurs essays."_s << u"essays"_s << u"essais"_s;
+        QTest::newRow("nom ou verbe") << u"Il prend un balay pour nettoyer."_s << u"balay"_s << u"balai"_s;
+        QTest::newRow("verbe après le sujet") << u"J’essay encore une fois."_s << u"essay"_s << u"essaye"_s;
+        QTest::newRow("infinitif après aller") << u"Nous allons vouar demain."_s << u"vouar"_s << u"voir"_s;
+        QTest::newRow("infinitif en fin de phrase") << u"Il a besoin de savouar."_s << u"savouar"_s << u"savoir"_s;
     }
     void corrections()
     {
@@ -441,7 +448,8 @@ private slots:
     void spellingIndex()
     {
         SpellingIndex index(m_engine->lexicon());
-        for (const QString &w : {u"clés"_s, u"fennêtre"_s, u"miasons"_s, u"éleves"_s, u"connaissnce"_s}) {
+        for (const QString &w : {u"clés"_s, u"fennêtre"_s, u"miasons"_s, u"éleves"_s, u"connaissnce"_s,
+                                 u"essay"_s, u"vouar"_s, u"vouature"_s}) {
             const auto results = index.nearby(w, 2);
             QVERIFY(!results.empty());
             for (const auto &[d, id] : results) {
@@ -452,6 +460,9 @@ private slots:
         QVERIFY(index.nearby(QString(1000, u'x'), 2).empty());
         QCOMPARE(SpellingIndex::distance(u"été"_s, u"ete"_s, 2), 0.6f);
         QCOMPARE(SpellingIndex::distance(u"paul"_s, u"pual"_s, 2), 0.7f);
+        QCOMPARE(SpellingIndex::distance(u"essays"_s, u"essais"_s, 2), 0.7f);
+        QCOMPARE(SpellingIndex::distance(u"vouature"_s, u"voiture"_s, 2), 0.7f);
+        QVERIFY(SpellingIndex::distance(u"vouar"_s, u"avoir"_s, 2) > 2);
     }
 
     void badRulesAreReported()

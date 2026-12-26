@@ -326,13 +326,14 @@ int transition(const Observation *o, int previous, uint64_t *out)
 
 void Parser::prepareTags()
 {
-    m_closed = m_cardinal = m_infinitive = m_finite = m_auxiliary = m_names = 0;
+    m_closed = m_cardinal = m_infinitive = m_finite = m_auxiliary = m_names = m_punctuation = 0;
     for (int i = 0; i < m_tags.size(); ++i) {
         const QString &t = m_tags[i];
         const uint32_t bit = 1u << i;
         if (t == u"DET" || t == u"PRON" || t == u"ADP" || t == u"CCONJ" || t == u"SCONJ" || t == u"PART" || t.startsWith(u"AUX"))
             m_closed |= bit;
         if (t == u"NUM") { m_cardinal |= bit; m_closed |= bit; }
+        if (t == u"PUNCT") m_punctuation |= bit;
         if (t == u"AUX" || t == u"VERB") m_finite |= bit;
         if (t == u"AUX") m_auxiliary |= bit;
         if (t.endsWith(u"-Inf")) m_infinitive |= bit;
@@ -344,6 +345,9 @@ uint32_t Parser::possibleTags(const Token &word, const Token *next) const
 {
     const auto it = m_licensed.find(word.hash);
     uint32_t mask = it == m_licensed.end() ? ~m_closed : it->second;
+    // Un mot inconnu entre deux déterminants peut être pris pour une
+    // virgule, ce qui le soustrairait ensuite à la correction orthographique.
+    if (word.form < 0 && word.text[0].isLetter()) mask &= ~m_punctuation;
     if (word.text[0].isDigit() || word.text.contains(u'-')) mask |= m_cardinal;
     if (word.text.size() > 2 && word.text[0].isUpper() && it == m_licensed.end() && m_names) {
         const auto cap = [](QChar c) { return c.isUpper(); };

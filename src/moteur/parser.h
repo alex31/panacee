@@ -60,7 +60,7 @@ private:
     Lang m_language;
     QStringList m_tags, m_labels;
     LinearModel m_tagger, m_parser;
-    uint32_t m_closed = 0, m_finite = 0, m_auxiliary = 0, m_names = 0, m_infinitive = 0, m_cardinal = 0;
+    uint32_t m_closed = 0, m_finite = 0, m_auxiliary = 0, m_names = 0, m_infinitive = 0, m_cardinal = 0, m_punctuation = 0;
     std::unordered_map<uint64_t, uint32_t> m_licensed;
 };
 

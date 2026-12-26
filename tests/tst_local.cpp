@@ -117,6 +117,19 @@ private slots:
         QCOMPARE(r.issues[0].correction, u"leurs"_s);
         QCOMPARE(r.issues[1].correction, u"m'a"_s);
     }
+    void frenchSpellingInContext()
+    {
+        LocalProvider p(qEnvironmentVariable("PANACEE_TEST_GRAMMALECTE"));
+        const QString text = u"c'est un essay pour vouar comment sa marche en globale\nI wrote an essay for my English class."_s;
+        CheckResult result;
+        bool done = false;
+        p.check(text, {}, [&](const CheckResult &r) { result = r; done = true; });
+        QTRY_VERIFY_WITH_TIMEOUT(done, 15000);
+        QVERIFY2(result.ok(), qPrintable(result.failure));
+        const auto corrected = TextEdit::apply(text, result.issues);
+        QVERIFY2(corrected.startsWith(u"c'est un essai pour voir comment ça marche"), qPrintable(corrected));
+        QVERIFY(corrected.endsWith(u"\nI wrote an essay for my English class."));
+    }
     void addresses() // Grammalecte y voit des pluriels : nos exceptions valent pour lui aussi
     {
         LocalProvider p(qEnvironmentVariable("PANACEE_TEST_GRAMMALECTE"));

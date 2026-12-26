@@ -48,6 +48,17 @@ struct Matrix {
             row[j] = std::min({prev[j - 1] + change, row[j - 1] + drop[j], prev[j] + insert});
             if (j > 1 && d > 1 && letter[j] == prefix[d - 1] && letter[j - 1] == y)
                 row[j] = std::min(row[j], cost[d - 2][j - 2] + 0.7f);
+            // Une graphie phonétique sur un radical intact. Cumuler la
+            // remise avec une insertion ferait concurrencer « voir » par
+            // « avoir » pour « vouar ». La finale -ay peut noter -ai.
+            if (y == u'i' && d > 1) {
+                if (prefix[d - 1] == u'o' && j >= 3 && prev[j - 2] == 0
+                    && letter[j - 1] == u'u' && letter[j] == u'a')
+                    row[j] = std::min(row[j], 0.7f);
+                if (prefix[d - 1] == u'a' && prev[j - 1] == 0 && letter[j] == u'y'
+                    && (j == length || (j + 1 == length && letter[length] == u's')))
+                    row[j] = std::min(row[j], 0.7f);
+            }
             best = std::min(best, row[j]);
         }
         least[d] = best;

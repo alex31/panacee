@@ -1545,8 +1545,14 @@ std::vector<std::pair<float, int>> Corrector::spelling(const Sentence &s, const 
     const QString w = QString::fromStdString(s[size_t(i)].lower);
     const Context c = contextOf(s, links, i);
     auto out = m_spelling.nearby(w, w.size() <= 4 ? 1.f : 2.f);
-    for (auto &[cost, f] : out)
-        cost = -3.5f * cost + 0.6f * float(m_lexicon.form(f).frequency);
+    // Pour un mot inconnu, le classement appris peut privilégier un verbe
+    // même si l'arbre lui rattache un déterminant (« un essay »). Réserver
+    // le bonus aux graphies très proches pour épargner les emprunts.
+    const bool nominal = c.detGn && (c.tag == m_ids.noun || m_parser.tags()[c.tag] == u"X");
+    for (auto &[cost, f] : out) {
+        const bool agrees = nominal && cost <= 0.7f && agreement(m_lexicon, f, c.detGn, 1u << Noun) == 3;
+        cost = -3.5f * cost + 0.6f * float(m_lexicon.form(f).frequency) + (agrees ? 2.5f : 0.f);
+    }
     const size_t keep = std::min<size_t>(out.size(), 60);
     std::partial_sort(out.begin(), out.begin() + long(keep), out.end(), std::greater<>());
     out.resize(keep);
