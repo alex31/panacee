@@ -8,6 +8,7 @@ const courrier = Boolean(browser.composeAction);
 const APPLICATION = courrier ? "Thunderbird" : "Firefox";
 const bouton = courrier ? browser.composeAction : browser.browserAction;
 const ouvertes = new Map(); // onglet -> port vers Panacée
+const DEMARRAGE = 1000; // ms : trop court pour qu'une fenêtre s'ouvre et que quelqu'un la ferme
 
 function prevenir(message) {
   browser.notifications.create({
@@ -55,11 +56,14 @@ async function corriger(onglet, clic = null) {
     return;
   }
 
+  const depart = performance.now();
+  let muet = true; // Panacée n'a encore rien envoyé
   const port = browser.runtime.connectNative(HOTE);
   ouvertes.set(onglet.id, port);
   bouton.setBadgeText({ tabId: onglet.id, text: "…" });
 
   port.onMessage.addListener(async (message) => {
+    muet = false;
     if (message.type !== "remplacer") return;
     let reponse;
     try {
@@ -83,6 +87,11 @@ async function corriger(onglet, clic = null) {
         /No such native application/i.test(port.error.message)
           ? `Panacée n'est pas reliée à ${APPLICATION}. Ouvrez Panacée, puis Édition > Réglages > Firefox et Thunderbird > Activer.`
           : "La liaison avec Panacée a été interrompue."
+      );
+    } else if (muet && performance.now() - depart < DEMARRAGE) {
+      // Un programme que le système refuse de lancer (AppArmor) n'est pas signalé comme une erreur.
+      prevenir(
+        `Panacée n'a pas démarré. Le système interdit peut-être à ${APPLICATION} de la lancer (profil AppArmor), ou Panacée est à réinstaller.`
       );
     }
   });

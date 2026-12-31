@@ -23,6 +23,14 @@ const ext = WebExtensionPolicy.getByID("connecteur-firefox@panacee").extension;
 ExtensionParent.apiManager.global.browserActionFor(ext).triggerAction(window);
 """
 
+# Remplace le service de notifications : rien ne s'affiche, les messages sont gardés pour l'essai.
+ALERTES = """
+const garder = (texte) => Services.prefs.setStringPref("panacee.essai", JSON.stringify([...JSON.parse(Services.prefs.getStringPref("panacee.essai", "[]")), texte]));
+const service = { QueryInterface: ChromeUtils.generateQI(["nsIAlertsService"]), showAlert(a) { garder(a.text); }, closeAlert() {} };
+Components.manager.QueryInterface(Ci.nsIComponentRegistrar).registerFactory(
+  Services.uuid.generateUUID(), "", "@mozilla.org/alerts-service;1", { createInstance: (iid) => service.QueryInterface(iid) });
+"""
+LIRE_ALERTES = 'return JSON.parse(Services.prefs.getStringPref("panacee.essai", "[]"))'
 
 resultats = []
 def verifier(nom, obtenu, attendu):
@@ -35,8 +43,10 @@ env = dict(os.environ, HOME=base, XDG_CONFIG_HOME=base + "/config", XDG_CACHE_HO
            MOZ_REMOTE_ALLOW_SYSTEM_ACCESS="1")
 hotes = pathlib.Path(base, ".mozilla/native-messaging-hosts")
 hotes.mkdir(parents=True)
-(hotes / "panacee.json").write_text(json.dumps({"name": "panacee", "description": "essai", "path": hote, "type": "stdio",
-                                                "allowed_extensions": ["connecteur-firefox@panacee"]}, ensure_ascii=False))
+def relier(programme):
+    (hotes / "panacee.json").write_text(json.dumps({"name": "panacee", "description": "essai", "path": programme, "type": "stdio",
+                                                    "allowed_extensions": ["connecteur-firefox@panacee"]}, ensure_ascii=False))
+relier(hote)
 profil = pathlib.Path(base, "profil")
 profil.mkdir()
 with socket.socket() as s:
@@ -61,6 +71,7 @@ try:
     if permanent:
         print("Installation permanente acceptée dans le profil temporaire.")
     m("WebDriver:Navigate", url=url)
+    m.chrome(ALERTES)
 
     def corriger(champ, lire, change):
         m.js(f"document.getElementById('{champ}').focus()")
@@ -106,6 +117,16 @@ try:
     m.chrome(CLIC)
     time.sleep(1.5)
     verifier("mot de passe jamais lu", m.js("return secret.value"), "pomme")
+
+    verifier("aucune fausse alerte jusqu'ici", m.chrome(LIRE_ALERTES), ["Ce type de champ ne se corrige pas."])
+
+    # Un programme qui s'arrête aussitôt, comme celui qu'AppArmor refuse de lancer.
+    relier("/usr/bin/false")
+    m.js("zone.focus()")
+    m.chrome(CLIC)
+    attendre(lambda: len(m.chrome(LIRE_ALERTES)) > 1)
+    verifier("Panacée ne démarre pas : un message le dit", [a[:24] for a in m.chrome(LIRE_ALERTES)[1:]], ["Panacée n'a pas démarré."])
+    relier(hote)
 
     m.js("zone.value = 'Une pomme.'; zone.focus()")
     m.chrome(CLIC)

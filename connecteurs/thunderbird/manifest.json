@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Panacée",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Corrige le message en cours de rédaction avec l'application Panacée, puis y remet le texte corrigé.",
   "browser_specific_settings": {
     "gecko": {
