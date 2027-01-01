@@ -56,10 +56,15 @@ cat > "$dossier/NOTES.md" <<EOF
 **Panacée $amont pour Debian 13 et Ubuntu 26.04 LTS ($arch)**
 
 Correction locale du français et de l’anglais, dictionnaires et connecteurs.
-La touche **F1** ouvre l’aide hors ligne. Le bouton **Mettre à jour…**
-choisit les paquets correspondant à votre système.
-Le correcteur français reconnaît mieux les graphies phonétiques, par exemple
-« un essay pour vouar » devient « un essai pour voir ».
+
+- **WordCraft** : Panacée corrige le document ouvert ou la sélection.
+- **Moins de fausses alertes** d’accord sur du texte courant, en français et en anglais,
+  au prix d’un peu moins de fautes d’accord corrigées.
+- L’éditeur reste ouvert si vous écrivez pendant une correction.
+- Une lecture de mémoire hors limites est corrigée pour certains mots inconnus.
+- Les extensions **Firefox et Thunderbird 0.1.1** préviennent quand Panacée ne démarre pas.
+  Si rien ne s’ouvre depuis Firefox, [un profil AppArmor est peut-être en cause](https://github.com/$depot/blob/$tag/README.md#firefox).
+- Le bouton **Mettre à jour…** n’apparaît que pour une nouvelle version adaptée à votre système.
 
 Pour une première installation, téléchargez uniquement les deux fichiers de votre
 distribution et lancez la commande correspondante dans leur dossier.
@@ -74,7 +79,8 @@ Ouvrez Panacée depuis le menu des applications. Si vous avez aussi une copie lo
 dans \`~/.local/bin\`, lancez \`/usr/bin/panacee\` pour utiliser le paquet installé.
 Les extensions Firefox et Thunderbird sont dans \`/usr/share/panacee/\`.
 Elles nécessitent les versions .deb des deux applications.
-Le XPI de Firefox est signé par Mozilla.
+Le XPI de Firefox est signé par Mozilla. Si vous aviez déjà ajouté ces extensions,
+installez les nouvelles : la mise à jour des paquets ne les remplace pas.
 
 [Mode d'emploi et installation des connecteurs](https://github.com/$depot/blob/$tag/README.md#connecteurs)
 · [Mesures de correction](https://github.com/$depot/blob/$tag/docs/duel-antidote.md)

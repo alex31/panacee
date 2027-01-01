@@ -1,3 +1,14 @@
+panacee (0.1.2-0ubuntu1) resolute; urgency=medium
+
+  * Ajouter un connecteur pour WordCraft.
+  * Réduire les fausses alertes d’accord sur le texte courant.
+  * Corriger une lecture de mémoire hors limites avec certains mots inconnus.
+  * Garder l’éditeur ouvert si l’on écrit pendant une correction.
+  * Prévenir quand Panacée ne démarre pas depuis Firefox ou Thunderbird.
+  * N’afficher le bouton de mise à jour que pour une version compatible.
+
+ -- Alexandre Bustico <1742527+alex31@users.noreply.github.com>  Fri, 01 Jan 2027 22:28:55 +0100
+
 panacee (0.1.1-0ubuntu1) resolute; urgency=medium
 
   * Ajouter Debian 13 aux distributions prises en charge avec Ubuntu 26.04.

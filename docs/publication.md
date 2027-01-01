@@ -2,10 +2,10 @@
 
 La [release GitHub](https://github.com/alex31/panacee/releases/latest) regroupe quatre fichiers, deux par distribution. Le paquet `panacee` contient les exécutables, le lanceur, l’icône, les manuels et les connecteurs. `panacee-data` contient les modèles, les lexiques, les règles et la base SQLite française. APT impose que les deux paquets aient exactement la même version.
 
-| Système de compilation et d’installation | Révision de la version 0.1.1 | Dossier produit |
+| Système de compilation et d’installation | Révision de la version 0.1.2 | Dossier produit |
 |---|---|---|
-| Debian 13 stable (Trixie) | `0.1.1-1.debian13` | `dist/0.1.1-1.debian13/` |
-| Ubuntu 26.04 LTS (Resolute) | `0.1.1-0ubuntu1` | `dist/0.1.1-0ubuntu1/` |
+| Debian 13 stable (Trixie) | `0.1.2-1.debian13` | `dist/0.1.2-1.debian13/` |
+| Ubuntu 26.04 LTS (Resolute) | `0.1.2-0ubuntu1` | `dist/0.1.2-0ubuntu1/` |
 
 Les noms suivent la [convention Debian](https://www.debian.org/doc/debian-policy/ch-controlfields.html#source) et la même séparation que [Stellarium sur Ubuntu](https://packages.ubuntu.com/resolute/stellarium). Le tiret appartient au nom du paquet. Dans les noms des fichiers, le souligné sépare le nom, la version et l’architecture. Le suffixe `all` désigne des données communes aux architectures prises en charge.
 
@@ -71,14 +71,14 @@ Le script lit `/etc/os-release`. Sous Debian, il adapte la version et la distrib
 Réunir les deux dossiers produits dans le répertoire `dist/` du dépôt qui servira à la publication. Chacun doit contenir les deux `.deb`, `COMMIT` et `SHA256SUMS`. Conserver les noms d’origine. La commande suivante copie le lot Debian sur le poste Ubuntu lorsque le dépôt Debian y est monté sous `/mnt/trixie/panacee/`.
 
 ```bash
-cp -a /mnt/trixie/panacee/dist/0.1.1-1.debian13 dist/
+cp -a /mnt/trixie/panacee/dist/0.1.2-1.debian13 dist/
 ```
 
 Pour tester les XPI réellement livrés, décompresser le paquet applicatif dans un dossier vide puis lancer les essais dans des profils jetables. Ils utilisent les versions en paquets de Firefox et Thunderbird.
 
 ```bash
 extraction=$(mktemp -d)
-dpkg-deb -x dist/0.1.1-0ubuntu1/panacee_0.1.1-0ubuntu1_amd64.deb "$extraction"
+dpkg-deb -x dist/0.1.2-0ubuntu1/panacee_0.1.2-0ubuntu1_amd64.deb "$extraction"
 python3 tests/firefox/essai.py "$extraction/usr/share/panacee/panacee-firefox.xpi" build/hote-essai --permanent
 python3 tests/thunderbird/essai.py "$extraction/usr/share/panacee/panacee-thunderbird.xpi" build/hote-essai --permanent
 ```

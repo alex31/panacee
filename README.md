@@ -198,6 +198,23 @@ Placez le curseur dans un champ, puis cliquez sur l’icône de Panacée ou pres
 **Ctrl+Maj+F7**. Si vous avez sélectionné du texte, seule cette partie est vérifiée.
 **Remplacer dans Firefox** renvoie le résultat dans la page.
 
+**Si rien ne s’ouvre**, ou si l’extension annonce que Panacée n’a pas démarré, Firefox est
+peut-être enfermé dans un profil AppArmor. Certains paquets, comme celui du PPA Mozilla Team
+pour Firefox 162.0.3, activent le leur lors d’une mise à jour. La commande suivante affiche
+alors des refus.
+
+```bash
+journalctl -k | grep 'DENIED.*panacee-connecteur'
+```
+
+Sous Ubuntu 26.04, ces deux commandes désactivent ce profil et rétablissent celui
+d’Ubuntu. Firefox garde son propre bac à sable, mais perd cette protection supplémentaire.
+
+```bash
+sudo ln -s /etc/apparmor.d/usr.bin.firefox /etc/apparmor.d/disable/
+sudo apparmor_parser -r /etc/apparmor.d/firefox
+```
+
 L’extension n’intervient que sur demande. Elle ignore les champs de mot de passe et
 les citations. Les cadres d’un autre site et certains éditeurs comme Google Docs
 ne sont pas pris en charge.
