@@ -3,6 +3,7 @@
 // supprimé comme le vrai (0.22.0). L'essai avec le vrai est dans tests/wordcraft/essai.py.
 #include "settings.h"
 #include "wordcraft.h"
+#include <QJsonDocument>
 #include <QMessageAuthenticationCode>
 #include <QMutex>
 #include <QSignalSpy>
